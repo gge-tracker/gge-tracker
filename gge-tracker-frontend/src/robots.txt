@@ -1,6 +1,12 @@
 User-agent: meta-externalagent
 Disallow: /
 
+User-agent: ShapBot
+Crawl-delay: 5
+Disallow: /maintenance
+Disallow: /castles
+Disallow: /compare
+
 User-agent: *
 Disallow: /maintenance
 Sitemap: https://gge-tracker.com/sitemaps/sitemap_index.xml
