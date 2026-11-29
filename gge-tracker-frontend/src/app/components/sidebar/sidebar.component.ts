@@ -12,7 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import package_ from '../../../../package.json';
 import { SidebarService } from '@ggetracker-services/sidebar.service';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   SITE_NAVIGATION,
   SITE_NAVIGATION_TAG_LABELS,
@@ -27,7 +27,7 @@ type OrderedSection = SiteNavigationSection & {
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, TranslateModule, NgClass, TitleCasePipe],
+  imports: [RouterLink, TranslatePipe, NgClass, TitleCasePipe],
   standalone: true,
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css'],

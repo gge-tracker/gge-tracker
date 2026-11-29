@@ -15,14 +15,14 @@ import { ApiRenames, ApiRenamesResponse, ErrorType, Rename, SearchType } from '@
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { TopBarService } from '@ggetracker-services/topbar.service';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RenamesSwitcherComponent } from './renames-switcher/renames-switcher.component';
 import { CURRENT } from './rename.token';
 
 @Component({
   selector: 'app-renames',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, SearchFormComponent, TableComponent, FormatNumberPipe, DatePipe, TranslateModule],
+  imports: [NgClass, RouterLink, SearchFormComponent, TableComponent, FormatNumberPipe, DatePipe, TranslatePipe],
   standalone: true,
   templateUrl: './renames.component.html',
   styleUrl: './renames.component.css',

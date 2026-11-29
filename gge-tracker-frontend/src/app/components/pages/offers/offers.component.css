@@ -652,22 +652,6 @@
   margin-top: -0.25rem;
 }
 
-.offer-value {
-  align-items: center;
-  color: var(--offers-text);
-  display: inline-flex;
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  gap: 0.4rem;
-}
-
-.offer-value .lucide {
-  color: var(--offers-gem);
-  height: 15px;
-  width: 15px;
-}
-
 .offer-card__ratio {
   color: var(--offers-text-dim);
   flex: none;

@@ -14,7 +14,7 @@ import {
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { IconToggleComponent } from '../players/icon-toggle/icon-toggle.component';
 import { StormyIslesTableContentComponent } from './stormy-isles-table-content/stormy-isles-table-content.component';
 
@@ -87,7 +87,7 @@ interface FormFilters {
     FormsModule,
     TableComponent,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     ModalFormGroupComponent,
     IconToggleComponent,
     StormyIslesTableContentComponent,

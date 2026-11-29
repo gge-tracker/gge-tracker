@@ -12,7 +12,7 @@ import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts
 import { KINGDOM_EVENTS } from '@ggetracker-pages/compare/compare-events/compare-events.component';
 import { ServerService } from '@ggetracker-services/server.service';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ApexAxisChartSeries, ApexOptions } from 'ng-apexcharts';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
@@ -102,7 +102,7 @@ const COLORS = { band: '#5b7186', median: '#a9b7c4', last: '#e2b45a', current: '
 @Component({
   selector: 'app-event-thresholds',
   standalone: true,
-  imports: [PunctuationPipe, DatePipe, DecimalPipe, TranslateModule, ChartsWrapperComponent, LayeredSceneComponent],
+  imports: [PunctuationPipe, DatePipe, DecimalPipe, TranslatePipe, ChartsWrapperComponent, LayeredSceneComponent],
   templateUrl: './event-thresholds.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './event-thresholds.component.css',

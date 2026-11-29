@@ -58,7 +58,7 @@ export class LanguageService {
       this.localStorage.setItem('lang', this.getPreferredLanguage());
     }
     this.currentLang = this.localStorage.getItem('lang') || this.defaultLang;
-    this.translate.setDefaultLang(this.defaultLang);
+    this.translate.setFallbackLang(this.defaultLang);
     this.translate.use(this.currentLang);
     document.documentElement.lang = this.currentLang;
   }

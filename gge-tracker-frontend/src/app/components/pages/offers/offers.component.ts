@@ -32,7 +32,7 @@ import { CurrencyPickerComponent } from './currency-picker/currency-picker.compo
 import { buildCurrencyOptions, currencyForServer, OfferCurrencyOption, OFFER_CURRENCIES } from './offer-currencies';
 import { OfferAvailability, OfferAvailabilityKind, resolveOfferAvailability } from './offer-availability';
 import { OfferEffect, parseRewardDescription } from './offer-effects';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
   LucideChevronLeft,
@@ -109,7 +109,7 @@ type OfferSort = '' | 'price-asc' | 'price-desc';
     PunctuationPipe,
     NgClass,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     LucideDynamicIcon,
     SearchbarComponent,
     SelectComponent,

@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
@@ -11,9 +10,9 @@ import {
 } from '@ggetracker-interfaces/empire-ranking';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { LanguageService } from '@ggetracker-services/language.service';
-import { RankingService } from '@ggetracker-services/ranking.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApexOptions } from 'ng-apexcharts';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 const RANK_COLOR = '#f5c518';
 const GOLD_COLOR = 'rgba(245, 197, 24, 0.28)';
@@ -30,7 +29,7 @@ interface ProgressRow {
   imports: [
     CommonModule,
     RouterModule,
-    TranslateModule,
+    TranslatePipe,
     ChartsWrapperComponent,
     LeagueMedalsComponent,
     LeagueTitleComponent,
@@ -48,7 +47,6 @@ export class KingdomsLeagueProgressComponent {
   public readonly chart = computed<ApexOptions>(() => this.buildChart());
 
   private readonly translateService = inject(TranslateService);
-  private readonly rankingService = inject(RankingService);
   private readonly languageService = inject(LanguageService);
 
   private buildRows(): ProgressRow[] {
@@ -84,7 +82,7 @@ export class KingdomsLeagueProgressComponent {
         background: 'transparent',
         foreColor: '#c8d0c8',
         animations: { enabled: false },
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         toolbar: { show: false },
         zoom: { enabled: false },

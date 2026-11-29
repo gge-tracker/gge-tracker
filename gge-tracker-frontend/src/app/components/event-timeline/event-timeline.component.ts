@@ -1,7 +1,6 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 import { GameSwitchComponent } from '@ggetracker-components/game-switch/game-switch.component';
 import { EventGame } from '@ggetracker-services/event-game.utilities';
@@ -28,7 +27,7 @@ const hoursBetween = (from: string, to: string): number => Math.round((Date.pars
 @Component({
   selector: 'app-event-timeline',
   standalone: true,
-  imports: [PunctuationPipe, DatePipe, TranslateModule, GameSwitchComponent],
+  imports: [PunctuationPipe, DatePipe, TranslatePipe, GameSwitchComponent],
   templateUrl: './event-timeline.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './event-timeline.component.css',

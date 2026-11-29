@@ -40,17 +40,6 @@
   min-height: calc(var(--league-scene-height) * 0.72);
 }
 
-.league-eyebrow {
-  align-items: center;
-  color: #f5c518;
-  display: inline-flex;
-  font-size: 0.78rem;
-  font-weight: 700;
-  gap: 0.45rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .league-hero h1 {
   color: #fff;
   font-size: clamp(2rem, 4cqw, 3.1rem);

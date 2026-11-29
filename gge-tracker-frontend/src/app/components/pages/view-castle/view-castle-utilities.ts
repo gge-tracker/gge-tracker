@@ -174,8 +174,8 @@ export class ViewCastleUtilities {
   }
 
   private static floorSize(floor: any): { w: number; h: number } {
-    const w = Number.parseInt(String(floor.data?.['width'] ?? '1'), 10);
-    const h = Number.parseInt(String(floor.data?.['height'] ?? '1'), 10);
+    const w = Math.trunc(floor.data?.['width'] ?? 1);
+    const h = Math.trunc(floor.data?.['height'] ?? 1);
     return floor.building.rotation === 1 ? { w: h, h: w } : { w, h };
   }
 

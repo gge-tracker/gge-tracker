@@ -1,7 +1,6 @@
 import { Component, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { ApiGenericData, ApiPlayerStatsType, ChartOptions } from '@ggetracker-interfaces/empire-ranking';
 import { LanguageService } from '@ggetracker-services/language.service';
-import { RankingService } from '@ggetracker-services/ranking.service';
 import { TranslateService } from '@ngx-translate/core';
 
 import {
@@ -12,6 +11,7 @@ import {
 import { baseChartOptions } from '../compare-chart-card/compare-chart-options';
 import { CompareSubject } from '../compare-contender/compare-contender.component';
 import { CompareRequests } from '../compare-requests';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 @Component({
   selector: 'app-compare-might',
@@ -46,7 +46,6 @@ export class CompareMightComponent {
 
   private readonly requests = inject(CompareRequests);
   private readonly translateService = inject(TranslateService);
-  private readonly rankingService = inject(RankingService);
   private readonly languageService = inject(LanguageService);
   private requestToken = 0;
 
@@ -97,7 +96,7 @@ export class CompareMightComponent {
         name: names[side],
         data: points.map((point) => [new Date(point.date).getTime(), Number(point.point)]),
       })),
-      { locales: this.rankingService.CHART_LOCALES, defaultLocale: this.languageService.getCurrentLang() },
+      { locales: CHART_LOCALES, defaultLocale: this.languageService.getCurrentLang() },
     );
     options.chart.zoom = { enabled: true, type: 'x', autoScaleYaxis: true };
     options.xaxis = { type: 'datetime', labels: { datetimeUTC: false } };

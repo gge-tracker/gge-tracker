@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -37,7 +36,7 @@ import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { RealmCastleLocatorService } from '@ggetracker-services/realm-castle-locator.service';
 import { ToastService } from '@ggetracker-services/toast.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 type DungeonState = 'ready' | 'soon' | 'cooldown';
 
@@ -96,7 +95,7 @@ const STATE_COLORS: Record<DungeonState, string> = {
 @Component({
   selector: 'app-dungeon-map',
   standalone: true,
-  imports: [RealmMapShellComponent, TranslateModule, DecimalPipe, DatePipe, CooldownPipe, DurationPipe],
+  imports: [RealmMapShellComponent, TranslatePipe, DecimalPipe, DatePipe, CooldownPipe, DurationPipe],
   templateUrl: './dungeon-map.component.html',
   styleUrls: ['../../../realm-map/realm-map-detail.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,7 +124,7 @@ export class DungeonMapComponent implements OnInit {
   public readonly originQuery = computed(() => {
     const x = this.originX();
     const y = this.originY();
-    return this.originPlayerName() ?? (x !== null && y !== null ? `${x}:${y}` : '');
+    return this.originPlayerName() ?? (x === null || y === null ? '' : `${x}:${y}`);
   });
   public readonly points = computed(() => this.buildPoints());
   public readonly legend = computed(() => this.buildLegend());
@@ -303,7 +302,7 @@ export class DungeonMapComponent implements OnInit {
       return;
     }
     this.attackerId.set(null);
-    this.origin.set(x !== null && y !== null ? { x, y, label: `${x} : ${y}` } : null);
+    this.origin.set(x === null || y === null ? null : { x, y, label: `${x} : ${y}` });
   }
 
   private buildPoints(): RealmMapPoint[] {
@@ -402,7 +401,7 @@ export class DungeonMapComponent implements OnInit {
   private stateText(dungeon: DungeonItem): string {
     const state = this.stateOf(dungeon);
     if (state === 'ready') return this.translate('Attaquable');
-    const time = new Date(dungeon.availableAt).toLocaleTimeString(this.translateService.currentLang || undefined, {
+    const time = new Date(dungeon.availableAt).toLocaleTimeString(this.translateService.currentLang() ?? undefined, {
       hour: '2-digit',
       minute: '2-digit',
     });

@@ -38,7 +38,7 @@ import { CooldownPipe } from '@ggetracker-pipes/cooldown.pipe';
 import { DurationPipe } from '@ggetracker-pipes/duration.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideMessageCircleQuestionMark, LucideSearch, LucideX } from '@ggetracker-components/icon/lucide-icons';
 import { StormMapComponent, StormMapFocus } from './storm-map/storm-map.component';
@@ -66,7 +66,7 @@ interface StormIsleRow extends StormIsle {
     LucideDynamicIcon,
     SearchbarComponent,
     SelectComponent,
-    TranslateModule,
+    TranslatePipe,
     CooldownPipe,
     DurationPipe,
     FormsModule,

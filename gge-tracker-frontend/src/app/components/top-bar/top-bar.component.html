@@ -21,9 +21,9 @@
 
       <div class="position-relative" id="server-menu">
         <button class="server-selector" [class.rotate]="isServerMenuOpen()" (click)="toggleServerMenu()"
-          [title]="$safeNavigationMigration(serverService.currentServer?.name)">
+          [title]="serverService.currentServer?.name">
           <span>{{serverService.currentServer?.name}}</span>
-          <img [src]="$safeNavigationMigration(serverService.currentServer?.flagUrl)" width="20" class="me-2" alt="">
+          <img [src]="serverService.currentServer?.flagUrl" width="20" class="me-2" alt="">
 
           <app-icon name="ChevronDown" class="chevron" [size]="16"></app-icon>
         </button>

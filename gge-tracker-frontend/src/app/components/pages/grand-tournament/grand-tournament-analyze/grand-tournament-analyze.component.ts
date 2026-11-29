@@ -4,11 +4,12 @@ import { GenericComponent } from '@ggetracker-components/generic/generic.compone
 import { DivisionBadgeComponent } from '@ggetracker-components/division-badge/division-badge.component';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { LanguageService } from '@ggetracker-services/language.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideCircleX } from '@ggetracker-components/icon/lucide-icons';
 import { ApexAxisChartSeries, ApexChart, ApexNonAxisChartSeries, ApexOptions, ApexPlotOptions } from 'ng-apexcharts';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 interface GenericChartConfig {
   type: ApexChart['type'];
@@ -25,7 +26,7 @@ interface GenericChartConfig {
 @Component({
   standalone: true,
   selector: 'app-grand-tournament-analyze',
-  imports: [CommonModule, TranslateModule, LucideDynamicIcon, ChartsWrapperComponent, DivisionBadgeComponent],
+  imports: [CommonModule, TranslatePipe, LucideDynamicIcon, ChartsWrapperComponent, DivisionBadgeComponent],
   templateUrl: './grand-tournament-analyze.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./grand-tournament-analyze.component.css'],
@@ -104,7 +105,7 @@ export class GrandTournamentAnalyzeComponent extends GenericComponent implements
         background: 'transparent',
         foreColor: '#c8d0c8',
         animations: { enabled: false },
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         toolbar: { show: false },
         zoom: { enabled: false },

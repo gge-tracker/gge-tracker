@@ -15,7 +15,7 @@ import {
   ApiGrandTournamentSearchAlliances,
   ErrorType,
 } from '@ggetracker-interfaces/empire-ranking';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { GrandTournamentAnalyzeComponent } from './grand-tournament-analyze/grand-tournament-analyze.component';
 import { ServerService } from '@ggetracker-services/server.service';
 import { EventGame, resolveEventGame } from '@ggetracker-services/event-game.utilities';
@@ -45,7 +45,7 @@ interface IGrandTournamentSearchAlliances extends ApiGrandTournamentSearchAllian
     FormsModule,
     RouterModule,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     TableComponent,
     GrandTournamentAnalyzeComponent,
     EventTimelineComponent,

@@ -195,8 +195,9 @@ export class ChronicleCurveComponent {
         >
       </div>
       <div class="ends" dir="ltr" aria-hidden="true">
-        <span>{{ everyone() || ('chronicle.meterAll' | translate: { server: server() }) }}</span
-        ><span>{{ 'chronicle.meterBest' | translate }}</span>
+        <span>{{ everyone() || ('chronicle.meterAll' | translate: { server: server() }) }}</span><span>{{
+          'chronicle.meterBest' | translate
+        }}</span>
       </div>
     </div>
   `,
@@ -659,7 +660,7 @@ export class ChronicleClockComponent {
         y1: inner.y,
         x2: outer.x,
         y2: outer.y,
-        peak: start === null ? false : inWindow,
+        peak: start !== null && inWindow,
         dim: start !== null && !inWindow,
       };
     });

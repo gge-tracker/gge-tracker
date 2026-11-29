@@ -1,3 +1,4 @@
+import { colorSteps } from '@ggetracker-services/color-steps';
 import { EventGame } from '@ggetracker-services/event-game.utilities';
 import { encodeEventLinkCode } from '@ggetracker-services/event-link-code.utilities';
 import { ChronicleCtaComponent } from '@ggetracker-components/chronicle-discovery/chronicle-cta.component';
@@ -63,8 +64,7 @@ import {
   lootWeekEnd,
   lootWeekStart,
 } from '@ggetracker-services/loot-reset.utilities';
-import { TranslateModule } from '@ngx-translate/core';
-import Gradient from 'javascript-color-gradient';
+import { TranslatePipe } from '@ngx-translate/core';
 import type { ApexFormatterOpts } from 'apexcharts';
 import { ApexAxisChartSeries, XAxisAnnotations } from 'ng-apexcharts';
 import { ModalTableColumn, ModalTableComponent } from '@ggetracker-components/modal-table/modal-table.component';
@@ -76,6 +76,7 @@ import { LucideCalendarCheck, LucideSquareUser } from '@ggetracker-components/ic
 import { EventCardComponent } from '@ggetracker-pages/events/event-card/event-card.component';
 import { ShareLinkComponent } from '@ggetracker-components/share-link/share-link.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 const MS_PER_HOUR = 3_600_000;
 const HOURS_PER_WEEK = 168;
@@ -97,7 +98,7 @@ type FillDataState = 'idle' | 'loading' | 'loaded' | 'error';
     LayeredSceneComponent,
     PlayerStatsCardComponent,
     DatePipe,
-    TranslateModule,
+    TranslatePipe,
     FormatNumberPipe,
     LevelPipe,
     NgTemplateOutlet,
@@ -472,7 +473,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   }
 
   public get viewerTimeZoneLabel(): string {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     const minutes = -new Date().getTimezoneOffset();
     const sign = minutes < 0 ? '-' : '+';
     const absolute = Math.abs(minutes);
@@ -945,8 +946,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   }
 
   private eventRunColors(eventColor: string, runCount: number): string[] {
-    const previous = new Gradient().setColorGradient(eventColor, '#2b211b').setMidpoint(3).getColors()[1];
-    const older = new Gradient().setColorGradient(eventColor, '#a89c8e').setMidpoint(4).getColors()[2];
+    const previous = colorSteps(eventColor, '#2b211b', 3)[1];
+    const older = colorSteps(eventColor, '#a89c8e', 4)[2];
     return Array.from({ length: runCount }, (_, index) => [eventColor, previous][index] ?? older);
   }
 
@@ -1164,7 +1165,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       },
       tooltip: {
         y: {
-          formatter: (value): string => formatThousands(value.toString()),
+          formatter: (value): string => (value === null ? '' : formatThousands(value.toString())),
         },
       },
       colors: ['#EF6C00'],
@@ -1176,7 +1177,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       fill: {},
       yaxis: {
         labels: {
-          formatter: (value): string => formatThousands(value.toString()),
+          formatter: (value): string => (value === null ? '' : formatThousands(value.toString())),
         },
       },
       legend: {},
@@ -1252,7 +1253,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
         },
         height: 450,
         type: 'area',
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         zoom: {
           type: 'x',
@@ -1382,10 +1383,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
 
     let barColors: string[];
     if (data.length > 0) {
-      const gradient = new Gradient();
-      gradient.setColorGradient('#cccccc', color);
-      gradient.setMidpoint(Math.max(data.length, 2));
-      const gradientSteps = gradient.getColors();
+      const gradientSteps = colorSteps('#cccccc', color, Math.max(data.length, 2));
       const ranked = [...data].map((score, index) => ({ score, index })).sort((a, b) => a.score - b.score);
       barColors = Array.from({ length: data.length }, () => color);
       ranked.forEach(({ index }, rank) => {
@@ -1434,7 +1432,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       },
       tooltip: {
         y: {
-          formatter: (value): string => formatThousands(value.toString()),
+          formatter: (value): string => (value === null ? '' : formatThousands(value.toString())),
         },
       },
       title: {},

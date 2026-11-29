@@ -30,6 +30,7 @@ export default [
   },
 
   {
+    files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
     languageOptions: {
       globals: {
         ng: "readonly",
@@ -39,7 +40,6 @@ export default [
       unicorn: eslintPluginUnicorn,
     },
     rules: {
-      "unicorn/better-regex": "error",
       "unicorn/catch-error-name": "error",
       "unicorn/consistent-assert": "error",
       "unicorn/consistent-date-clone": "error",
@@ -65,7 +65,8 @@ export default [
       "unicorn/no-document-cookie": "error",
       "unicorn/no-empty-file": "error",
       "unicorn/no-for-loop": "error",
-      "unicorn/no-hex-escape": "error",
+      "unicorn/prefer-literal-ascii": "error",
+      "unicorn/prefer-unicode-code-point-escapes": "error",
       "unicorn/no-instanceof-builtins": "error",
       "unicorn/no-invalid-fetch-options": "error",
       "unicorn/no-invalid-remove-event-listener": "error",
@@ -117,7 +118,7 @@ export default [
       "unicorn/prefer-date-now": "error",
       "unicorn/prefer-default-parameters": "error",
       "unicorn/prefer-dom-node-append": "error",
-      "unicorn/prefer-dom-node-dataset": "error",
+      "unicorn/dom-node-dataset": "error",
       "unicorn/prefer-dom-node-remove": "error",
       "unicorn/prefer-dom-node-text-content": "error",
       "unicorn/prefer-event-target": "error",
@@ -125,7 +126,7 @@ export default [
       "unicorn/prefer-global-this": "error",
       "unicorn/prefer-import-meta-properties": "error",
       "unicorn/prefer-includes": "error",
-      "unicorn/prefer-json-parse-buffer": "error",
+      "unicorn/consistent-json-file-read": "error",
       "unicorn/prefer-keyboard-event-key": "error",
       "unicorn/prefer-logical-operator-over-ternary": "error",
       "unicorn/prefer-math-min-max": "error",
@@ -155,7 +156,7 @@ export default [
       "unicorn/prefer-structured-clone": "error",
       "unicorn/prefer-switch": "error",
       "unicorn/prefer-type-error": "error",
-      "unicorn/prevent-abbreviations": "error",
+      "unicorn/name-replacements": "error",
       "unicorn/relative-url-style": "error",
       "unicorn/require-array-join-separator": "error",
       "unicorn/require-module-attributes": "error",

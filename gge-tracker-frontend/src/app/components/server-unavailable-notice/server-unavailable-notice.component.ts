@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-server-unavailable-notice',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './server-unavailable-notice.component.html',
   styleUrl: './server-unavailable-notice.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

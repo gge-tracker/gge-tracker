@@ -1,12 +1,12 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiPlayerStatsType } from '@ggetracker-interfaces/empire-ranking';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-stats-card-content',
   standalone: true,
-  imports: [FormsModule, TranslateModule],
+  imports: [FormsModule, TranslatePipe],
   templateUrl: './stats-card-content.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './stats-card-content.component.css',

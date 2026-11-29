@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +14,7 @@ import { GenericComponent } from '@ggetracker-components/generic/generic.compone
 import { BrandWordmarkComponent } from '@ggetracker-components/brand-wordmark/brand-wordmark.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ApiAllianceProfile, ApiPlayerProfile } from '@ggetracker-interfaces/empire-ranking';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideArrowLeftRight } from '@ggetracker-components/icon/lucide-icons';
 import { combineLatest } from 'rxjs';
@@ -54,7 +53,7 @@ const SCALE_MAX_TILT = 14;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    TranslateModule,
+    TranslatePipe,
     LucideDynamicIcon,
     CompareContenderComponent,
     CompareTapeComponent,

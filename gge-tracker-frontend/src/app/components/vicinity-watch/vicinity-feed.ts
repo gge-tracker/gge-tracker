@@ -103,10 +103,10 @@ export function myStanding(vicinity: ApiVicinity): PlayerStanding | null {
 export function standingOf(
   level: number | null | undefined,
   legendaryLevel: number | null | undefined,
-  might: number | null | undefined,
+  might: number | null = null,
 ): PlayerStanding | null {
   if (level === null || level === undefined) return null;
-  return { level, legendaryLevel: legendaryLevel ?? 0, might: might ?? null };
+  return { level, legendaryLevel: legendaryLevel ?? 0, might };
 }
 
 export function honorOf(neighbour: ApiVicinityNeighbour, window: VicinityWindow): ApiHonorActivity {

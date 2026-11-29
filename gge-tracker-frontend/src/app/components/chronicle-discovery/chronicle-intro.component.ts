@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CHRONICLE_PROMOTED_YEAR, ChronicleDiscoveryService } from '@ggetracker-services/chronicle-discovery.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { CHRONICLE_ANCHOR_SELECTOR } from './chronicle-cta.component';
 
 interface IntroLayout {
@@ -36,7 +36,7 @@ const HOLE_PADDING = 6;
 @Component({
   selector: 'app-chronicle-intro',
   standalone: true,
-  imports: [RouterLink, TranslateModule],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './chronicle-intro.component.html',
   styleUrl: './chronicle-intro.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

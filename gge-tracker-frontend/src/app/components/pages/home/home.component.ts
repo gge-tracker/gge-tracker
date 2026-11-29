@@ -32,7 +32,7 @@ import { CHRONICLE_PROMOTED_YEAR, ChronicleDiscoveryService } from '@ggetracker-
 import { FollowService, MePlayer, SubjectSnapshot, VisitSnapshot } from '@ggetracker-services/follow.service';
 import { lootResetOf } from '@ggetracker-services/loot-reset.utilities';
 import { ServerService } from '@ggetracker-services/server.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { KINGDOM_EVENTS } from '../compare/compare-events/compare-events.component';
 import { THRESHOLD_SLUG_BY_TABLE } from '../event-thresholds/event-thresholds.component';
@@ -150,7 +150,7 @@ const EXPLORE_SECTIONS: SiteNavigationSection[] = [
   imports: [
     FormsModule,
     RouterLink,
-    TranslateModule,
+    TranslatePipe,
     DecimalPipe,
     LayeredSceneComponent,
     BrandWordmarkComponent,
@@ -192,8 +192,7 @@ export class HomeComponent extends GenericComponent implements OnInit, OnDestroy
 
   constructor() {
     super();
-    // The shell has already checked its loading flag when the first route is created
-    queueMicrotask(() => (this.isInLoading = false));
+    this.isInLoading = false;
     this.queries
       .pipe(
         debounceTime(SUGGESTION_DEBOUNCE_MS),

@@ -1,6 +1,6 @@
 import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideChevronsDown, LucideChevronsUp, LucideChevronsUpDown } from '@ggetracker-components/icon/lucide-icons';
 
@@ -24,7 +24,7 @@ const HEADER_ICON_SIZES: Record<string, { width: number; height: number }> = {
 
 @Component({
   selector: 'app-table',
-  imports: [NgTemplateOutlet, NgClass, TranslateModule, LucideDynamicIcon],
+  imports: [NgTemplateOutlet, NgClass, TranslatePipe, LucideDynamicIcon],
   standalone: true,
   templateUrl: './table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

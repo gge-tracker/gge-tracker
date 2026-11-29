@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -16,7 +15,7 @@ import { RouterLink } from '@angular/router';
 import { ApiVicinity, ApiVicinityNeighbour, ApiVicinityOrigin } from '@ggetracker-interfaces/empire-ranking';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { formatCompact, formatSigned } from '../pages/home/home-dashboard';
 import { FeedEntry, VicinityWindow, WINDOW_MS, buildFeed, honorOf, mightChangeOf } from './vicinity-feed';
 
@@ -74,7 +73,7 @@ const CASTLE_TYPES = new Set([1, 3, 4, 22]);
 @Component({
   selector: 'app-vicinity-watch',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, TranslateModule],
+  imports: [DecimalPipe, RouterLink, TranslatePipe],
   templateUrl: './vicinity-watch.component.html',
   styleUrl: './vicinity-watch.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

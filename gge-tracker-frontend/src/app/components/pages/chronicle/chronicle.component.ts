@@ -177,7 +177,7 @@ export class ChronicleComponent implements OnInit, OnDestroy {
     document.addEventListener('visibilitychange', this.onVisibility);
     this.year.set(Number(this.route.snapshot.paramMap.get('year')));
     this.playerId.set(this.route.snapshot.paramMap.get('playerId') ?? '');
-    queueMicrotask(() => (this.rankingService.isInLoading = false));
+    this.rankingService.isInLoading = false;
 
     const response = await this.api.getChronicle(this.year(), this.playerId());
     if (!response.success) {

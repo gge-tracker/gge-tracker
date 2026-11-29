@@ -1183,48 +1183,7 @@ img::selection {
 .ps-glory-titleline {
   margin: 2px 0 14px;
 }
-.ps-kv {
-  align-items: baseline;
-  border-bottom: 1px solid var(--ps-line);
-  display: flex;
-  gap: 10px;
-  justify-content: space-between;
-  padding: 7px 0;
-}
-.ps-kv:last-of-type {
-  border-bottom: none;
-}
-.ps-kv-label {
-  color: var(--ps-ink-soft);
-  font-size: 0.85rem;
-}
-.ps-kv-value {
-  color: var(--ps-ink);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-.ps-kv-value.is-danger {
-  color: var(--ps-danger);
-}
-.ps-kv--strong .ps-kv-value {
-  font-size: 1.3rem;
-}
-.ps-note {
-  align-items: center;
-  border: 1px solid var(--ps-line);
-  border-radius: 8px;
-  display: flex;
-  font-size: 0.85rem;
-  font-weight: 600;
-  gap: 8px;
-  padding: 9px 12px;
-}
 @supports (color: color-mix(in srgb, red 50%, white)) {
-  .ps-note {
-    background: color-mix(in srgb, var(--ps-accent) 12%, var(--gge-parchment-light));
-    border-color: color-mix(in srgb, var(--ps-accent) 28%, transparent);
-    color: color-mix(in srgb, var(--ps-accent) 65%, var(--gge-parchment-ink));
-  }
 }
 .ps-ladder {
   border: 1px solid var(--ps-line);

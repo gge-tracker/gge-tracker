@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { Player } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const FIRST_ROWS = 15;
 const ROWS_PER_IDLE_CHUNK = 10;
@@ -13,7 +13,7 @@ const addChunk = (rows: number): number => rows + ROWS_PER_IDLE_CHUNK;
 @Component({
   selector: 'app-player-table-content',
   standalone: true,
-  imports: [NgClass, TranslateModule, DatePipe, FormatNumberPipe, RouterLink, NgTemplateOutlet],
+  imports: [NgClass, TranslatePipe, DatePipe, FormatNumberPipe, RouterLink, NgTemplateOutlet],
   templateUrl: './player-table-content.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./player-table-content.component.css'],
@@ -27,7 +27,6 @@ export class PlayerTableContentComponent extends GenericComponent {
   public readonly clickOnAlliance = output<string>();
   public readonly toggleFavorite = output<Player>();
 
-  // eslint-disable-next-line unicorn/consistent-function-scoping
   public readonly visiblePlayers = computed(() =>
     this.staggering() ? this.players().slice(0, this.renderedRows()) : this.players(),
   );

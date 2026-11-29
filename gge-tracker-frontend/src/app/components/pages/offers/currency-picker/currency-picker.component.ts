@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideCheck, LucideChevronDown, LucideSearch } from '@ggetracker-components/icon/lucide-icons';
 import { OfferCurrencyOption } from '../offer-currencies';
@@ -37,7 +36,7 @@ function indexOfCurrency(items: OfferCurrencyOption[], code: string): number {
 @Component({
   selector: 'app-currency-picker',
   standalone: true,
-  imports: [PunctuationPipe, FormsModule, TranslateModule, LucideDynamicIcon],
+  imports: [PunctuationPipe, FormsModule, TranslatePipe, LucideDynamicIcon],
   templateUrl: './currency-picker.component.html',
   styleUrl: './currency-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

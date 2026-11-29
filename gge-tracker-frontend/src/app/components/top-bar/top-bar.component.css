@@ -79,19 +79,6 @@ a:visited {
   border-radius: 10px;
 }
 
-.action-btn {
-  background: transparent;
-  border-radius: 8px;
-  color: #a1a1aa;
-  padding: 0.45rem;
-  transition: 0.2s ease;
-}
-
-.action-btn:hover {
-  background: rgba(255,255,255,0.06);
-  color: white;
-}
-
 .breadcrumb-label {
   color: #6b7280;
   font-size: 10px;
@@ -375,11 +362,6 @@ a:visited {
   width: max-content;
   z-index: 50;
   max-width: clamp(230px, 40vw, 100vw);
-}
-
-.server-dropdown .srv-region {
-  color: #6b7280;
-  font-size: 11px;
 }
 
 .server-dropdown button {

@@ -50,38 +50,6 @@
   }
 }
 
-.si-header {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.si-header-title {
-  align-items: center;
-  color: rgba(255, 255, 255, 0.9);
-  display: flex;
-  font-size: 1.25rem;
-  font-weight: 700;
-  gap: 10px;
-}
-
-.si-header-icon {
-  filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.4));
-  height: 32px;
-  width: auto;
-}
-
-.si-header-date {
-  align-items: center;
-  color: rgba(255, 255, 255, 0.4);
-  display: flex;
-  font-size: 0.8rem;
-  gap: 6px;
-}
-
 .filters-section-title {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.55);
@@ -90,11 +58,4 @@
   letter-spacing: 0.04em;
   padding-bottom: 4px;
   text-transform: uppercase;
-}
-
-.si-response-time {
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 4px;
-  font-size: 0.72rem;
-  padding: 1px 6px;
 }

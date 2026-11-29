@@ -20,7 +20,7 @@ import { CooldownPipe } from '@ggetracker-pipes/cooldown.pipe';
 import { DurationPipe } from '@ggetracker-pipes/duration.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideMessageCircleQuestionMark, LucideSearch, LucideX } from '@ggetracker-components/icon/lucide-icons';
 import { DUNGEON_REALMS, DungeonMapComponent, DungeonMapFocus } from './dungeon-map/dungeon-map.component';
@@ -28,7 +28,7 @@ import {
   DungeonAttackHistoryComponent,
   DungeonLocation,
 } from './dungeon-attack-history/dungeon-attack-history.component';
-import Modal from 'bootstrap/js/dist/modal';
+import Modal from 'bootstrap/js/src/modal.js';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
 @Component({
@@ -41,7 +41,7 @@ import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
     LucideDynamicIcon,
     SearchbarComponent,
     SelectComponent,
-    TranslateModule,
+    TranslatePipe,
     CooldownPipe,
     DurationPipe,
     FormsModule,
@@ -165,9 +165,11 @@ export class TrackerComponent extends GenericComponent {
     if (modal) Modal.getOrCreateInstance(modal).show();
   }
 
+  // eslint-disable-next-line unicorn/prefer-default-parameters -- the dungeon list passes null for an unknown attacker
   public selectAttackHistoryPlayer(playerId: number | undefined, playerName: string | undefined): void {
     if (playerId === undefined) return;
     this.historyPlayerId = playerId;
+
     this.selectedPlayerName = playerName ?? '?';
   }
 

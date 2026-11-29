@@ -1,4 +1,4 @@
-import { DatePipe, isPlatformBrowser, KeyValuePipe, NgClass, NgTemplateOutlet, NgStyle } from '@angular/common';
+import { DatePipe, isPlatformBrowser, KeyValuePipe, NgClass, NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -15,7 +15,7 @@ import {
 import { ChartOptions, ChartTypes, EventGenericVariation, EventStatsData } from '@ggetracker-interfaces/empire-ranking';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ApexXAxis, ChartComponent } from 'ng-apexcharts';
 import { StatsPanelComponent } from '../stats-panel/stats-panel.component';
 
@@ -31,9 +31,8 @@ export type StatsPeriod = 'day' | 'week' | 'month' | 'year';
     DatePipe,
     FormatNumberPipe,
     KeyValuePipe,
-    TranslateModule,
+    TranslatePipe,
     NgTemplateOutlet,
-    NgStyle,
     StatsPanelComponent,
   ],
   templateUrl: './player-stats-card.component.html',

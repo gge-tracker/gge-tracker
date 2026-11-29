@@ -19,7 +19,7 @@ export class NotFoundComponent implements OnDestroy {
 
   constructor() {
     this.meta.updateTag({ name: 'robots', content: 'noindex' });
-    queueMicrotask(() => (this.rankingService.isInLoading = false));
+    this.rankingService.isInLoading = false;
   }
 
   public ngOnDestroy(): void {

@@ -1,5 +1,5 @@
 import { Component, input, ChangeDetectionStrategy } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const TITLES_PER_FAMILY = 4;
 const FAMILIES = ['brawler', 'hunter', 'guardian', 'warrior', 'warlord', 'annihilator'] as const;
@@ -37,7 +37,7 @@ export function leagueTitleFamilies(): {
 @Component({
   selector: 'app-league-title',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './league-title.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './league-title.component.css',

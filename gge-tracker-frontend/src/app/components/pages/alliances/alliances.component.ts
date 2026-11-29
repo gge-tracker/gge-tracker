@@ -12,7 +12,7 @@ import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { FollowService } from '@ggetracker-services/follow.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
 import { GlobalAlliancesComponent } from './global-alliances/global-alliances.component';
@@ -43,7 +43,7 @@ interface FormFilters {
     FormatNumberPipe,
     TableComponent,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     DecimalPipe,
     ModalFormGroupComponent,
     GlobalAlliancesComponent,
@@ -167,7 +167,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
       rows.push(row);
     });
     void this.utilitiesService.exportDataXlsx(
-      'Players',
+      'Alliances',
       headers,
       rows,
       `alliances_${this.apiRestService.serverService.currentServer?.name || 'server'}_page_${this.page}_${new Date().toISOString()}.xlsx`,

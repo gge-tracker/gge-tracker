@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import {
   ChangeDetectorRef,
   Component,
@@ -18,7 +17,7 @@ import { SearchType } from '@ggetracker-interfaces/empire-ranking';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { UtilitiesService } from '@ggetracker-services/utilities.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
   LucideDownload,
@@ -33,7 +32,7 @@ import { SearchSuggestion, SearchSuggestions } from './search-suggestions';
 @Component({
   selector: 'app-search-form',
   standalone: true,
-  imports: [FormsModule, TranslateModule, LucideDynamicIcon, FilterComponent, FormatNumberPipe],
+  imports: [FormsModule, TranslatePipe, LucideDynamicIcon, FilterComponent, FormatNumberPipe],
   templateUrl: './search-form.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-form.component.css',

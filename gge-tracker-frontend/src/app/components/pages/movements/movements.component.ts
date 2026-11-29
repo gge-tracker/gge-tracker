@@ -9,7 +9,7 @@ import { TableComponent } from '@ggetracker-components/table/table.component';
 import { ApiMovementsResponse, ErrorType, Movement, SearchType } from '@ggetracker-interfaces/empire-ranking';
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
 
@@ -49,7 +49,7 @@ interface FormFilters {
     SearchFormComponent,
     RouterLink,
     LucideDynamicIcon,
-    TranslateModule,
+    TranslatePipe,
     ModalFormGroupComponent,
   ],
   standalone: true,

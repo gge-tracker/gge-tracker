@@ -109,8 +109,7 @@ export class RealmMapComponent implements AfterViewInit, OnDestroy {
 
   public async ngAfterViewInit(): Promise<void> {
     if (!this.isBrowser) return;
-    const leafletModule = await import('leaflet');
-    this.L = leafletModule.default ?? leafletModule;
+    this.L = await import('leaflet/dist/leaflet-src.esm.js');
     this.zone.runOutsideAngular(() => this.createMap());
     this.ready.set(true);
   }

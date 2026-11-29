@@ -29,7 +29,7 @@ RUN if [ "$BUILD_ENV" = "beta" ]; then \
 RUN if [ "$BUILD_ENV" = "local" ]; then \
     cp src/environments/environment.production-local.ts src/environments/environment.production.ts; \
     fi
-RUN npm run build --output-path=dist --configuration=production
+RUN npm run build
 RUN node scripts/inject-resource-hints.mjs \
     && npx ngsw-config dist/gge-tracker-frontend/browser ngsw-config.json \
     && node scripts/precompress.mjs

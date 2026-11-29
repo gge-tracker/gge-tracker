@@ -8,7 +8,7 @@ import {
   ApiWoaPlayerDataResponse,
   WoaEvent,
 } from '@ggetracker-interfaces/empire-ranking';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { EventsHeaderComponent } from '../events-header/events-header.component';
 import { RouterModule } from '@angular/router';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
@@ -35,7 +35,7 @@ interface WoaEventData {
   imports: [
     EventCardComponent,
     NgClass,
-    TranslateModule,
+    TranslatePipe,
     EventsHeaderComponent,
     RouterModule,
     SearchFormComponent,
@@ -197,10 +197,7 @@ export class WoaComponent extends GenericComponent implements OnInit {
     await this.loadGenericEvent(response, response.data.event_date);
   }
 
-  private async loadGenericEvent(
-    response: { data: ApiWoaEventDataResponse; response: number },
-    date: string,
-  ): Promise<void> {
+  private async loadGenericEvent(response: { data: ApiWoaEventDataResponse }, date: string): Promise<void> {
     try {
       this.currentEvent = {
         date,

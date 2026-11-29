@@ -1,7 +1,7 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ChartOptions } from '@ggetracker-interfaces/empire-ranking';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export type ChartCardState = 'loading' | 'loaded' | 'error';
 
@@ -13,7 +13,7 @@ export interface ChartCardChoice {
 @Component({
   selector: 'app-compare-chart-card',
   standalone: true,
-  imports: [TranslateModule, ChartsWrapperComponent],
+  imports: [TranslatePipe, ChartsWrapperComponent],
   templateUrl: './compare-chart-card.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compare-chart-card.component.css',

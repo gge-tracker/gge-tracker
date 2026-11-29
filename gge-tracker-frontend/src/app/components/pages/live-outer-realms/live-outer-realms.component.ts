@@ -25,10 +25,11 @@ import { ServerService } from '@ggetracker-services/server.service';
 import { MyStandingService } from '@ggetracker-services/my-standing.service';
 import { EventGame, eventGameQueryParameters, resolveEventGame } from '@ggetracker-services/event-game.utilities';
 import { NgLabelTemplateDirective, NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ApexAxisChartSeries, ApexChart, ApexNonAxisChartSeries, ApexOptions, ApexPlotOptions } from 'ng-apexcharts';
 import { LiveOuterRealmsStatisticsModalComponent } from './live-outer-realms-statistics-modal/live-outer-realms-statistics-modal.component';
-import Modal from 'bootstrap/js/dist/modal';
+import Modal from 'bootstrap/js/src/modal.js';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 type TableHeader = [string, string, string?, boolean?];
 
@@ -51,7 +52,7 @@ interface GenericChartConfig {
     NgClass,
     GameSwitchComponent,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     TableComponent,
     FormatNumberPipe,
     RouterModule,
@@ -503,7 +504,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
       minValue?: number;
     },
   ): void {
-    const { height, logarithmic, tooltipYFormatter, reversed, minValue } = options;
+    const { height, logarithmic = false, tooltipYFormatter, reversed = false, minValue } = options;
     const dateFormat = this.translateService.instant('Date_4');
     const defaultOptions: ApexOptions = {
       series: config.series,
@@ -515,7 +516,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
           enabled: true,
           speed: 350,
         },
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.langageService.getCurrentLang(),
         toolbar: {
           show: true,
@@ -581,13 +582,13 @@ export class LiveOuterRealmsComponent extends GenericComponent {
         fontSize: '13px',
       },
       yaxis: {
-        reversed: reversed || false,
+        reversed,
         min: minValue,
         labels: {
           style: { colors: 'rgba(255,255,255,0.65)' },
           formatter: (value: number) => (value === null ? '?' : formatThousands(value.toString())),
         },
-        logarithmic: logarithmic || false,
+        logarithmic,
         forceNiceScale: true,
       },
       xaxis: config.xaxisCategories

@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ApiAllianceSuggestion, ApiPlayerSuggestion, ApiSuggestion } from '@ggetracker-interfaces/empire-ranking';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideSearch, LucideSquareArrowUpRightExit, LucideX } from '@ggetracker-components/icon/lucide-icons';
 import { debounceTime, distinctUntilChanged, Subject, switchMap } from 'rxjs';
@@ -31,7 +31,7 @@ const SUGGESTION_DEBOUNCE_MS = 200;
 @Component({
   selector: 'app-compare-contender',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslateModule, LucideDynamicIcon, FormatNumberPipe],
+  imports: [FormsModule, RouterLink, TranslatePipe, LucideDynamicIcon, FormatNumberPipe],
   templateUrl: './compare-contender.component.html',
   styleUrl: './compare-contender.component.css',
   changeDetection: ChangeDetectionStrategy.Eager,

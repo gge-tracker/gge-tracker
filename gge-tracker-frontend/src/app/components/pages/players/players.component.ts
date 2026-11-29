@@ -17,10 +17,9 @@ import {
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { FollowService } from '@ggetracker-services/follow.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
 import { PlayerTableContentComponent } from './player-table-content/player-table-content.component';
-import { IconComponent } from '@ggetracker-components/icon/icon.component';
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
 import { IconToggleComponent } from './icon-toggle/icon-toggle.component';
 import { NgSelectModule } from '@ng-select/ng-select';
@@ -73,9 +72,8 @@ interface FormFilters {
     FormsModule,
     TableComponent,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     PlayerTableContentComponent,
-    IconComponent,
     IconToggleComponent,
     NgSelectModule,
     ModalFormGroupComponent,

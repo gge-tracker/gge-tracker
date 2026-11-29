@@ -678,11 +678,6 @@ app-layered-scene.alliance-hero-backdrop::after {
   }
 }
 
-.cardIcon {
-  height: 50px;
-  width: 50px;
-}
-
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
@@ -874,11 +869,6 @@ app-layered-scene.alliance-hero-backdrop::after {
 
 .night {
   background-color: #2196f352;
-}
-
-.player-icon {
-  height: 24px;
-  width: 24px;
 }
 
 .pointer {

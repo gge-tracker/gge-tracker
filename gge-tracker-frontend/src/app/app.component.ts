@@ -14,9 +14,9 @@ const BETA_BANNER_HIDDEN_KEY = 'beta-banner-hidden';
   imports: [RouterOutlet, NavigationProgressComponent],
 })
 export class AppComponent implements AfterViewInit {
-  private readonly localStorage = inject(LocalStorageService);
+  public readonly betaBannerVisible = signal(inject(LocalStorageService).getItem(BETA_BANNER_HIDDEN_KEY) !== '1');
 
-  public readonly betaBannerVisible = signal(this.localStorage.getItem(BETA_BANNER_HIDDEN_KEY) !== '1');
+  private readonly localStorage = inject(LocalStorageService);
 
   public ngAfterViewInit(): void {
     const overlay: HTMLElement | null = document.querySelector('#startup-overlay');

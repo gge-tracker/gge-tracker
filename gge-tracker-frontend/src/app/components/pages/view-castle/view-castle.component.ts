@@ -51,7 +51,7 @@ import {
   ResourceEstimate,
 } from './castle-production-estimator';
 import { formatThousands, punctuate } from '@ggetracker-services/text-format.utilities';
-import Modal from 'bootstrap/js/dist/modal';
+import Modal from 'bootstrap/js/src/modal.js';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
 type CastleFilterValue = number | string | null;

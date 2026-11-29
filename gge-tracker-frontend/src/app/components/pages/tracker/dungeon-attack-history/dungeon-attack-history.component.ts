@@ -19,11 +19,11 @@ import { ChartAdvancedOptions } from '@ggetracker-interfaces/empire-ranking';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { LanguageService } from '@ggetracker-services/language.service';
-import { RankingService } from '@ggetracker-services/ranking.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import Modal from 'bootstrap/js/dist/modal';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import Modal from 'bootstrap/js/src/modal.js';
 import { DUNGEON_REALMS } from '../dungeon-map/dungeon-map.component';
 import { AttackSummary, DungeonAttack, summarizeAttacks, toDungeonAttacks } from './dungeon-attack-stats';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 export interface DungeonLocation {
   kid: number;
@@ -45,7 +45,7 @@ const REALM_COLORS: Record<number, string> = { 1: '#d57026', 2: '#6aa6d6', 3: '#
 @Component({
   selector: 'app-dungeon-attack-history',
   standalone: true,
-  imports: [TranslateModule, ChartsWrapperComponent, ModalTableComponent],
+  imports: [TranslatePipe, ChartsWrapperComponent, ModalTableComponent],
   templateUrl: './dungeon-attack-history.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dungeon-attack-history.component.css',
@@ -86,7 +86,6 @@ export class DungeonAttackHistoryComponent {
   private readonly api = inject(ApiRestService);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
-  private readonly ranking = inject(RankingService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
   private requestId = 0;
@@ -202,7 +201,7 @@ export class DungeonAttackHistoryComponent {
         animations: { enabled: false },
         toolbar: { show: false },
         zoom: { enabled: false },
-        locales: this.ranking.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.language.getCurrentLang(),
       },
       plotOptions: {

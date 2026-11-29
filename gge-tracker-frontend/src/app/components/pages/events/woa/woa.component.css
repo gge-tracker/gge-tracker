@@ -68,11 +68,6 @@ img.points-icon::selection {
   width: 28px;
 }
 
-.woa-floor {
-  color: rgba(255, 215, 0, 0.85);
-  font-size: 0.78rem;
-}
-
 .woa-difficulty {
   --difficulty-color: #8fd18f;
   align-items: center;

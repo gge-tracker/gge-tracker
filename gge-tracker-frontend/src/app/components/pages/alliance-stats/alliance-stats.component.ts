@@ -53,7 +53,7 @@ import {
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { WindowService } from '@ggetracker-services/window.service';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { format } from 'date-fns';
 import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
 import {
@@ -78,6 +78,7 @@ import { DecodeHtmlPipe } from '../../../pipes/decode-html.pipe';
 import { GameDescriptionPipe } from '../../../pipes/game-description.pipe';
 import { first, firstValueFrom } from 'rxjs';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 enum ChartTypeHeights {
   DEFAULT = 450,
@@ -184,7 +185,7 @@ const WHITESPACE = /\s/;
     NgTemplateOutlet,
     DatePipe,
     TitleCasePipe,
-    TranslateModule,
+    TranslatePipe,
     PlayerStatsCardComponent,
     StatsPanelComponent,
     FormsModule,
@@ -193,7 +194,6 @@ const WHITESPACE = /\s/;
     PlayerTableContentComponent,
     FormatNumberPipe,
     StatsCardContentComponent,
-    TranslateModule,
     GameDescriptionPipe,
     RouterLink,
     DivisionBadgeComponent,
@@ -1959,7 +1959,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         },
         y: {
           formatter: function (value): string {
-            return value > 0 ? formatThousands(value.toString()) : '';
+            return value !== null && value > 0 ? formatThousands(value.toString()) : '';
           },
         },
       },
@@ -1972,7 +1972,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         },
         height: ChartTypeHeights.DEFAULT,
         type: 'area',
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         zoom: {
           type: 'x',
@@ -2120,7 +2120,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         height: ChartTypeHeights.DEFAULT,
         type: 'bar',
 
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         zoom: {
           enabled: false,
@@ -2246,7 +2246,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       chart: {
         height: ChartTypeHeights.DEFAULT,
         type: 'line',
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         zoom: {
           enabled: false,
@@ -2369,7 +2369,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       chart: {
         height: ChartTypeHeights.LARGE,
         type: 'radar',
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
       },
       colors: ['#09753e', '#333333'],
@@ -2437,7 +2437,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         toolbar: {
           show: true,
         },
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
       },
       colors: ['#4d7a35', '#cdb98f'],

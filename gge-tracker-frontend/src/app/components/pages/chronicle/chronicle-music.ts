@@ -1,6 +1,6 @@
 const TRACK_URL = '/assets/chronicle/music/enchanted-festival-loop.mp3';
 const LOOP_START_SECONDS = 1;
-const LOOP_LENGTH_SECONDS = 102.524_263;
+const LOOP_LENGTH_SECONDS = 102.524263;
 const VOLUME = 0.26;
 const FADE_SECONDS = 1.4;
 

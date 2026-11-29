@@ -25,7 +25,7 @@ import {
 } from '@ggetracker-services/division-movement.utilities';
 import { ServerService } from '@ggetracker-services/server.service';
 import { EventGame, resolveEventGame } from '@ggetracker-services/event-game.utilities';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { GrandTournamentAnalyzeComponent } from '@ggetracker-pages/grand-tournament/grand-tournament-analyze/grand-tournament-analyze.component';
 
 const RIFT_RAID_DIVISIONS = [1, 2, 3, 4, 5, 6];
@@ -51,7 +51,7 @@ interface RiftRaidRow extends ApiRiftRaidAlliance {
     FormsModule,
     RouterModule,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     TableComponent,
     DivisionBadgeComponent,
     GrandTournamentAnalyzeComponent,

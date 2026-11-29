@@ -37,7 +37,7 @@ import {
 import { FollowService } from '@ggetracker-services/follow.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { KingdomsLeagueProgressComponent } from './kingdoms-league-progress/kingdoms-league-progress.component';
 
 type RankMovement = 'up' | 'down' | 'steady' | 'new' | 'none';
@@ -157,7 +157,7 @@ function emptyFilterForm(): LeagueFilterForm {
     CommonModule,
     FormsModule,
     RouterModule,
-    TranslateModule,
+    TranslatePipe,
     SearchFormComponent,
     TableComponent,
     ModalFormGroupComponent,
