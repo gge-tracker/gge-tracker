@@ -236,6 +236,7 @@ services:
     command: ["dist/dungeon-update.worker.js"]
     environment:
       - INTERVAL_MS=${DUNGEON_UPDATE_INTERVAL_MS:-120000}
+      - DUNGEON_SINGLE_TILE_SCAN=${DUNGEON_SINGLE_TILE_SCAN:-true}
       - ALERT_AFTER_FAILED_RUNS=${ALERT_AFTER_FAILED_RUNS:-5}
       - SQL_USER=${SQL_USER}
       - SQL_PASSWORD=${SQL_PASSWORD}

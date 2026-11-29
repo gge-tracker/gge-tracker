@@ -15,7 +15,7 @@ import { WORKER_LANES, runInLanes } from './worker-lanes';
 
 export type ServerConfig = ScrapingServer;
 
-const INTERVAL_MS = Number(process.env.INTERVAL_MS || 120_000);
+const INTERVAL_MS = Number(process.env.INTERVAL_MS || 90_000);
 const BASE_API_HOST = 'http://empire-api-realtime:3000';
 const failedSweeps = new FailureStreaks('Dungeon cooldown sweep', '432');
 

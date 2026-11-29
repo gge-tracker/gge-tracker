@@ -220,6 +220,7 @@ interface DungeonCooldownUpdate {
   global_available_at: Date;
   player_available_at: Date;
   player_id: number;
+  attacked_at: Date;
 }
 
 interface MapPosition {
@@ -400,6 +401,9 @@ export class GenericFetchAndSaveBackend {
   private readonly DUNGEON_DISCOVERY_PARAMETER = 'dungeons_discovery';
   private readonly DUNGEON_SCAN_PARAMETER = 'dungeons_scan';
   private readonly DUNGEON_LOCK_KEY = 4242001;
+  private readonly DUNGEON_GLOBAL_COOLDOWN_SECONDS = 24 * 60 * 60;
+  private readonly DUNGEON_TIMER_TOLERANCE_MS = 5000;
+  private readonly DUNGEON_SINGLE_TILE_SCAN = process.env.DUNGEON_SINGLE_TILE_SCAN !== 'false';
   private readonly STORM_KID = 4;
   private readonly GDI_PLAYER_NOT_FOUND = 21;
   private readonly STORM_CENTER_X = 644;
@@ -2602,9 +2606,12 @@ export class GenericFetchAndSaveBackend {
     dungeonsToUpdate: DungeonCooldownUpdate[],
   ): Promise<boolean> {
     let done = 0;
+    const availableSince = new Map<string, Date>(
+      rows.map((row) => [`${row.kid}-${row.position_x}-${row.position_y}`, new Date(row.global_available_at)]),
+    );
     for (const row of rows) {
       const { kid, position_x, position_y } = row;
-      const square = await this.getCorrespondingSquare(position_x, position_y, this.MAP_SIZE);
+      const square = await this.dungeonCooldownSquare(position_x, position_y);
       if (!square) continue;
 
       squares[`${kid}-${position_x}-${position_y}`] = square;
@@ -2612,7 +2619,7 @@ export class GenericFetchAndSaveBackend {
       const json = `"KID":${kid},"AX1":${AX1},"AY1":${AY1},"AX2":${AX2},"AY2":${AY2}`;
       const url: string = encodeURI(this.BASE_API_URL + 'gaa/' + json);
 
-      const keepScanning = await this.refreshDungeonSquare(row, url, dungeonsToUpdate);
+      const keepScanning = await this.refreshDungeonSquare(row, url, availableSince, dungeonsToUpdate);
       if (!keepScanning) return false;
 
       if (done % 20 === 0) {
@@ -2626,9 +2633,18 @@ export class GenericFetchAndSaveBackend {
     return true;
   }
 
+  private async dungeonCooldownSquare(
+    x: number,
+    y: number,
+  ): Promise<{ AX1: number; AY1: number; AX2: number; AY2: number } | null> {
+    if (this.DUNGEON_SINGLE_TILE_SCAN) return { AX1: x, AY1: y, AX2: x, AY2: y };
+    return this.getCorrespondingSquare(x, y, this.MAP_SIZE);
+  }
+
   private async refreshDungeonSquare(
     row: any,
     url: string,
+    availableSince: Map<string, Date>,
     dungeonsToUpdate: DungeonCooldownUpdate[],
   ): Promise<boolean> {
     try {
@@ -2636,7 +2652,7 @@ export class GenericFetchAndSaveBackend {
       const currentTime = new Date();
       const data = response.data;
       if (data?.['return_code'] == '0') {
-        this.collectDungeonCooldowns(data, row.kid, currentTime, dungeonsToUpdate);
+        this.collectDungeonCooldowns(data, row.kid, currentTime, availableSince, dungeonsToUpdate);
         return true;
       }
       if (data['return_code'] && data['return_code'] !== '-1') return true;
@@ -2667,6 +2683,7 @@ export class GenericFetchAndSaveBackend {
     data: any,
     kid: number,
     currentTime: Date,
+    availableSince: Map<string, Date>,
     dungeonsToUpdate: DungeonCooldownUpdate[],
   ): void {
     const PLAYER_COOLDOWN_SECONDS = 4 * 24 * 60 * 60;
@@ -2688,15 +2705,31 @@ export class GenericFetchAndSaveBackend {
         global_available_at: new Date(currentTime.getTime() + remainingCooldown24h * 1000),
         player_available_at: new Date(currentTime.getTime() + (remainingCooldown24h + PLAYER_COOLDOWN_SECONDS) * 1000),
         player_id: dungeon[6],
+        attacked_at: this.dungeonAttackTime(
+          currentTime,
+          remainingCooldown24h,
+          availableSince.get(`${kid}-${dungeon[1]}-${dungeon[2]}`),
+        ),
       });
     }
+  }
+
+  // The global cooldown always starts at 24h, so the timer dates the attack to the second, not to the sweep
+  private dungeonAttackTime(observedAt: Date, remainingSeconds: number, availableSince: Date | undefined): Date {
+    const attackedAt = new Date(
+      observedAt.getTime() - (this.DUNGEON_GLOBAL_COOLDOWN_SECONDS - remainingSeconds) * 1000,
+    );
+    if (attackedAt > observedAt) return observedAt;
+    if (!availableSince || attackedAt >= availableSince) return attackedAt;
+    if (availableSince.getTime() - attackedAt.getTime() <= this.DUNGEON_TIMER_TOLERANCE_MS) return availableSince;
+    return observedAt;
   }
 
   private async persistDungeonUpdates(pgPool: pg.Pool, dungeonsToUpdate: DungeonCooldownUpdate[]): Promise<void> {
     try {
       const updateValues: (Date | number)[] = [];
       const updatePlaceholders: string[] = [];
-      const historyValues: number[] = [];
+      const historyValues: (number | Date)[] = [];
       const historyPlaceholders: string[] = [];
       const cooldownValues: (number | Date)[] = [];
       const cooldownPlaceholders: string[] = [];
@@ -2713,16 +2746,17 @@ export class GenericFetchAndSaveBackend {
         );
         updateValues.push(dungeon.global_available_at, dungeon.kid, dungeon.position_x, dungeon.position_y);
 
-        const historyOffset = index * 4;
+        const historyOffset = index * 5;
         historyPlaceholders.push(
           `(
               $${historyOffset + 1}::smallint,
               $${historyOffset + 2}::smallint,
               $${historyOffset + 3}::smallint,
-              $${historyOffset + 4}::integer
+              $${historyOffset + 4}::integer,
+              $${historyOffset + 5}::timestamp
             )`,
         );
-        historyValues.push(dungeon.kid, dungeon.position_x, dungeon.position_y, dungeon.player_id);
+        historyValues.push(dungeon.kid, dungeon.position_x, dungeon.position_y, dungeon.player_id, dungeon.attacked_at);
 
         const cooldownOffset = index * 5;
         cooldownPlaceholders.push(
@@ -2771,7 +2805,8 @@ export class GenericFetchAndSaveBackend {
             kid,
             position_x,
             position_y,
-            player_id
+            player_id,
+            attacked_at
           )
           VALUES
             ${historyPlaceholders.join(',')}
