@@ -1736,10 +1736,13 @@ export interface WoaEventCompetition {
   difficulty: WoaDifficulty | null;
 }
 
+export type WoaPeriod = 'day' | 'night';
+
 export interface WoaEvent {
   playerCount: number;
   totalTickets: number;
   competition?: WoaEventCompetition;
+  period?: WoaPeriod;
   id: string;
   type: string;
   from: Date;

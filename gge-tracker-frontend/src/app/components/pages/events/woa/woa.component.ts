@@ -15,6 +15,7 @@ import { SearchFormComponent } from '@ggetracker-components/search-form/search-f
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { WOA_DIFFICULTY_LABELS, WOA_DIFFICULTY_LEVELS, WoaCompetition } from './woa-competition';
+import { woaPeriodOf } from './woa-period';
 
 interface WoaEventData {
   rank: number;
@@ -223,16 +224,21 @@ export class WoaComponent extends GenericComponent implements OnInit {
   }
 
   private mapEvents(events: ApiWoaEventListResponse): WoaEvent[] {
-    return events.events.map((event) => ({
-      date: event.date,
-      playerCount: event.participants,
-      totalTickets: Number.parseInt(event.total_tickets, 10) || 0,
-      competition: WoaCompetition.of(event, events.stats),
-      type: 'woa',
-      id: event.id,
-      to: this.utilitiesService.calculateWoaEventEndTime(new Date(event.date)),
-      from: this.utilitiesService.calculateWoaEventBeginTime(new Date(event.date)),
-    }));
+    return events.events.map((event) => {
+      const from = this.utilitiesService.calculateWoaEventBeginTime(new Date(event.date));
+      const to = this.utilitiesService.calculateWoaEventEndTime(new Date(event.date));
+      return {
+        date: event.date,
+        playerCount: event.participants,
+        totalTickets: Number.parseInt(event.total_tickets, 10) || 0,
+        competition: WoaCompetition.of(event, events.stats),
+        period: woaPeriodOf(from, to),
+        type: 'woa',
+        id: event.id,
+        to,
+        from,
+      };
+    });
   }
 
   private mapPlayerData(playerData: ApiWoaPlayerDataResponse, rank: number): WoaEventData {

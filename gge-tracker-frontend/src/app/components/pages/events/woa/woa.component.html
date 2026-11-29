@@ -6,6 +6,8 @@
           @for (event of events; track event.date; let i = $index) {
             <div class="col-12 col-lg-6">
               <app-event-card
+                class="woa-card"
+                [attr.data-period]="event.period"
                 [event]="event"
                 [loading]="woaCardInLoading"
                 [options]="{ displayMode: 'player-count', dateFormat: 'Date_1' }"
