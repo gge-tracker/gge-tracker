@@ -546,7 +546,7 @@
                   <span class="ps-label">{{ 'Classement' | translate }}</span>
                   <span class="ps-meta">
                     <i class="fas fa-clock"></i>
-                    {{ stats?.updatedAt | date:'shortTime' }}
+                    {{ $safeNavigationMigration(stats?.updatedAt) | date:'shortTime' }}
                   </span>
                 </div>
                 <div class="ps-row ps-glory-titleline">
@@ -561,7 +561,7 @@
                     <strong>{{ stats?.currentFame ?? 0 | formatNumber }}</strong>
                     {{ 'Points de gloire' | translate }}
                   </span>
-                  <span [title]="nextFameTitle?.threshold">
+                  <span [title]="$safeNavigationMigration(nextFameTitle?.threshold)">
                     {{ (nextFameTitle?.threshold ?? 0) | formatNumber }}
                     @if (nextFameTitle) {
                     <span class="ps-meta">({{ currentI18nTitleKey + nextFameTitle.titleID | translate }})</span>

@@ -30,7 +30,8 @@ import { IMappedBuildingWithGround } from '@ggetracker-interfaces/view-castle';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { ServerService } from '@ggetracker-services/server.service';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Castle, LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideCastle } from '@ggetracker-components/icon/lucide-icons';
 import { BuildingImgComponent } from './app-building-img/building-img.component';
 import { CastleRosterComponent, RosterCastle, RosterPlayerPick } from './castle-roster/castle-roster.component';
 import { CastleGround } from './castle-iso/castle-defence-layout';
@@ -95,7 +96,7 @@ interface ConstructionEffect {
     CastleRosterComponent,
     TranslatePipe,
     DecimalPipe,
-    LucideAngularModule,
+    LucideDynamicIcon,
     LoadingComponent,
     FormsModule,
     BuildingImgComponent,
@@ -226,7 +227,7 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     publicOrderMin: null,
     publicOrderMax: null,
   };
-  public readonly Castle = Castle;
+  public readonly Castle = LucideCastle;
   public cid: number | null = null;
   public equipments: { [key: string]: any }[] | null = null;
   public tooltip: { x: number; y: number; text: string } | null = null;

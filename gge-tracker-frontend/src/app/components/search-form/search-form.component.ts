@@ -10,6 +10,7 @@ import {
   OnInit,
   output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -18,25 +19,33 @@ import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { UtilitiesService } from '@ggetracker-services/utilities.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Download, Eraser, Filter, HardDrive, LucideAngularModule, Search } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import {
+  LucideDownload,
+  LucideEraser,
+  LucideFunnel,
+  LucideHardDrive,
+  LucideSearch,
+} from '@ggetracker-components/icon/lucide-icons';
 import { FilterComponent } from '../filter/filter.component';
 import { SearchSuggestion, SearchSuggestions } from './search-suggestions';
 
 @Component({
   selector: 'app-search-form',
   standalone: true,
-  imports: [FormsModule, TranslateModule, LucideAngularModule, FilterComponent, FormatNumberPipe],
+  imports: [FormsModule, TranslateModule, LucideDynamicIcon, FilterComponent, FormatNumberPipe],
   templateUrl: './search-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-form.component.css',
 })
 export class SearchFormComponent implements OnChanges, OnInit {
   public searchFixed = '';
   public search = '';
-  public readonly HardDrive = HardDrive;
-  public readonly Search = Search;
-  public readonly Download = Download;
-  public readonly Reset = Eraser;
-  public readonly Funnel = Filter;
+  public readonly HardDrive = LucideHardDrive;
+  public readonly Search = LucideSearch;
+  public readonly Download = LucideDownload;
+  public readonly Reset = LucideEraser;
+  public readonly Funnel = LucideFunnel;
   public formFilters = input.required<Record<string, string | boolean | undefined | number | null | string[]> | null>();
   public inputTip = input.required<string>();
   public searchTypes = input.required<Record<SearchType, boolean>>();

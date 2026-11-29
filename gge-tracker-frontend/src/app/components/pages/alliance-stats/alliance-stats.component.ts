@@ -55,20 +55,20 @@ import { WindowService } from '@ggetracker-services/window.service';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { format } from 'date-fns';
+import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
 import {
-  Activity,
-  BriefcaseConveyorBelt,
-  ChartSpline,
-  Download,
-  Earth,
-  Flag,
-  History,
-  LucideAngularModule,
-  LucideIconData,
-  ScrollText,
-  Trophy,
-  Users,
-} from 'lucide-angular';
+  LucideActivity,
+  LucideBriefcaseConveyorBelt,
+  LucideChartSpline,
+  LucideDownload,
+  LucideEarth,
+  LucideFlag,
+  LucideRotateCcwClock,
+  LucideScrollText,
+  LucideTrophy,
+  LucideUsers,
+} from '@ggetracker-components/icon/lucide-icons';
+import type { ApexLegendFormatterOpts } from 'apexcharts';
 import { ApexAxisChartSeries, XAxisAnnotations } from 'ng-apexcharts';
 import { PlayerStatsCardComponent } from '../player-stats/player-stats-card/player-stats-card.component';
 import { StatsPanelComponent } from '../player-stats/stats-panel/stats-panel.component';
@@ -188,7 +188,7 @@ const WHITESPACE = /\s/;
     PlayerStatsCardComponent,
     StatsPanelComponent,
     FormsModule,
-    LucideAngularModule,
+    LucideDynamicIcon,
     TableComponent,
     PlayerTableContentComponent,
     FormatNumberPipe,
@@ -209,7 +209,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   public isDistanceIsInLoading = false;
   public page = 1;
   public maxPage?: number;
-  public readonly Download = Download;
+  public readonly Download = LucideDownload;
   public pageSize = 15;
   public responseTime = 0;
   public playerCount = 0;
@@ -231,9 +231,9 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   public reverse = true;
   public sort = 'might_current';
   public favoriePlayers: FavoritePlayer[] = [];
-  public readonly Trophy = Trophy;
-  public readonly Earth = Earth;
-  public readonly History = History;
+  public readonly Trophy = LucideTrophy;
+  public readonly Earth = LucideEarth;
+  public readonly History = LucideRotateCcwClock;
   /**
    * Array of loading messages for the component (these are i18n keys).
    */
@@ -329,12 +329,12 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   public progressCalcInProgress = false;
   public selectedTab: ISelectedTab = 'members';
   public readonly tabs: { key: ISelectedTab; label: string; icon: LucideIconData }[] = [
-    { key: 'members', label: 'Membres', icon: Users },
-    { key: 'description', label: 'Description', icon: ScrollText },
-    { key: 'movement', label: 'Arrivées et départs', icon: BriefcaseConveyorBelt },
-    { key: 'stats', label: 'Statistiques des joueurs', icon: ChartSpline },
-    { key: 'health', label: "Rythme de l'alliance", icon: Activity },
-    { key: 'movements', label: 'Mouvements', icon: Flag },
+    { key: 'members', label: 'Membres', icon: LucideUsers },
+    { key: 'description', label: 'Description', icon: LucideScrollText },
+    { key: 'movement', label: 'Arrivées et départs', icon: LucideBriefcaseConveyorBelt },
+    { key: 'stats', label: 'Statistiques des joueurs', icon: LucideChartSpline },
+    { key: 'health', label: "Rythme de l'alliance", icon: LucideActivity },
+    { key: 'movements', label: 'Mouvements', icon: LucideFlag },
   ];
   public actualMonth = new Date().toISOString().split('T')[0].slice(0, 7);
   public groupedUpdates: GroupedUpdatesByDate[] = [];
@@ -2477,7 +2477,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       },
       legend: {
         position: 'bottom',
-        formatter: (value, options): string => {
+        formatter: (value, options: ApexLegendFormatterOpts): string => {
           return (
             value +
             ':' +

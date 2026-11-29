@@ -138,14 +138,14 @@
         @for (tab of tabs; track tab.key) {
           <button type="button" class="alliance-tab" role="tab" [class.active]="selectedTab === tab.key"
             [attr.aria-selected]="selectedTab === tab.key" (click)="changeTab(tab.key)" title="{{ tab.label | translate }}">
-            <lucide-icon class="alliance-tab-icon" [img]="tab.icon" [size]="18"></lucide-icon>
+            <svg class="alliance-tab-icon" [lucideIcon]="tab.icon" [size]="18"></svg>
             <span class="alliance-tab-label">{{ tab.label | translate }}</span>
           </button>
         }
       </div>
       <a class="alliance-tab alliance-tab-link" [href]="'/map/' + allianceId" target="_blank" rel="noopener"
         title="{{ 'Carte' | translate }}">
-        <lucide-icon class="alliance-tab-icon" [img]="Earth" [size]="18"></lucide-icon>
+        <svg class="alliance-tab-icon" [lucideIcon]="Earth" [size]="18"></svg>
         <span class="alliance-tab-label">{{ 'Carte' | translate }}</span>
         <i class="fa-solid fa-arrow-up-right-from-square alliance-tab-external"></i>
       </a>
@@ -274,7 +274,7 @@
                 <button class="distance-action-btn export"
                   (click)="exportData()"
                   [title]="'Exporter les données' | translate">
-                  <lucide-icon [img]="Download"></lucide-icon>
+                  <svg [lucideIcon]="Download"></svg>
                 </button>
               </div>
             </div>
@@ -299,14 +299,14 @@
     <div class="description-current">
       <div class="description-current-label">{{ 'alliance_description' | translate }}</div>
       <div class="alliance-description">
-        <span [innerHTML]="allianceData?.description | gameDescription"></span>
+        <span [innerHTML]="$safeNavigationMigration(allianceData?.description) | gameDescription"></span>
       </div>
     </div>
 
     @if (descriptionHistory.length) {
       <div class="description-history container-fluid mt-4">
         <div class="description-history-title">
-          <lucide-icon [img]="History"></lucide-icon>
+          <svg [lucideIcon]="History"></svg>
           <span>{{ 'Historique des descriptions' | translate }}</span>
           <span class="description-history-count">{{ descriptionHistory.length }}</span>
         </div>

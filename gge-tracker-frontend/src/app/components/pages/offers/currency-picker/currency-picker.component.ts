@@ -14,7 +14,8 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { Check, ChevronDown, LucideAngularModule, Search } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideCheck, LucideChevronDown, LucideSearch } from '@ggetracker-components/icon/lucide-icons';
 import { OfferCurrencyOption } from '../offer-currencies';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
@@ -36,15 +37,15 @@ function indexOfCurrency(items: OfferCurrencyOption[], code: string): number {
 @Component({
   selector: 'app-currency-picker',
   standalone: true,
-  imports: [PunctuationPipe, FormsModule, TranslateModule, LucideAngularModule],
+  imports: [PunctuationPipe, FormsModule, TranslateModule, LucideDynamicIcon],
   templateUrl: './currency-picker.component.html',
   styleUrl: './currency-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CurrencyPickerComponent {
-  public readonly Check = Check;
-  public readonly ChevronDown = ChevronDown;
-  public readonly Search = Search;
+  public readonly Check = LucideCheck;
+  public readonly ChevronDown = LucideChevronDown;
+  public readonly Search = LucideSearch;
 
   public items = input.required<OfferCurrencyOption[]>();
   public selected = input.required<string>();

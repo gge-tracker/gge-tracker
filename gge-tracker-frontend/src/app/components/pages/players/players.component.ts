@@ -18,7 +18,7 @@ import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { FollowService } from '@ggetracker-services/follow.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { TranslateModule } from '@ngx-translate/core';
-import { ArrowBigRightDash, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
 import { PlayerTableContentComponent } from './player-table-content/player-table-content.component';
 import { IconComponent } from '@ggetracker-components/icon/icon.component';
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
@@ -75,7 +75,6 @@ interface FormFilters {
     SearchFormComponent,
     TranslateModule,
     PlayerTableContentComponent,
-    LucideAngularModule,
     IconComponent,
     IconToggleComponent,
     NgSelectModule,
@@ -194,7 +193,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     stormyIslandsFilter: '-1',
   };
   public defaultFormFilters!: FormFilters;
-  public readonly ArrowBigRightDash = ArrowBigRightDash;
+  public readonly ArrowBigRightDash = LucideArrowBigRightDash;
   public readonly serverService = inject(ServerService);
   public readonly recentlyLeftDays = RECENTLY_LEFT_DAYS;
   public displayFormValues = {

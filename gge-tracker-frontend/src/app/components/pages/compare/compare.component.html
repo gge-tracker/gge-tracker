@@ -34,7 +34,7 @@
       </span>
       <button type="button" class="compare-swap" (click)="swap()" [disabled]="!ids()[0] && !ids()[1]"
         [attr.aria-label]="'Inverser' | translate" [title]="'Inverser' | translate">
-        <lucide-icon [img]="ArrowLeftRight" [size]="18"></lucide-icon>
+        <svg [lucideIcon]="ArrowLeftRight" [size]="18"></svg>
       </button>
     </div>
 

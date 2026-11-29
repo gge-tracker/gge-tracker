@@ -1,5 +1,5 @@
 import { DatePipe, NgClass, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, input, output, signal } from '@angular/core';
+import { Component, computed, effect, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { Player } from '@ggetracker-interfaces/empire-ranking';
@@ -15,6 +15,7 @@ const addChunk = (rows: number): number => rows + ROWS_PER_IDLE_CHUNK;
   standalone: true,
   imports: [NgClass, TranslateModule, DatePipe, FormatNumberPipe, RouterLink, NgTemplateOutlet],
   templateUrl: './player-table-content.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./player-table-content.component.css'],
 })
 export class PlayerTableContentComponent extends GenericComponent {

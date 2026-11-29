@@ -1,14 +1,16 @@
 import { DatePipe, LowerCasePipe, TitleCasePipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CalendarDays, LucideAngularModule, Users } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideCalendarDays, LucideUsers } from '@ggetracker-components/icon/lucide-icons';
 
 @Component({
   standalone: true,
   selector: 'app-events-header',
-  imports: [TranslatePipe, DatePipe, TitleCasePipe, FormatNumberPipe, LowerCasePipe, LucideAngularModule],
+  imports: [TranslatePipe, DatePipe, TitleCasePipe, FormatNumberPipe, LowerCasePipe, LucideDynamicIcon],
   templateUrl: './events-header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './events-header.component.css',
 })
 export class EventsHeaderComponent {
@@ -19,6 +21,6 @@ export class EventsHeaderComponent {
   public nbPlayers = input.required<number>();
   public eventType = input.required<string>();
 
-  public readonly CalendarDays = CalendarDays;
-  public readonly Users = Users;
+  public readonly CalendarDays = LucideCalendarDays;
+  public readonly Users = LucideUsers;
 }

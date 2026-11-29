@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
-import { Component, inject, ViewChild } from '@angular/core';
+import { Component, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { GameSwitchComponent } from '@ggetracker-components/game-switch/game-switch.component';
@@ -67,6 +67,7 @@ interface GenericChartConfig {
     MyStandingComponent,
   ],
   templateUrl: './live-outer-realms.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./live-outer-realms.component.css'],
 })
 export class LiveOuterRealmsComponent extends GenericComponent {

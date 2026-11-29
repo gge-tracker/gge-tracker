@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { DivisionBadgeComponent } from '@ggetracker-components/division-badge/division-badge.component';
@@ -60,6 +60,7 @@ interface RiftRaidRow extends ApiRiftRaidAlliance {
     MyStandingComponent,
   ],
   templateUrl: './rift-raid.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['../grand-tournament/grand-tournament.component.css', './rift-raid.component.css'],
 })
 export class RiftRaidComponent extends GenericComponent implements OnInit {

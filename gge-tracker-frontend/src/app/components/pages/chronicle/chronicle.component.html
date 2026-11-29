@@ -378,7 +378,7 @@
                 }
                 @case ('rival') {
                   <p class="eyebrow">{{ t('rivalEye') }}</p>
-                  <a class="heading rival-link" dir="auto" [routerLink]="['/chronicle', year(), hero.rival?.id]">{{
+                  <a class="heading rival-link" dir="auto" [routerLink]="['/chronicle', year(), $safeNavigationMigration(hero.rival?.id)]">{{
                     hero.rival?.name
                   }}</a>
                   @if (hero.rival?.allianceName) {
@@ -386,7 +386,7 @@
                   }
                   <p class="lead">{{ t('rivalLead') }}</p>
                   <p class="note">
-                    {{ t('rivalMonths', { near: hero.rival?.monthsNear, ahead: hero.rival?.monthsAhead, total: hero.rival?.monthsCompared }) }}
+                    {{ t('rivalMonths', { near: $safeNavigationMigration(hero.rival?.monthsNear), ahead: $safeNavigationMigration(hero.rival?.monthsAhead), total: $safeNavigationMigration(hero.rival?.monthsCompared) }) }}
                   </p>
                   <app-chronicle-curve
                     [series]="hero.might.monthly"

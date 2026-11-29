@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ChartOptions } from '@ggetracker-interfaces/empire-ranking';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { TranslateModule } from '@ngx-translate/core';
@@ -15,6 +15,7 @@ export interface ChartCardChoice {
   standalone: true,
   imports: [TranslateModule, ChartsWrapperComponent],
   templateUrl: './compare-chart-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compare-chart-card.component.css',
 })
 export class CompareChartCardComponent {

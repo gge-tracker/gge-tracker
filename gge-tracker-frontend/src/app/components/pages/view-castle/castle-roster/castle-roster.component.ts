@@ -17,7 +17,15 @@ import { ApiPlayerCastleNameResponse, ApiPlayerSuggestion } from '@ggetracker-in
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowRight, LucideAngularModule, Lock, MapPin, Search, Shuffle, X } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import {
+  LucideArrowRight,
+  LucideLock,
+  LucideMapPin,
+  LucideSearch,
+  LucideShuffle,
+  LucideX,
+} from '@ggetracker-components/icon/lucide-icons';
 import { debounceTime, distinctUntilChanged, Subject, switchMap } from 'rxjs';
 
 export interface RosterCastle {
@@ -60,7 +68,7 @@ const REALMS: Realm[] = [
 @Component({
   selector: 'app-castle-roster',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, LucideAngularModule, LayeredSceneComponent, FormatNumberPipe],
+  imports: [FormsModule, TranslatePipe, LucideDynamicIcon, LayeredSceneComponent, FormatNumberPipe],
   templateUrl: './castle-roster.component.html',
   styleUrl: './castle-roster.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,12 +84,12 @@ export class CastleRosterComponent implements OnInit {
   public readonly openCastle = output<ApiPlayerCastleNameResponse>();
   public readonly shuffle = output<void>();
 
-  public readonly Search = Search;
-  public readonly Clear = X;
-  public readonly Shuffle = Shuffle;
-  public readonly Pin = MapPin;
-  public readonly Locked = Lock;
-  public readonly Open = ArrowRight;
+  public readonly Search = LucideSearch;
+  public readonly Clear = LucideX;
+  public readonly Shuffle = LucideShuffle;
+  public readonly Pin = LucideMapPin;
+  public readonly Locked = LucideLock;
+  public readonly Open = LucideArrowRight;
 
   public readonly placeholders = Array.from({ length: PLACEHOLDER_COUNT }, (_, index) => index);
   public readonly suggestions = signal<ApiPlayerSuggestion[]>([]);

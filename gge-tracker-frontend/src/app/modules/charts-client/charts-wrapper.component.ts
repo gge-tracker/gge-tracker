@@ -11,6 +11,7 @@ import {
   OnInit,
   output,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   ApexAxisChartSeries,
@@ -28,6 +29,7 @@ import {
   ApexTooltip,
   ApexLegend,
   ApexForecastDataPoints,
+  ApexOptions,
   ApexNonAxisChartSeries,
 } from 'ng-apexcharts';
 
@@ -37,6 +39,7 @@ type ChartsClientInstance = InstanceType<(typeof import('./charts-client.compone
 @Component({
   selector: 'app-charts-wrapper',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '<ng-container #container></ng-container>',
 })
 export class ChartsWrapperComponent implements OnInit {
@@ -49,7 +52,7 @@ export class ChartsWrapperComponent implements OnInit {
   public plotOptions = input<ApexPlotOptions>();
   public labels = input<string[]>();
   public grid = input<ApexGrid>();
-  public colors = input<string[]>();
+  public colors = input<ApexOptions['colors']>();
   public markers = input<ApexMarkers>();
   public fill = input<ApexFill>();
   public stroke = input<ApexStroke>();

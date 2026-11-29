@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { BrandWordmarkComponent } from '@ggetracker-components/brand-wordmark/brand-wordmark.component';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
@@ -11,6 +11,7 @@ import { CompareMetricRow, CompareSide, scoreRows } from '../compare-metrics';
   standalone: true,
   imports: [TranslateModule, BrandWordmarkComponent],
   templateUrl: './compare-tape.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compare-tape.component.css',
 })
 export class CompareTapeComponent {

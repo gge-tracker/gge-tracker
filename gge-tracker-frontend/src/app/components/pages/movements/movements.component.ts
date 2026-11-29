@@ -1,5 +1,5 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
@@ -10,7 +10,8 @@ import { ApiMovementsResponse, ErrorType, Movement, SearchType } from '@ggetrack
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { TranslateModule } from '@ngx-translate/core';
-import { ArrowBigRightDash, LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
 
 type FilterField = 'honor' | 'loot' | 'level' | 'might' | 'fame' | 'castleCount';
 
@@ -47,13 +48,14 @@ interface FormFilters {
     DatePipe,
     SearchFormComponent,
     RouterLink,
-    LucideAngularModule,
+    LucideDynamicIcon,
     TranslateModule,
     ModalFormGroupComponent,
   ],
   standalone: true,
   providers: [FormatNumberPipe],
   templateUrl: './movements.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './movements.component.css',
 })
 export class MovementsComponent extends GenericComponent implements OnInit {
@@ -84,7 +86,7 @@ export class MovementsComponent extends GenericComponent implements OnInit {
   public responseTime = 0;
   public maxPage: number | null = null;
   public page = 1;
-  public readonly ArrowBigRightDash = ArrowBigRightDash;
+  public readonly ArrowBigRightDash = LucideArrowBigRightDash;
   public movements: Movement[] = [];
   public displayFormValues = {
     might: { min: '', max: '' },

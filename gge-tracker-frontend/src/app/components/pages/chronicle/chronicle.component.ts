@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -108,6 +108,7 @@ const EMBERS = Array.from({ length: 16 }, (_, index) => ({
     ChronicleWorldComponent,
   ],
   templateUrl: './chronicle.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './chronicle.component.css',
 })
 export class ChronicleComponent implements OnInit, OnDestroy {

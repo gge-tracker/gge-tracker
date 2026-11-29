@@ -1,5 +1,13 @@
 import { NgClass, TitleCasePipe } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  ViewChild,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import package_ from '../../../../package.json';
 import { SidebarService } from '@ggetracker-services/sidebar.service';
@@ -23,6 +31,7 @@ type OrderedSection = SiteNavigationSection & {
   standalone: true,
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.sb-collapsed]': '!isSidebarOpen()',
     '[class.sb-overlay]': 'sidebarService.isMobileView',

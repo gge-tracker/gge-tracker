@@ -1,4 +1,12 @@
-import { AfterViewInit, Component, input, output, QueryList, ViewChildren } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  input,
+  output,
+  QueryList,
+  ViewChildren,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   ApexAnnotations,
   ApexAxisChartSeries,
@@ -23,6 +31,7 @@ import {
   selector: 'app-chart-client',
   standalone: true,
   imports: [NgApexchartsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <apx-chart
       #componentRef

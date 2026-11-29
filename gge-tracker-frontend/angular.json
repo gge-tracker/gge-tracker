@@ -23,6 +23,9 @@
               "zone.js"
             ],
             "tsConfig": "tsconfig.app.json",
+            "externalDependencies": [
+              "apexcharts/ssr"
+            ],
             "assets": [
               "src/favicon.ico",
               "src/assets",

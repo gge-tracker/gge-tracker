@@ -34,15 +34,15 @@
             </app-search-bar>
             <button class="dungeon-icon-btn dungeon-icon-btn--accent" [title]="'Rechercher' | translate"
               [attr.aria-label]="'Rechercher' | translate" (click)="onPlayerNameChange(filterByPlayerName!)">
-              <lucide-icon class="lucide" [img]="Search"></lucide-icon>
+              <svg class="lucide" [lucideIcon]="Search"></svg>
             </button>
             <button class="dungeon-icon-btn" [title]="'Réinitialiser' | translate"
               [attr.aria-label]="'Réinitialiser' | translate" (click)="resetPlayerName()">
-              <lucide-icon class="lucide" [img]="X"></lucide-icon>
+              <svg class="lucide" [lucideIcon]="X"></svg>
             </button>
             <button class="dungeon-icon-btn" data-bs-toggle="modal" data-bs-target="#questionModal"
               [title]="'Aide' | translate" [attr.aria-label]="'Aide' | translate">
-              <lucide-icon class="lucide" [img]="MessageCircleQuestionMark"></lucide-icon>
+              <svg class="lucide" [lucideIcon]="MessageCircleQuestionMark"></svg>
             </button>
           </div>
           <div class="dungeon-toolbar__group">

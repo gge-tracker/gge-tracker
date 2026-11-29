@@ -35,8 +35,7 @@
                   [disabled]="isBusy" (selectEmitter)="changeCurrency($event)"></app-currency-picker>
               </div>
               <button class="offers-btn offers-btn--accent" [disabled]="isBusy" (click)="refresh()">
-                <lucide-icon class="lucide" [img]="RefreshCw" [ngClass]="{'spin': refreshDataAnimationSpinner}">
-                </lucide-icon>
+                <svg [lucideIcon]="RefreshCw" [class]="refreshDataAnimationSpinner ? 'lucide spin' : 'lucide'"></svg>
                 <span>{{ 'Actualiser' | translate }}</span>
               </button>
             </div>
@@ -46,11 +45,11 @@
                 <app-search-bar [attrListInput]="[]" [searchInput]="search" [inputType]="'string'"
                   [name]="'offer-search'" [placeholderInput]="'Rechercher' | translate" [hasContent]="true"
                   (searchEmitter)="onSearchChange($event)">
-                  <lucide-icon class="lucide" [img]="Search"></lucide-icon>
+                  <svg class="lucide" [lucideIcon]="Search"></svg>
                 </app-search-bar>
                 @if (search) {
                 <button class="offers-icon-btn" [title]="'Réinitialiser' | translate" (click)="resetSearch()">
-                  <lucide-icon class="lucide" [img]="X"></lucide-icon>
+                  <svg class="lucide" [lucideIcon]="X"></svg>
                 </button>
                 }
               </div>
@@ -63,7 +62,7 @@
 
           @if (updatedAgo) {
           <p class="offers-freshness" [title]="updatedAt">
-            <lucide-icon class="lucide" [img]="Clock" [size]="14"></lucide-icon>
+            <svg class="lucide" [lucideIcon]="Clock" [size]="14"></svg>
             <span>{{ 'Boutique mise à jour' | translate: { time: updatedAgo } }}</span>
           </p>
           }
@@ -92,7 +91,7 @@
           </button>
           <button type="button" class="offers-mode__option" [class.offers-mode__option--on]="showPast"
             [attr.aria-pressed]="showPast" [disabled]="isBusy" (click)="setPastMode(true)">
-            <lucide-icon class="lucide" [img]="Clock" [size]="14"></lucide-icon>
+            <svg class="lucide" [lucideIcon]="Clock" [size]="14"></svg>
             {{ 'offers-mode-past' | translate }}
           </button>
         </div>
@@ -107,7 +106,7 @@
           <button type="button" class="offers-tabs__arrow offers-tabs__arrow--prev" [title]="'Précédent' | translate"
             [attr.aria-label]="'Précédent' | translate" [attr.aria-hidden]="canScrollTabsBack ? null : 'true'"
             [attr.tabindex]="canScrollTabsBack ? null : -1" (click)="scrollTabs(-1)">
-            <lucide-icon class="lucide" [img]="ChevronLeft" [size]="16"></lucide-icon>
+            <svg class="lucide" [lucideIcon]="ChevronLeft" [size]="16"></svg>
           </button>
 
           <nav #tabStrip class="offers-segmented" role="tablist" (scroll)="updateTabsOverflow()">
@@ -126,7 +125,7 @@
           <button type="button" class="offers-tabs__arrow offers-tabs__arrow--next" [title]="'Suivant' | translate"
             [attr.aria-label]="'Suivant' | translate" [attr.aria-hidden]="canScrollTabsForward ? null : 'true'"
             [attr.tabindex]="canScrollTabsForward ? null : -1" (click)="scrollTabs(1)">
-            <lucide-icon class="lucide" [img]="ChevronRight" [size]="16"></lucide-icon>
+            <svg class="lucide" [lucideIcon]="ChevronRight" [size]="16"></svg>
           </button>
         </div>
         }
@@ -200,7 +199,7 @@
                 <span [class]="'offer-availability offer-availability--' + availability.kind"
                   [class.offer-availability--urgent]="availability.isUrgent" [attr.title]="availability.detail">
                   @if (availability.detail) {
-                  <lucide-icon class="lucide" [img]="Clock" [size]="12"></lucide-icon>
+                  <svg class="lucide" [lucideIcon]="Clock" [size]="12"></svg>
                   }
                   {{ availability.label }}
                 </span>

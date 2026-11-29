@@ -7,13 +7,13 @@
       <span class="currency-trigger__code">{{ current()?.code }}</span>
       <span class="currency-trigger__name">{{ current()?.name }}</span>
     </span>
-    <lucide-icon class="lucide currency-caret" [img]="ChevronDown" [size]="16"></lucide-icon>
+    <svg class="lucide currency-caret" [lucideIcon]="ChevronDown" [size]="16"></svg>
   </button>
 
   @if (isOpen()) {
   <div class="currency-panel">
     <div class="currency-search">
-      <lucide-icon class="lucide currency-search__icon" [img]="Search" [size]="15"></lucide-icon>
+      <svg class="lucide currency-search__icon" [lucideIcon]="Search" [size]="15"></svg>
       <input #searchField type="text" class="currency-search__input" autocomplete="off" role="combobox"
         aria-controls="currency-list" [attr.aria-expanded]="true" [attr.aria-activedescendant]="activeOptionId()"
         [attr.aria-label]="'Rechercher une devise' | translate" [value]="query()"
@@ -37,8 +37,8 @@
             </span>
             <span class="currency-option__name">{{ item.name }}</span>
           </span>
-          <lucide-icon class="lucide currency-option__check" [class.currency-option__check--on]="item.code === selected()"
-            [img]="Check" [size]="15" aria-hidden="true"></lucide-icon>
+          <svg class="lucide currency-option__check" [class.currency-option__check--on]="item.code === selected()"
+            [lucideIcon]="Check" [size]="15" aria-hidden="true"></svg>
         </button>
       </li>
       } @empty {

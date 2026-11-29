@@ -1,5 +1,5 @@
 import { DecimalPipe, NgClass } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
@@ -13,7 +13,8 @@ import { FollowService } from '@ggetracker-services/follow.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
 import { TranslateModule } from '@ngx-translate/core';
-import { ArrowBigRightDash, LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
 import { GlobalAlliancesComponent } from './global-alliances/global-alliances.component';
 
 type FilterField = 'might' | 'loot' | 'fame' | 'playerCount';
@@ -35,7 +36,7 @@ interface FormFilters {
   selector: 'app-alliances',
   providers: [FormatNumberPipe],
   imports: [
-    LucideAngularModule,
+    LucideDynamicIcon,
     NgClass,
     RouterLink,
     FormsModule,
@@ -49,6 +50,7 @@ interface FormFilters {
   ],
   standalone: true,
   templateUrl: './alliances.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alliances.component.css',
 })
 export class AlliancesComponent extends GenericComponent implements OnInit {
@@ -90,7 +92,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
     { value: 'player_count', label: 'Nombre de joueurs' },
     { value: 'active_player_count', label: 'Nombre de joueurs actifs' },
   ];
-  public ArrowBigRightDash = ArrowBigRightDash;
+  public ArrowBigRightDash = LucideArrowBigRightDash;
   public readonly serverService = inject(ServerService);
   public readonly follow = inject(FollowService);
   private readonly FILTER_KEYS: FilterKeyMap<FormFilters, FilterField> = {

@@ -6,7 +6,7 @@
     <form class="roster-search" role="search" (ngSubmit)="submit()">
       <label class="visually-hidden" for="castle-roster-search">{{ 'Rechercher un joueur' | translate }}</label>
       <div class="roster-field">
-        <lucide-icon class="roster-field-icon" [img]="Search" [size]="18" aria-hidden="true"></lucide-icon>
+        <svg class="roster-field-icon" [lucideIcon]="Search" [size]="18" aria-hidden="true"></svg>
         <input id="castle-roster-search" name="query" type="search" autocomplete="off" enterkeyhint="search"
           role="combobox" aria-autocomplete="list" aria-controls="castle-roster-suggestions"
           [attr.aria-expanded]="suggestions().length > 0"
@@ -16,7 +16,7 @@
         @if (query) {
           <button type="button" class="roster-clear" (click)="reset()"
             [title]="'Réinitialiser' | translate" [attr.aria-label]="'Réinitialiser' | translate">
-            <lucide-icon [img]="Clear" [size]="16"></lucide-icon>
+            <svg [lucideIcon]="Clear" [size]="16"></svg>
           </button>
         }
         @if (suggestions().length > 0) {
@@ -58,7 +58,7 @@
     }
     @if (!owner()) {
       <button type="button" class="roster-shuffle" (click)="shuffle.emit()" [disabled]="loading()">
-        <lucide-icon [img]="Shuffle" [size]="16"></lucide-icon>
+        <svg [lucideIcon]="Shuffle" [size]="16"></svg>
         <span>{{ 'castle-roster-shuffle' | translate }}</span>
       </button>
     }
@@ -108,7 +108,7 @@
           </span>
           <img class="keep-image keep-image-{{ entry.castle.type }}" [src]="entry.image" [alt]="entry.castle.name" loading="lazy">
           @if (!entry.castle.isAvailable) {
-            <span class="keep-lock"><lucide-icon [img]="Locked" [size]="14"></lucide-icon></span>
+            <span class="keep-lock"><svg [lucideIcon]="Locked" [size]="14"></svg></span>
           }
         </div>
         <div class="keep-body">
@@ -117,7 +117,7 @@
             <span class="keep-type">{{ entry.typeLabel | translate }}</span>
           </div>
           <span class="keep-coords">
-            <lucide-icon [img]="Pin" [size]="13"></lucide-icon>{{ entry.castle.positionX }} : {{ entry.castle.positionY }}
+            <svg [lucideIcon]="Pin" [size]="13"></svg>{{ entry.castle.positionX }} : {{ entry.castle.positionY }}
           </span>
           <ul class="keep-defences">
             @for (defence of defencesOf(entry.castle); track defence.key) {
@@ -129,7 +129,7 @@
           </ul>
         </div>
         @if (entry.castle.isAvailable && !entry.castle.dummy) {
-          <span class="keep-cta">{{ 'castle-roster-open' | translate }}<lucide-icon [img]="Open" [size]="15"></lucide-icon></span>
+          <span class="keep-cta">{{ 'castle-roster-open' | translate }}<svg [lucideIcon]="Open" [size]="15"></svg></span>
         }
       </button>
     } @empty {

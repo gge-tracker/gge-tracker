@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 
 const TITLES_PER_FAMILY = 4;
@@ -39,6 +39,7 @@ export function leagueTitleFamilies(): {
   standalone: true,
   imports: [TranslateModule],
   templateUrl: './league-title.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './league-title.component.css',
 })
 export class LeagueTitleComponent {

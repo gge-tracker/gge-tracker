@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, effect, input, TemplateRef, untracked } from '@angular/core';
+import { Component, effect, input, TemplateRef, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -19,6 +19,7 @@ export interface ModalTableColumn {
   selector: 'app-modal-table',
   imports: [FormsModule, TranslatePipe, NgTemplateOutlet],
   templateUrl: './modal-table.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './modal-table.component.css',
 })
 export class ModalTableComponent<T> {

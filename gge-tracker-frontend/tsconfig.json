@@ -4,28 +4,30 @@
   "compilerOptions": {
     "outDir": "./dist/out-tsc",
     "strict": true,
-    "baseUrl": "./src",
     "paths": {
       "@ggetracker-pipes/*": [
-        "./app/pipes/*"
+        "./src/app/pipes/*"
       ],
       "@ggetracker-resolvers/*": [
-        "./app/resolvers/*"
+        "./src/app/resolvers/*"
       ],
       "@ggetracker-services/*": [
-        "./app/services/*"
+        "./src/app/services/*"
       ],
       "@ggetracker-interfaces/*": [
-        "./app/interfaces/*"
+        "./src/app/interfaces/*"
       ],
       "@ggetracker-modules/*": [
-        "./app/modules/*"
+        "./src/app/modules/*"
       ],
       "@ggetracker-pages/*": [
-        "./app/components/pages/*"
+        "./src/app/components/pages/*"
       ],
       "@ggetracker-components/*": [
-        "./app/components/*"
+        "./src/app/components/*"
+      ],
+      "environments/*": [
+        "./src/environments/*"
       ]
     },
     "noImplicitOverride": true,

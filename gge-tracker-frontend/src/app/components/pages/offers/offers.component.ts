@@ -10,6 +10,7 @@ import {
   QueryList,
   ViewChild,
   ViewChildren,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
@@ -32,17 +33,17 @@ import { buildCurrencyOptions, currencyForServer, OfferCurrencyOption, OFFER_CUR
 import { OfferAvailability, OfferAvailabilityKind, resolveOfferAvailability } from './offer-availability';
 import { OfferEffect, parseRewardDescription } from './offer-effects';
 import { TranslateModule } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Gem,
-  LucideAngularModule,
-  RefreshCw,
-  Search,
-  Sparkles,
-  X,
-} from 'lucide-angular';
+  LucideChevronLeft,
+  LucideChevronRight,
+  LucideClock,
+  LucideGem,
+  LucideRefreshCw,
+  LucideSearch,
+  LucideSparkles,
+  LucideX,
+} from '@ggetracker-components/icon/lucide-icons';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
 interface OfferReward {
@@ -109,7 +110,7 @@ type OfferSort = '' | 'price-asc' | 'price-desc';
     NgClass,
     FormsModule,
     TranslateModule,
-    LucideAngularModule,
+    LucideDynamicIcon,
     SearchbarComponent,
     SelectComponent,
     CurrencyPickerComponent,
@@ -117,17 +118,18 @@ type OfferSort = '' | 'price-asc' | 'price-desc';
   ],
   standalone: true,
   templateUrl: './offers.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './offers.component.css',
 })
 export class OffersComponent extends GenericComponent implements OnInit, AfterViewInit, OnDestroy {
-  public readonly Search = Search;
-  public readonly X = X;
-  public readonly RefreshCw = RefreshCw;
-  public readonly Sparkles = Sparkles;
-  public readonly Gem = Gem;
-  public readonly ChevronLeft = ChevronLeft;
-  public readonly ChevronRight = ChevronRight;
-  public readonly Clock = Clock;
+  public readonly Search = LucideSearch;
+  public readonly X = LucideX;
+  public readonly RefreshCw = LucideRefreshCw;
+  public readonly Sparkles = LucideSparkles;
+  public readonly Gem = LucideGem;
+  public readonly ChevronLeft = LucideChevronLeft;
+  public readonly ChevronRight = LucideChevronRight;
+  public readonly Clock = LucideClock;
 
   public readonly maxLevel = 70;
   public readonly maxLegendaryLevel = 950;

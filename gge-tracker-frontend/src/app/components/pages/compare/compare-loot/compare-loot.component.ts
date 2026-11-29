@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/consistent-function-scoping */
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import {
   ApiGenericData,
   ApiPlayerEventOccurrence,
@@ -45,6 +45,7 @@ const REFERENCE_MONDAY = Date.UTC(2026, 0, 5);
   selector: 'app-compare-loot',
   standalone: true,
   imports: [CompareChartCardComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-compare-chart-card
       heading="Pillage hebdomadaire"

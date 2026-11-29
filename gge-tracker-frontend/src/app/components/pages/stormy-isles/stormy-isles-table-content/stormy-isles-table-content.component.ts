@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { ApiStormyIslesPlayer } from '@ggetracker-interfaces/empire-ranking';
@@ -12,6 +12,7 @@ import { METRIC_LABELS } from '../stormy-isles.component';
   standalone: true,
   imports: [NgClass, TranslateModule, FormatNumberPipe, RouterLink],
   templateUrl: './stormy-isles-table-content.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./stormy-isles-table-content.component.css'],
 })
 export class StormyIslesTableContentComponent extends GenericComponent {

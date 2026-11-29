@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common';
-import { Component, input, OnChanges, OnInit, output, SimpleChanges } from '@angular/core';
+import { Component, input, OnChanges, OnInit, output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
@@ -13,6 +13,7 @@ export type SearchValue = string | number | null | undefined;
   imports: [FormsModule, RouterModule, NgClass],
   standalone: true,
   templateUrl: './searchbar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./searchbar.component.css'],
 })
 export class SearchbarComponent implements OnInit, OnChanges {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
@@ -168,6 +168,7 @@ function emptyFilterForm(): LeagueFilterForm {
     MyStandingComponent,
   ],
   templateUrl: './kingdoms-league.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './kingdoms-league.component.css',
 })
 export class KingdomsLeagueComponent extends GenericComponent implements OnInit {

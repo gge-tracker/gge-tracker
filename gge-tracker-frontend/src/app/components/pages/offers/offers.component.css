@@ -306,10 +306,6 @@
   display: block;
 }
 
-:host ::ng-deep .offers-tabs__arrow .lucide svg {
-  display: block;
-}
-
 .offers-tabs__arrow--prev {
   left: 6px;
 }

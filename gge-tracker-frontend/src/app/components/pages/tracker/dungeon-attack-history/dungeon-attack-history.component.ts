@@ -11,6 +11,7 @@ import {
   PLATFORM_ID,
   signal,
   untracked,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalTableColumn, ModalTableComponent } from '@ggetracker-components/modal-table/modal-table.component';
@@ -46,6 +47,7 @@ const REALM_COLORS: Record<number, string> = { 1: '#d57026', 2: '#6aa6d6', 3: '#
   standalone: true,
   imports: [TranslateModule, ChartsWrapperComponent, ModalTableComponent],
   templateUrl: './dungeon-attack-history.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dungeon-attack-history.component.css',
 })
 export class DungeonAttackHistoryComponent {
@@ -208,7 +210,6 @@ export class DungeonAttackHistoryComponent {
           columnWidth: dense ? '88%' : '62%',
           borderRadius: dense ? 1 : 3,
           borderRadiusApplication: 'end',
-          borderRadiusWhenStacked: 'last',
         },
       },
       dataLabels: { enabled: false },

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 export interface MyStandingFigure {
   label: string;
@@ -10,6 +10,7 @@ export interface MyStandingFigure {
   selector: 'app-my-standing',
   standalone: true,
   templateUrl: './my-standing.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './my-standing.component.css',
 })
 export class MyStandingComponent {

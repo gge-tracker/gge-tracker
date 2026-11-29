@@ -65,13 +65,14 @@ import {
 } from '@ggetracker-services/loot-reset.utilities';
 import { TranslateModule } from '@ngx-translate/core';
 import Gradient from 'javascript-color-gradient';
+import type { ApexFormatterOpts } from 'apexcharts';
 import { ApexAxisChartSeries, XAxisAnnotations } from 'ng-apexcharts';
 import { ModalTableColumn, ModalTableComponent } from '@ggetracker-components/modal-table/modal-table.component';
 import { PlayerStatsCardComponent } from './player-stats-card/player-stats-card.component';
 import { StatsPanelComponent } from './stats-panel/stats-panel.component';
 import { AllianceHistoryComponent } from './alliance-history/alliance-history.component';
 import { combineLatest, firstValueFrom } from 'rxjs';
-import { CalendarCheck, LucideAngularModule, SquareUser } from 'lucide-angular';
+import { LucideCalendarCheck, LucideSquareUser } from '@ggetracker-components/icon/lucide-icons';
 import { EventCardComponent } from '@ggetracker-pages/events/event-card/event-card.component';
 import { ShareLinkComponent } from '@ggetracker-components/share-link/share-link.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
@@ -98,7 +99,6 @@ type FillDataState = 'idle' | 'loading' | 'loaded' | 'error';
     DatePipe,
     TranslateModule,
     FormatNumberPipe,
-    LucideAngularModule,
     LevelPipe,
     NgTemplateOutlet,
     FormsModule,
@@ -160,8 +160,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   };
   public aquamarineSnapshotsLastUpdated?: Date;
   public charts: Record<string, ChartOptions> = {};
-  public readonly CalendarCheck = CalendarCheck;
-  public readonly SquareUser = SquareUser;
+  public readonly CalendarCheck = LucideCalendarCheck;
+  public readonly SquareUser = LucideSquareUser;
   public radialCharts: Record<string, ChartOptions> = {};
   public eventDataSegments: Record<string, ApiGenericData[][]> = {};
   public playerId?: number;
@@ -961,7 +961,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     });
     chart.dataLabels = {
       enabled: true,
-      formatter: (_value, { seriesIndex, dataPointIndex }): string =>
+      formatter: (_value, { seriesIndex, dataPointIndex }: ApexFormatterOpts): string =>
         dataPointIndex === hourlyRuns[seriesIndex].length - 1 ? labels[seriesIndex] : '',
       textAnchor: 'end',
       offsetY: -8,
@@ -1016,7 +1016,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     const hourUnit = this.translateService.instant('heures_h');
     chart.tooltip.x = { formatter: (hour: number): string => `${dayLabel(hour)} · ${hour}${hourUnit}` };
     chart.tooltip.y = {
-      formatter: (value: number | null | undefined, { seriesIndex, dataPointIndex }): string => {
+      formatter: (value: number | null | undefined, { seriesIndex, dataPointIndex }: ApexFormatterOpts): string => {
         if (typeof value !== 'number') return '–';
         const readAt = new Date(startedAts[seriesIndex] + dataPointIndex * MS_PER_HOUR).toLocaleString(locale, {
           weekday: 'short',
@@ -2129,7 +2129,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     const needPMFormat = this.languageService.getCurrentLang() === 'en';
     const tooltipX = this.charts['loot'].tooltip.x;
     if (!tooltipX) return;
-    tooltipX.formatter = function (_value, { dataPointIndex }): string {
+    tooltipX.formatter = function (_value, { dataPointIndex }: ApexFormatterOpts): string {
       const dayName = days[(Math.floor(dataPointIndex / 24) + 1) % 7];
       const hour = dataPointIndex % 24;
       if (needPMFormat) {

@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import {
@@ -104,6 +104,7 @@ const COLORS = { band: '#5b7186', median: '#a9b7c4', last: '#e2b45a', current: '
   standalone: true,
   imports: [PunctuationPipe, DatePipe, DecimalPipe, TranslateModule, ChartsWrapperComponent, LayeredSceneComponent],
   templateUrl: './event-thresholds.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './event-thresholds.component.css',
 })
 export class EventThresholdsComponent extends GenericComponent implements OnInit {

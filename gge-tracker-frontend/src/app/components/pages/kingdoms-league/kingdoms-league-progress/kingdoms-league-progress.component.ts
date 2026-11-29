@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/consistent-function-scoping */
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { LeagueMedalsComponent } from '@ggetracker-components/league-medals/league-medals.component';
 import { LeagueTitleComponent } from '@ggetracker-components/league-title/league-title.component';
@@ -36,6 +36,7 @@ interface ProgressRow {
     LeagueTitleComponent,
   ],
   templateUrl: './kingdoms-league-progress.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './kingdoms-league-progress.component.css',
 })
 export class KingdomsLeagueProgressComponent {

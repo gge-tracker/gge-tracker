@@ -8,6 +8,7 @@ import {
   LOCALE_ID,
   OnChanges,
   viewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -64,6 +65,7 @@ const EVENT_TITLES: Record<EventType, string> = {
   ],
   templateUrl: './event-final-scores.component.html',
   styleUrl: './event-final-scores.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { '[class]': '"is-" + eventType()' },
 })
 export class EventFinalScoresComponent extends GenericComponent implements OnChanges {

@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { ApiGenericData, ApiPlayerStatsType, ChartOptions } from '@ggetracker-interfaces/empire-ranking';
 import { LanguageService } from '@ggetracker-services/language.service';
 import { RankingService } from '@ggetracker-services/ranking.service';
@@ -17,6 +17,7 @@ import { CompareRequests } from '../compare-requests';
   selector: 'app-compare-might',
   standalone: true,
   imports: [CompareChartCardComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-compare-chart-card
       [heading]="subject() === 'players' ? 'Points de puissance' : 'Puissance de l\\'alliance'"

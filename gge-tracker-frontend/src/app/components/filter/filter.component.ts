@@ -1,17 +1,19 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Filter, LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideFunnel } from '@ggetracker-components/icon/lucide-icons';
 
 @Component({
   selector: 'app-filter',
-  imports: [LucideAngularModule, TranslatePipe],
+  imports: [LucideDynamicIcon, TranslatePipe],
   templateUrl: './filter.component.html',
   styleUrl: './filter.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class FilterComponent {
   public countFilterActivated = input.required<number>();
   public modalId = input<string>('filtersModal');
 
-  public readonly Funnel = Filter;
+  public readonly Funnel = LucideFunnel;
 }

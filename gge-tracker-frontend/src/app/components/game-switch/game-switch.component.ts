@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { EventGame } from '@ggetracker-services/event-game.utilities';
 
 @Component({
@@ -6,6 +6,7 @@ import { EventGame } from '@ggetracker-services/event-game.utilities';
   standalone: true,
   templateUrl: './game-switch.component.html',
   styleUrl: './game-switch.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { '[class.compact]': 'compact()' },
 })
 export class GameSwitchComponent {

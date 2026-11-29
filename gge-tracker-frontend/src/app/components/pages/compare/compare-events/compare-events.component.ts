@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import {
   ApiPlayerEventOccurrence,
   ApiPlayerStatsSummaryEvent,
@@ -55,6 +55,7 @@ const RECENT_RUNS = 5;
   standalone: true,
   imports: [TranslateModule],
   templateUrl: './compare-events.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compare-events.component.css',
 })
 export class CompareEventsComponent {

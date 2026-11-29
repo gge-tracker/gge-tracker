@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameSwitchComponent } from '@ggetracker-components/game-switch/game-switch.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
@@ -51,6 +51,7 @@ interface EventDetail {
     GameSwitchComponent,
   ],
   templateUrl: './events.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './events.component.css',
 })
 export class EventsComponent extends GenericComponent {

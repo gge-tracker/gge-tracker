@@ -193,7 +193,7 @@
                     (blur)="onGenericBlur('min', 'might')" (input)="onGenericInput('min', 'might', $event)"
                     [title]="formFilters.minMight" [placeholder]="'Puissance min' | translate" [attr.aria-label]="'Puissance min' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="mightMax"
                     [value]="displayFormValues.might.max" (focus)="onGenericFocus('max', 'might')"
@@ -213,7 +213,7 @@
                     (blur)="onGenericBlur('min', 'loot')" (input)="onGenericInput('min', 'loot', $event)"
                     [title]="formFilters.minLoot" [placeholder]="'Pillage min.' | translate" [attr.aria-label]="'Pillage min.' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="lootMax"
                     [value]="displayFormValues.loot.max" (focus)="onGenericFocus('max', 'loot')"
@@ -235,7 +235,7 @@
                     (blur)="onGenericBlur('min', 'fame')" (input)="onGenericInput('min', 'fame', $event)"
                     [title]="formFilters.minFame" [placeholder]="'Gloire min.' | translate" [attr.aria-label]="'Gloire min.' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="fameMax"
                     [value]="displayFormValues.fame.max" (focus)="onGenericFocus('max', 'fame')"
@@ -254,7 +254,7 @@
                     [(ngModel)]="formFilters.minPlayerCount" min="0" max="65" autocomplete="off"
                     [title]="formFilters.minPlayerCount" [placeholder]="'Nombre de membres min.' | translate" [attr.aria-label]="'Nombre de membres min.' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="number" id="playerCountMax"
                     [(ngModel)]="formFilters.maxPlayerCount" min="0" max="65" autocomplete="off"

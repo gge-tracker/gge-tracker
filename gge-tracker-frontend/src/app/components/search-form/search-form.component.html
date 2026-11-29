@@ -63,7 +63,7 @@
           [title]="'Réinitialiser' | translate"
           [attr.aria-label]="'Réinitialiser' | translate"
           (click)="onReset()">
-          <lucide-icon [img]="Reset"></lucide-icon>
+          <svg [lucideIcon]="Reset"></svg>
         </button>
       }
     </div>
@@ -71,7 +71,7 @@
       <div class="col-auto search-action">
         <button class="btn-modern btn-player" (click)="onPlayerSearch()"
           [attr.aria-label]="'Rechercher le joueur' | translate">
-          <lucide-icon class="lucide lucide-search" [img]="Search"></lucide-icon>
+          <svg class="lucide lucide-search" [lucideIcon]="Search"></svg>
           <span class="label-long">{{ 'Rechercher le joueur' | translate }}</span>
           <span class="label-short">{{ 'Joueur' | translate }}</span>
         </button>
@@ -81,7 +81,7 @@
       <div class="col-auto search-action">
         <button class="btn-modern btn-alliance" (click)="onAllianceSearch()"
           [attr.aria-label]="!alliancePlaceholder() ? ('Rechercher l\'alliance' | translate) : alliancePlaceholder()">
-          <lucide-icon class="lucide lucide-search" [img]="Search"></lucide-icon>
+          <svg class="lucide lucide-search" [lucideIcon]="Search"></svg>
           <span class="label-long">{{ !alliancePlaceholder() ? ('Rechercher l\'alliance' | translate) : alliancePlaceholder() }}</span>
           <span class="label-short">{{ !alliancePlaceholder() ? ('Alliance' | translate) : alliancePlaceholder() }}</span>
         </button>
@@ -99,7 +99,7 @@
       <div class="col-auto search-tool">
         <button class="btn-modern btn-filter" (click)="exportData.emit()" [title]="'Exporter les données' | translate"
           [attr.aria-label]="'Exporter les données' | translate">
-          <lucide-icon class="lucide lucide-download" [img]="Download"></lucide-icon>
+          <svg class="lucide lucide-download" [lucideIcon]="Download"></svg>
         </button>
       </div>
     }

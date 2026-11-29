@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ApiKingdomsLeagueMedals } from '@ggetracker-interfaces/empire-ranking';
 import { TranslateModule } from '@ngx-translate/core';
 
@@ -8,6 +8,7 @@ import { TranslateModule } from '@ngx-translate/core';
   standalone: true,
   imports: [DecimalPipe, TranslateModule],
   templateUrl: './league-medals.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './league-medals.component.css',
 })
 export class LeagueMedalsComponent {

@@ -1,5 +1,5 @@
 import { DecimalPipe, NgClass } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
@@ -51,6 +51,7 @@ interface GuessResult {
   imports: [PunctuationPipe, NgClass, FormsModule, TranslatePipe, DecimalPipe, FormatNumberPipe, IconComponent],
   standalone: true,
   templateUrl: './guess-daily-player.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./guess-daily-player.component.css'],
 })
 export class GuessDailyPlayerComponent extends GenericComponent implements OnInit {

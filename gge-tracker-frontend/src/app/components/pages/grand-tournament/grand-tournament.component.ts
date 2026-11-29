@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Params, RouterModule } from '@angular/router';
 import { EventTimelineComponent } from '@ggetracker-components/event-timeline/event-timeline.component';
@@ -53,6 +53,7 @@ interface IGrandTournamentSearchAlliances extends ApiGrandTournamentSearchAllian
     MyStandingComponent,
   ],
   templateUrl: './grand-tournament.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './grand-tournament.component.css',
 })
 export class GrandTournamentComponent extends GenericComponent implements OnInit {

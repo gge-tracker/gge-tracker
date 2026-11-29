@@ -1,5 +1,5 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
@@ -21,7 +21,8 @@ import { DurationPipe } from '@ggetracker-pipes/duration.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
 import { TranslateModule } from '@ngx-translate/core';
-import { LucideAngularModule, MessageCircleQuestion, Search, X } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideMessageCircleQuestionMark, LucideSearch, LucideX } from '@ggetracker-components/icon/lucide-icons';
 import { DUNGEON_REALMS, DungeonMapComponent, DungeonMapFocus } from './dungeon-map/dungeon-map.component';
 import {
   DungeonAttackHistoryComponent,
@@ -37,7 +38,7 @@ import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
     PunctuationPipe,
     NgClass,
     TableComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
     SearchbarComponent,
     SelectComponent,
     TranslateModule,
@@ -52,6 +53,7 @@ import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
   ],
   standalone: true,
   templateUrl: './tracker.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tracker.component.css',
 })
 export class TrackerComponent extends GenericComponent {
@@ -67,9 +69,9 @@ export class TrackerComponent extends GenericComponent {
   public mapFocus: DungeonMapFocus | null = null;
   public historyPlayerId: number | null = null;
   public selectedPlayerName: string | null = null;
-  public readonly Search = Search;
-  public readonly X = X;
-  public readonly MessageCircleQuestionMark = MessageCircleQuestion;
+  public readonly Search = LucideSearch;
+  public readonly X = LucideX;
+  public readonly MessageCircleQuestionMark = LucideMessageCircleQuestionMark;
 
   public pageSize = 15;
   public refreshDataAnimationSpinner = false;
