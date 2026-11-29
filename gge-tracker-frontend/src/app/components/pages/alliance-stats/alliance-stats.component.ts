@@ -957,7 +957,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   }
 
   public getMonthNameInSentence(date: string): string {
-    return monthInSentence(this.getMonthNameByDate(date), this.langageService.getCurrentLang());
+    return monthInSentence(date, this.langageService.getCurrentLocale());
   }
 
   public async changeTab(tab: ISelectedTab): Promise<void> {
