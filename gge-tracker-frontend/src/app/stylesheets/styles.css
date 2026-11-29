@@ -479,6 +479,7 @@ select.form-select, .modal-content input[type="text"], .modal-content input[type
   --accent-2: var(--modal-accent);
   --accent-subtle: var(--modal-accent-soft);
   --border: var(--modal-line-strong);
+  --head-hover: var(--modal-field-hover);
   --muted: var(--modal-ink-soft);
   --text: var(--modal-ink);
   --text-secondary: var(--modal-ink-soft);

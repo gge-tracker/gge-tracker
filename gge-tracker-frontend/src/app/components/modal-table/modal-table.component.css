@@ -3,6 +3,7 @@
   --accent-2: #059669;
   --accent-subtle: rgba(8, 145, 178, 0.08);
   --border: var(--gge-parchment-line);
+  --head-hover: #dcc89f;
   --muted: #64748b;
   --radius: 10px;
   --shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.05);
@@ -105,7 +106,7 @@
 }
 
 :host ::ng-deep .modern-table thead th:hover {
-  background: #dcc89f;
+  background: var(--head-hover);
   color: var(--accent);
 }
 
