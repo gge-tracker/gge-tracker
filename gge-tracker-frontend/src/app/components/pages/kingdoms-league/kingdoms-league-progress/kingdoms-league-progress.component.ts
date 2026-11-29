@@ -4,7 +4,11 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { LeagueMedalsComponent } from '@ggetracker-components/league-medals/league-medals.component';
 import { LeagueTitleComponent } from '@ggetracker-components/league-title/league-title.component';
-import { ApiKingdomsLeaguePlayerHistoryResponse } from '@ggetracker-interfaces/empire-ranking';
+import {
+  ApiKingdomsLeagueHistoryDay,
+  ApiKingdomsLeagueMedals,
+  ApiKingdomsLeaguePlayerHistoryResponse,
+} from '@ggetracker-interfaces/empire-ranking';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { LanguageService } from '@ggetracker-services/language.service';
 import { RankingService } from '@ggetracker-services/ranking.service';
@@ -13,6 +17,12 @@ import { ApexOptions } from 'ng-apexcharts';
 
 const RANK_COLOR = '#f5c518';
 const GOLD_COLOR = 'rgba(245, 197, 24, 0.28)';
+
+interface ProgressRow {
+  entry: ApiKingdomsLeagueHistoryDay;
+  gains: ApiKingdomsLeagueMedals | null;
+  titleGain: number;
+}
 
 @Component({
   selector: 'app-kingdoms-league-progress',
@@ -32,13 +42,29 @@ export class KingdomsLeagueProgressComponent {
   public readonly progress = input.required<ApiKingdomsLeaguePlayerHistoryResponse>();
   public readonly exit = output<void>();
 
-  public readonly daysNewestFirst = computed(() => [...this.progress().history].reverse());
+  public readonly rowsNewestFirst = computed(() => this.buildRows().reverse());
   public readonly latest = computed(() => this.progress().history.at(-1) ?? null);
   public readonly chart = computed<ApexOptions>(() => this.buildChart());
 
   private readonly translateService = inject(TranslateService);
   private readonly rankingService = inject(RankingService);
   private readonly languageService = inject(LanguageService);
+
+  private buildRows(): ProgressRow[] {
+    return this.progress().history.map((entry, index, history) => {
+      const previous = index > 0 ? history[index - 1] : null;
+      if (!previous) return { entry, gains: null, titleGain: 0 };
+      return {
+        entry,
+        gains: {
+          gold: entry.gold - previous.gold,
+          silver: entry.silver - previous.silver,
+          bronze: entry.bronze - previous.bronze,
+        },
+        titleGain: entry.title - previous.title,
+      };
+    });
+  }
 
   private buildChart(): ApexOptions {
     const history = this.progress().history;

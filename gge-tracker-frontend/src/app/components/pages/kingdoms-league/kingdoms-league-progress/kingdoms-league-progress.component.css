@@ -124,3 +124,18 @@
   outline: 3px solid rgba(255, 255, 255, 0.15);
   outline-offset: 2px;
 }
+
+.title-cell {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.title-gain {
+  background: rgba(245, 197, 24, 0.14);
+  border-radius: 999px;
+  color: #f5c518;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 6px;
+}

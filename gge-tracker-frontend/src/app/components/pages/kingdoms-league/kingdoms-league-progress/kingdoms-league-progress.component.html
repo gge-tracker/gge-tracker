@@ -52,12 +52,19 @@
           </tr>
         </thead>
         <tbody>
-          @for (entry of daysNewestFirst(); track entry.day) {
+          @for (row of rowsNewestFirst(); track row.entry.day) {
             <tr>
-              <td>{{ entry.day | date: 'd MMM y' }}</td>
-              <td class="fw-bold">#{{ entry.rank | number }}</td>
-              <td><app-league-title [title]="entry.title" /></td>
-              <td><app-league-medals [medals]="entry" /></td>
+              <td>{{ row.entry.day | date: 'd MMM y' }}</td>
+              <td class="fw-bold">#{{ row.entry.rank | number }}</td>
+              <td>
+                <span class="title-cell">
+                  <app-league-title [title]="row.entry.title" />
+                  @if (row.titleGain > 0) {
+                    <span class="title-gain">+{{ row.titleGain | number }}</span>
+                  }
+                </span>
+              </td>
+              <td><app-league-medals [medals]="row.entry" [gains]="row.gains" /></td>
             </tr>
           }
         </tbody>

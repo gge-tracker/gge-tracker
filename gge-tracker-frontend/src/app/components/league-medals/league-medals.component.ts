@@ -12,4 +12,5 @@ import { TranslateModule } from '@ngx-translate/core';
 })
 export class LeagueMedalsComponent {
   public readonly medals = input.required<ApiKingdomsLeagueMedals>();
+  public readonly gains = input<ApiKingdomsLeagueMedals | null>(null);
 }

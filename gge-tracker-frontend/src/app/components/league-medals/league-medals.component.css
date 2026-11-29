@@ -26,3 +26,16 @@
 .medal.none {
   opacity: 0.35;
 }
+
+.medal.gained {
+  color: #f5c518;
+}
+
+.medal-gain {
+  background: rgba(245, 197, 24, 0.14);
+  border-radius: 999px;
+  color: #f5c518;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 6px;
+}
