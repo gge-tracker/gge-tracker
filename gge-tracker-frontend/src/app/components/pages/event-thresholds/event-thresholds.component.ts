@@ -20,6 +20,13 @@ interface ThresholdEvent {
   slug: ApiEventThresholdSlug;
   label: string;
   icon: string;
+  crest: string;
+  banner: string | null;
+}
+
+interface EventArt {
+  crest: string;
+  banner: string;
 }
 
 interface LadderRow {
@@ -62,9 +69,25 @@ export const THRESHOLD_SLUG_BY_TABLE: Partial<Record<ApiPlayerStatsType, ApiEven
   [ApiPlayerStatsType.berimond_kingdom]: 'berimond-kingdom',
 };
 
+const EVENT_ART: Partial<Record<ApiEventThresholdSlug, EventArt>> = {
+  nomad: { crest: '/assets/nomads.png', banner: '/assets/banner-nomad.png' },
+  samurai: { crest: '/assets/samurai.png', banner: '/assets/banner-samurai.png' },
+  bloodcrow: { crest: '/assets/bloodcrow.png', banner: '/assets/banner-bloodcrow.png' },
+  'war-realms': { crest: '/assets/war_realms.png', banner: '/assets/banner-realm.png' },
+  'berimond-kingdom': { crest: '/assets/berimond.png', banner: '/assets/banner-berimond.png' },
+};
+
+const RANK_MEDALS: Record<number, string> = {
+  1: '/assets/kleague/gold_medal.webp',
+  3: '/assets/kleague/silver_medal.webp',
+  10: '/assets/kleague/bronze_medal.webp',
+};
+
 const THRESHOLD_EVENTS: ThresholdEvent[] = KINGDOM_EVENTS.flatMap((event) => {
   const slug = THRESHOLD_SLUG_BY_TABLE[event.table];
-  return slug ? [{ slug, label: event.label, icon: event.icon }] : [];
+  if (!slug) return [];
+  const art = EVENT_ART[slug];
+  return [{ slug, label: event.label, icon: event.icon, crest: art?.crest ?? event.icon, banner: art?.banner ?? null }];
 });
 
 const OFFICIAL_CALENDAR_URLS = {
@@ -94,6 +117,7 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
   public trend: PaceTrend | null = null;
   public chart: ApexOptions | null = null;
   public showAllRanks = false;
+  private followLiveEvent = false;
 
   @ViewChild('detail') private readonly detail?: ElementRef<HTMLElement>;
   private compactFormatter = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -101,6 +125,14 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
 
   public get officialCalendarUrl(): string {
     return this.serverService.isE4kServer() ? OFFICIAL_CALENDAR_URLS.e4k : OFFICIAL_CALENDAR_URLS.ep;
+  }
+
+  public get selectedEventInfo(): ThresholdEvent {
+    return this.events.find((event) => event.slug === this.selectedEvent) ?? this.events[0];
+  }
+
+  public medalOf(rank: number): string | null {
+    return RANK_MEDALS[rank] ?? null;
   }
 
   public get selectedRank(): number {
@@ -134,11 +166,13 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
     const parameters = this.route.snapshot.queryParamMap;
     const event = parameters.get('event');
     if (this.events.some((candidate) => candidate.slug === event)) this.selectedEvent = event as ApiEventThresholdSlug;
+    else this.followLiveEvent = true;
     void this.load(Number(parameters.get('rank')) || DEFAULT_RANK);
   }
 
   public selectEvent(slug: ApiEventThresholdSlug): void {
     if (slug === this.selectedEvent) return;
+    this.followLiveEvent = false;
     this.selectedEvent = slug;
     this.showAllRanks = false;
     void this.load(this.selectedRank);
@@ -180,14 +214,29 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
       this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
       return;
     }
-    this.data = response.data;
-    this.liveEvents = new Set(this.data.live_events ?? (this.data.running ? [this.data.event] : []));
+    const data = response.data;
+    this.liveEvents = new Set(data.live_events ?? (data.running ? [data.event] : []));
+    if (this.switchToLiveEvent()) {
+      void this.load(preferredRank);
+      return;
+    }
+    this.data = data;
     this.ladder = this.buildLadder(this.data);
     const preferred =
       this.ladder.find((row) => row.rank === preferredRank) ?? this.ladder.find((row) => row.rank === DEFAULT_RANK);
     this.rankIndex = (preferred ?? this.ladder.at(-1))?.index ?? 0;
     this.refreshRankViews();
     this.syncUrl();
+  }
+
+  private switchToLiveEvent(): boolean {
+    if (!this.followLiveEvent) return false;
+    this.followLiveEvent = false;
+    if (this.liveEvents.has(this.selectedEvent)) return false;
+    const live = this.events.find((event) => this.liveEvents.has(event.slug));
+    if (!live) return false;
+    this.selectedEvent = live.slug;
+    return true;
   }
 
   private refreshRankViews(): void {

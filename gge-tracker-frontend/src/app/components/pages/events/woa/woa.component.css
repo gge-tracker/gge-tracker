@@ -158,3 +158,38 @@ img.points-icon::selection {
   height: 18px;
   width: 18px;
 }
+
+.back-btn {
+  align-items: center;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  background: rgba(10, 16, 24, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.85);
+  display: inline-flex;
+  font-size: 0.82rem;
+  font-weight: 600;
+  gap: 0.45rem;
+  height: 100%;
+  min-height: 38px;
+  padding: 0.3rem 0.9rem;
+  text-decoration: none;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.back-btn:hover {
+  border-color: #e2b45a;
+  color: #fff;
+}
+
+.back-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(226, 180, 90, 0.45);
+  outline: none;
+}
+
+.back-btn i {
+  font-size: 0.72rem;
+}

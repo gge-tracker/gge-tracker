@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { LoadingComponent } from '@ggetracker-components/loading/loading.component';
 import { ApiServerStats, ChartOptions } from '@ggetracker-interfaces/empire-ranking';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { LanguageService } from '@ggetracker-services/language.service';
@@ -30,6 +31,7 @@ import {
 } from './server-statistics-metrics';
 
 type ChartRange = 'day' | 'week';
+type LoadState = 'loading' | 'ready' | 'failed';
 
 interface ServerRecord {
   label: string;
@@ -46,7 +48,7 @@ const STACKED_LAYOUT_MAX_WIDTH = 991;
   selector: 'app-server-statistics',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [ChartsWrapperComponent, NgClass, DatePipe, RouterLink, TranslateModule],
+  imports: [ChartsWrapperComponent, LoadingComponent, NgClass, DatePipe, RouterLink, TranslateModule],
   templateUrl: './server-statistics.component.html',
   styleUrl: './server-statistics.component.css',
 })
@@ -57,7 +59,7 @@ export class ServerStatisticsComponent extends GenericComponent implements OnIni
   public readonly lastSnapshotAt = signal<string | null>(null);
   public readonly selectedKey = signal('players_count');
   public readonly range = signal<ChartRange>('week');
-  public readonly loaded = signal(false);
+  public readonly loadState = signal<LoadState>('loading');
 
   // eslint-disable-next-line unicorn/consistent-function-scoping
   public readonly keyMetrics = computed(() =>
@@ -110,12 +112,15 @@ export class ServerStatisticsComponent extends GenericComponent implements OnIni
 
   private async load(): Promise<void> {
     const response = await this.apiRestService.getServerGlobalStats();
-    if (!response.success) return;
+    if (!response.success) {
+      this.loadState.set('failed');
+      return;
+    }
     const history = response.data;
     this.groups.set(buildStatGroups(history));
     this.lastSnapshotAt.set(history.at(-1)?.created_at ?? null);
     this.isInLoading = false;
-    this.loaded.set(true);
+    this.loadState.set('ready');
     const last = history.at(-1);
     if (last) void this.loadRecords(last);
   }

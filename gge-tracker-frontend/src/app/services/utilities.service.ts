@@ -19,6 +19,10 @@ export class UtilitiesService {
     this.loadLastUpdates();
   }
 
+  public scrollToPageTop(): void {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   public toLocalDayKey(date: Date): string {
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const day = date.getDate().toString().padStart(2, '0');

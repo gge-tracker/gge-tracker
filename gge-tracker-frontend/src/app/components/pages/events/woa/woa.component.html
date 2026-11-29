@@ -76,8 +76,8 @@
           ></app-events-header>
           <div class="row g-2 mb-3" [ngClass]="{'table-loading': tableLoading}">
             <div class="col-auto">
-              <a class="back-btn" [routerLink]="['/woa']">
-                <i class="fa-solid fa-arrow-left"></i>
+              <a class="back-btn" [routerLink]="['/woa']" [attr.aria-label]="'Retour' | translate">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 <span class="d-none d-sm-inline-block">{{ 'Retour' | translate }}</span>
               </a>
             </div>

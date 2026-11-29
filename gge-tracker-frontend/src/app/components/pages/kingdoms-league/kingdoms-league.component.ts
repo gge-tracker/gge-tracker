@@ -370,6 +370,7 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
       return;
     }
     this.progress = response.data;
+    this.utilitiesService.scrollToPageTop();
   }
 
   public async showMyProgress(mine: MyLeagueStanding): Promise<void> {

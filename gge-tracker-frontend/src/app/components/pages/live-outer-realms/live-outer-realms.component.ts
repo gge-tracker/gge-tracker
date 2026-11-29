@@ -273,6 +273,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
   public async initSpecificView(playerId: string): Promise<void> {
     this.viewType = 'player';
     this.search = playerId;
+    this.utilitiesService.scrollToPageTop();
     const response = await this.apiRestService.getLiveRankingOuterRealmsSpecificPlayer(Number(this.search), this.game);
     if (!response.success) {
       this.toastService.add('Unable to display outer realms ranking for the specified player');

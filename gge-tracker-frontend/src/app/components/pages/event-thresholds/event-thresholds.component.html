@@ -26,12 +26,20 @@
   <div class="thresholds-card thresholds-empty">{{ 'event-thresholds-empty' | translate }}</div>
   } @else if (data) {
   <section class="thresholds-status" [class.is-live]="data.current" [class.is-loading]="isInLoading">
+    @if (selectedEventInfo.banner; as banner) {
+    <span class="thresholds-status-banner" [style.background-image]="'url(' + banner + ')'" aria-hidden="true"></span>
+    }
+    <span class="thresholds-status-event">
+      <img [src]="selectedEventInfo.crest" alt="" class="thresholds-status-crest" width="46" height="46">
+      <strong>{{ selectedEventInfo.label | translate }}</strong>
+    </span>
     @if (data.current; as current) {
     <span class="thresholds-status-badge is-live">
       <span class="thresholds-live-dot" aria-hidden="true"></span>{{ 'En cours' | translate }}
     </span>
     <div class="thresholds-status-progress">
       <div class="thresholds-status-line">
+        <img src="/assets/time.png" alt="" class="thresholds-fact-icon" width="18" height="22">
         <strong>{{ 'Heure' | translate }} {{ current.hour }}</strong>
         @if (typicalDurationHours) {
         <span class="thresholds-muted">/ ~{{ typicalDurationHours }}</span>
@@ -41,9 +49,13 @@
       <span class="thresholds-meter" role="presentation"><span [style.width.%]="liveProgress"></span></span>
       }
     </div>
-    <span class="thresholds-status-fact"><strong>{{ current.participants | number }}</strong>
+    <span class="thresholds-status-fact">
+      <img src="/assets/members.png" alt="" class="thresholds-fact-icon" width="20" height="24">
+      <strong>{{ current.participants | number }}</strong>
       {{ 'participants' | translate }}</span>
-    <span class="thresholds-status-fact thresholds-muted">{{ 'Dernière lecture' | translate | punctuation: ':' }}
+    <span class="thresholds-status-fact thresholds-muted">
+      <i class="fa-regular fa-clock" aria-hidden="true"></i>
+      {{ 'Dernière lecture' | translate | punctuation: ':' }}
       {{ current.ended_at | date: 'EEE HH:mm' }}</span>
     } @else {
     <span class="thresholds-status-badge"><i class="fa-regular fa-calendar" aria-hidden="true"></i>
@@ -53,7 +65,9 @@
       <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
     </a>
     @if (lastEdition) {
-    <span class="thresholds-status-fact thresholds-muted">{{ 'Dernière édition' | translate | punctuation: ':' }}
+    <span class="thresholds-status-fact thresholds-muted">
+      <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+      {{ 'Dernière édition' | translate | punctuation: ':' }}
       {{ lastEdition.startedAt | date: 'd MMM' }} · {{ lastEdition.participants | number }}
       {{ 'participants' | translate }}</span>
     }
@@ -62,14 +76,25 @@
 
   <div class="thresholds-layout" [class.is-loading]="isInLoading">
     <section class="thresholds-card thresholds-ladder">
-      <h2>{{ (data.current ? 'event-thresholds-ladder-live' : 'Points en fin d\'édition') | translate }}</h2>
+      <h2 class="thresholds-card-title">
+        <img src="/assets/podium.png" alt="" width="26" height="24">
+        {{ (data.current ? 'event-thresholds-ladder-live' : 'Points en fin d\'édition') | translate }}
+      </h2>
       <div class="thresholds-ladder-rows" role="group" [attr.aria-label]="'Rang' | translate">
         @for (row of ladder; track row.rank) {
         <button type="button" class="thresholds-rung" [class.is-on]="row.index === rankIndex"
           [attr.aria-pressed]="row.index === rankIndex" (click)="selectRank(row.index)">
-          <span class="thresholds-rung-rank">{{ 'top' | translate }} <strong>{{ row.rank }}</strong></span>
+          <span class="thresholds-rung-rank">
+            {{ 'top' | translate }}
+            <strong>{{ row.rank }}
+              @if (medalOf(row.rank); as medal) {
+              <img [src]="medal" alt="" class="thresholds-rung-medal" width="26" height="19">
+              }
+            </strong>
+          </span>
           <span class="thresholds-rung-value" [title]="full(row.target)">
             {{ data.current && row.target ? '≈ ' : '' }}{{ compact(row.target) }}
+            <img src="/assets/icon_points.png" alt="" class="thresholds-points-icon" width="18" height="18">
           </span>
           @if (row.progress !== null) {
           <span class="thresholds-rung-meter"><span [style.width.%]="row.progress"></span></span>
@@ -96,7 +121,10 @@
 
     <section class="thresholds-card thresholds-detail" #detail>
       <header class="thresholds-detail-head">
-        <h2>{{ 'event-thresholds-detail-title' | translate: { rank: selectedRank } }}</h2>
+        <h2 class="thresholds-card-title">
+          <img src="/assets/ranking.png" alt="" width="26" height="24">
+          {{ 'event-thresholds-detail-title' | translate: { rank: selectedRank } }}
+        </h2>
         @if (trend; as trend) {
         <span class="thresholds-chip" [class.is-ahead]="trend.key === 'event-thresholds-ahead'"
           [class.is-behind]="trend.key === 'event-thresholds-behind'">
@@ -119,7 +147,10 @@
 
       @if (editions.length > 0) {
       <div class="thresholds-editions-head">
-        <h3>{{ 'Éditions précédentes' | translate }}</h3>
+        <h3 class="thresholds-card-title">
+          <img [src]="selectedEventInfo.icon" alt="" width="22" height="22">
+          {{ 'Éditions précédentes' | translate }}
+        </h3>
         <button type="button" class="thresholds-link" [attr.aria-expanded]="showAllRanks"
           (click)="showAllRanks = !showAllRanks">
           {{ (showAllRanks ? 'Masquer les autres rangs' : 'Voir tous les rangs') | translate }}

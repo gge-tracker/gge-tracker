@@ -214,6 +214,7 @@ export class RiftRaidComponent extends GenericComponent implements OnInit {
       return;
     }
     this.selectedAllianceInAnalyzer = response.data;
+    this.utilitiesService.scrollToPageTop();
   }
 
   public analyzerMeta(analysis: ApiRiftRaidAllianceAnalysisResponse): {

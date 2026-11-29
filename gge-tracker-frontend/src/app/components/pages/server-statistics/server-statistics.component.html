@@ -1,4 +1,15 @@
-@if (loaded()) {
+@if (loadState() === 'loading') {
+  <div class="stats-status">
+    <app-loading></app-loading>
+  </div>
+} @else if (loadState() === 'failed') {
+  <div class="stats-status">
+    <p class="stats-status-text">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      {{ 'Une erreur est survenue' | translate }}
+    </p>
+  </div>
+} @else {
   <div class="stats-page">
     <header class="stats-header">
       <h1 class="stats-title">{{ 'Statistiques globales' | translate }}</h1>
