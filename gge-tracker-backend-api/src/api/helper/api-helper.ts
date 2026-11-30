@@ -3,7 +3,7 @@ import * as crypto from 'node:crypto';
 import * as nodeFs from 'node:fs';
 import nodePath from 'node:path';
 import { inspect } from 'node:util';
-import { RedisClientType } from 'redis';
+import type { CacheStore } from './cache/cache-store';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { Status } from '../enums/http-status.enums';
 import { ApiGgeTrackerManager } from '../managers/api.manager';
@@ -106,7 +106,7 @@ export abstract class ApiHelper {
   };
 
   private static _file: Buffer | null = null;
-  private static _redisClient: RedisClientType<any>;
+  private static _redisClient: CacheStore;
   private static _ggeTrackerManager: ApiGgeTrackerManager;
 
   public static set file(file: Buffer) {
@@ -117,11 +117,11 @@ export abstract class ApiHelper {
     return this._file;
   }
 
-  public static set redisClient(client: RedisClientType<any>) {
+  public static set redisClient(client: CacheStore) {
     this._redisClient = client;
   }
 
-  public static get redisClient(): RedisClientType<any> {
+  public static get redisClient(): CacheStore {
     return this._redisClient;
   }
 
@@ -184,9 +184,9 @@ export abstract class ApiHelper {
     }
     const context = contextParts.length > 0 ? ` ${contextParts.join(' ')}` : '';
     const timestamp = new Date().toISOString().replace('T', ' ').split('.')[0];
-    const red = '\u001B[31m';
-    const reset = '\u001B[0m';
-    const bold = '\u001B[1m';
+    const red = '\u{1B}[31m';
+    const reset = '\u{1B}[0m';
+    const bold = '\u{1B}[1m';
     console.error(`${timestamp} ${red}${bold}ERROR${reset} ${methodName} → ${message}${context}`);
     if (process.env.NODE_ENV !== 'production' && error instanceof Error) {
       console.error(error.stack);
@@ -195,9 +195,9 @@ export abstract class ApiHelper {
 
   public static logInfo(methodName: string, message: string): void {
     const timestamp = new Date().toISOString().replace('T', ' ').split('.')[0];
-    const blue = '\u001B[34m';
-    const reset = '\u001B[0m';
-    const bold = '\u001B[1m';
+    const blue = '\u{1B}[34m';
+    const reset = '\u{1B}[0m';
+    const bold = '\u{1B}[1m';
     console.info(`${timestamp} ${blue}${bold}INFO${reset} ${methodName} → ${message}`);
   }
 
@@ -252,7 +252,7 @@ export abstract class ApiHelper {
     await this.redisClient?.set(this.REDIS_KEY_GGE_VERSION, version).catch(() => null);
   }
 
-  public static async getCacheVersion(redis: RedisClientType<any>, language: string): Promise<string> {
+  public static async getCacheVersion(redis: CacheStore, language: string): Promise<string> {
     return (await cacheVersion.getCacheVersion(redis, language)) || '1';
   }
 
@@ -290,6 +290,12 @@ export abstract class ApiHelper {
    * @param value - The input string to hash
    * @returns The hexadecimal representation of the SHA256 hash
    */
+  // Express 5 types a route parameter as string[] for wildcard routes, which this API does not declare.
+  public static routeParam(request: express.Request, name: string): string {
+    const value = request.params[name];
+    return Array.isArray(value) ? value.join('/') : value;
+  }
+
   public static hashValue(value: string): string {
     const MAX_SEARCH_LEN = 50;
     if (value.length > MAX_SEARCH_LEN) value = value.slice(0, MAX_SEARCH_LEN);
@@ -533,9 +539,9 @@ export abstract class ApiHelper {
   /**
    * Sets the Redis client instance to be used by the API helper
    *
-   * @param redisClient - An instance of `RedisClientType` to be used for Redis operations
+   * @param redisClient - An instance of `CacheStore` to be used for Redis operations
    */
-  public static setRedisClient(redisClient: RedisClientType<any>): void {
+  public static setRedisClient(redisClient: CacheStore): void {
     this.redisClient = redisClient;
   }
 

@@ -57,7 +57,7 @@ export class DatabaseManager {
    */
   protected createClickhouseClient(): NodeClickHouseClient {
     return createClient({
-      host: `http://${process.env.CLICKHOUSE_HOST}:8123`,
+      url: `http://${process.env.CLICKHOUSE_HOST}:8123`,
       username: process.env.CLICKHOUSE_USER,
       password: process.env.CLICKHOUSE_PASSWORD,
     });

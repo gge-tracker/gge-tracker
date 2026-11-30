@@ -1,5 +1,5 @@
 import { FixtureDatabase } from './postgres';
-import { CacheClient } from './redis';
+import { CacheClient, readKey } from './redis';
 
 export const SCENARIO_KID = 9;
 
@@ -152,7 +152,7 @@ export interface IsolatedCache {
 
 export async function isolateDungeonCache(cache: CacheClient, server: string): Promise<IsolatedCache> {
   const versionKey = `dungeon-version:${server}`;
-  const previousVersion = await cache.get(versionKey);
+  const previousVersion = await readKey(cache, versionKey);
   const harnessVersion = `harness-${Date.now()}`;
   const dropPlayerHistories = async (): Promise<void> => {
     const keys = await cache.keys('dungeons:player:*');

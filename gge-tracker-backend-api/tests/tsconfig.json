@@ -10,7 +10,8 @@
     "skipLibCheck": true,
     "strict": false,
     "types": ["node"],
-    "noEmit": true
+    "noEmit": true,
+    "rootDir": "../.."
   },
   "ts-node": {
     "transpileOnly": true

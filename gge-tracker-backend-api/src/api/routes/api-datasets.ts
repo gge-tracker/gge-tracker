@@ -27,7 +27,9 @@ export abstract class ApiDatasets implements ApiHelper {
 
   public static async getFile(request: express.Request, response: express.Response): Promise<void> {
     try {
-      const { server, date, file } = request.params;
+      const server = ApiHelper.routeParam(request, 'server');
+      const date = ApiHelper.routeParam(request, 'date');
+      const file = ApiHelper.routeParam(request, 'file');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidDateParameter });
         return;

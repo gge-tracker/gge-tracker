@@ -41,7 +41,7 @@ export abstract class ApiCartography implements ApiHelper {
       /* ---------------------------------
        * Validate parameters
        * --------------------------------- */
-      const pageNumber = ApiCartography.allianceCount(request.params.size);
+      const pageNumber = ApiCartography.allianceCount(ApiHelper.routeParam(request, 'size'));
 
       /* ---------------------------------
        * Check cache

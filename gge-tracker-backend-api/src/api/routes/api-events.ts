@@ -512,7 +512,7 @@ export abstract class ApiEvents implements ApiHelper {
         return;
       }
       const sqlTable = EVENT_TABLE_PREFIXES[eventType] + '_ranking';
-      const id = request.params.id;
+      const id = ApiHelper.routeParam(request, 'id');
       if (!/^\d+$/.test(id) || Number(id) <= 0 || Number(id) > 2_147_483_647) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidEventId });
         return;
@@ -1046,7 +1046,7 @@ export abstract class ApiEvents implements ApiHelper {
       const parameters = this.parseWoaEventSharedParams(request, response);
       if (!parameters) return;
       const { code, page, searchPlayerName, searchAllianceName } = parameters;
-      const dateParameter = request.params.date;
+      const dateParameter = ApiHelper.routeParam(request, 'date');
       let dateObject: Date;
       if (this.validateDate(dateParameter, true)) {
         dateObject = new Date(dateParameter);
@@ -1092,7 +1092,7 @@ export abstract class ApiEvents implements ApiHelper {
       const { code, page, searchPlayerName, searchAllianceName } = parameters;
       let dateObject: Date;
       try {
-        dateObject = ApiHelper.decodeDate(request.params.id);
+        dateObject = ApiHelper.decodeDate(ApiHelper.routeParam(request, 'id'));
       } catch {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidInput });
         return;

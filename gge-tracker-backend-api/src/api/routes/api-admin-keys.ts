@@ -27,8 +27,8 @@ export const GAME_COMMAND_MAXIMUMS = { game_commands_per_minute: 10_000, game_co
 export const CHRONICLE_RENDERS_MAXIMUM = 10_000;
 
 class InvalidChangeError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = 'InvalidChangeError';
   }
 }
@@ -143,7 +143,12 @@ export abstract class ApiAdminKeys implements ApiHelper {
 
   private static readId(request: express.Request): number {
     const id = Number(request.params.keyId);
-    if (!/^\d+$/.test(request.params.keyId ?? '') || !Number.isSafeInteger(id) || id <= 0 || id > 2_147_483_647) {
+    if (
+      !/^\d+$/.test(ApiHelper.routeParam(request, 'keyId') ?? '') ||
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      id > 2_147_483_647
+    ) {
       throw new InvalidChangeError(RouteErrorMessagesEnum.InvalidApiKeyId);
     }
     return id;

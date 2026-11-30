@@ -83,7 +83,7 @@ export abstract class ApiDungeons implements ApiHelper {
       /* ---------------------------------
        * Validate sort coordinates
        * --------------------------------- */
-      const isSorted = nearPlayerName ? true : this.resolveSortState(response, sortByPositionX, sortByPositionY);
+      const isSorted = Boolean(nearPlayerName) || this.resolveSortState(response, sortByPositionX, sortByPositionY);
       if (isSorted === null) return;
 
       const viewPerPage = this.resolvePageSize(size);
@@ -414,17 +414,17 @@ export abstract class ApiDungeons implements ApiHelper {
    *   2 = attackable within the next 5 minutes
    *   3 = attackable within the next 60 minutes
    */
-  private static buildCooldownConditions(cooldownExpr: string, filterByAttackCooldown: string | null): string[] {
+  private static buildCooldownConditions(cooldownExpression: string, filterByAttackCooldown: string | null): string[] {
     if (!filterByAttackCooldown) return [];
     switch (filterByAttackCooldown) {
       case '1': {
-        return [`(${cooldownExpr} <= NOW())`];
+        return [`(${cooldownExpression} <= NOW())`];
       }
       case '2': {
-        return [`(${cooldownExpr} > NOW())`, `EXTRACT(EPOCH FROM (${cooldownExpr} - NOW())) <= 300`];
+        return [`(${cooldownExpression} > NOW())`, `EXTRACT(EPOCH FROM (${cooldownExpression} - NOW())) <= 300`];
       }
       case '3': {
-        return [`(${cooldownExpr} > NOW())`, `EXTRACT(EPOCH FROM (${cooldownExpr} - NOW())) <= 3600`];
+        return [`(${cooldownExpression} > NOW())`, `EXTRACT(EPOCH FROM (${cooldownExpression} - NOW())) <= 3600`];
       }
       default: {
         return [];

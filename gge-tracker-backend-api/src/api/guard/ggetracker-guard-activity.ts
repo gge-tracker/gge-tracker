@@ -266,13 +266,6 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
     return this.routeTemplateOf(request);
   }
 
-  private serverLabel(request: express.Request): string {
-    const header = request.headers['gge-server'];
-    if (header === undefined) return 'none';
-    if (typeof header !== 'string' || !this.managerInstance?.isValidServer(header)) return 'invalid';
-    return header;
-  }
-
   /**
    * Adds a log entry to the in-memory buffer while enforcing maximum entry count and byte-size limits.
    *
@@ -288,6 +281,13 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
     }
     this.logBuffer.push(entry);
     this.approxBufferBytes += size;
+  }
+
+  private serverLabel(request: express.Request): string {
+    const header = request.headers['gge-server'];
+    if (header === undefined) return 'none';
+    if (typeof header !== 'string' || !this.managerInstance?.isValidServer(header)) return 'invalid';
+    return header;
   }
 
   private routeTemplateOf(request: express.Request): string {

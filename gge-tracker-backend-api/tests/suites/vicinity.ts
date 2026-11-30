@@ -4,7 +4,7 @@ import { HttpResult, request } from '../lib/http';
 import { discard } from '../lib/journal';
 import { ServerEntry, discoverServers } from '../lib/servers-source';
 import { FixtureDatabase, fixtureHost, isLocalHost, openFixtureDatabase } from '../lib/postgres';
-import { CacheClient, openMockedCache } from '../lib/redis';
+import { CacheClient, openMockedCache, readKey } from '../lib/redis';
 import { localTarget } from '../lib/clickhouse';
 import {
   PLAYERS,
@@ -257,7 +257,7 @@ async function checkCaching(ctx: Context): Promise<void> {
 
 async function isolateCache(cache: CacheClient, server: string): Promise<() => Promise<void>> {
   const versionKey = `fill-version:${server}`;
-  const previous = await cache.get(versionKey);
+  const previous = await readKey(cache, versionKey);
   const harness = `harness-vicinity-${Date.now()}`;
   await cache.set(versionKey, harness);
   return async () => {
@@ -312,7 +312,7 @@ export async function runVicinity(report: Report, seeds: Seeds): Promise<void> {
     await removeScenario(db).catch(() => undefined);
     if (mightSeeded) await removeMight(clickhouse, server.olapDatabase).catch(() => undefined);
     await restore?.().catch(() => undefined);
-    await cache?.quit().catch(() => undefined);
+    await cache?.close().catch(() => undefined);
     await db.close();
   }
 }

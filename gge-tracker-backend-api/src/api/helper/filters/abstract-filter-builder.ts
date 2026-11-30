@@ -41,7 +41,7 @@ export abstract class AbstractFilterBuilder<TSelf> {
   }
 
   protected eq<T extends SqlValue>(sql: string, value?: T): SqlCondition | null {
-    return value !== undefined && value !== null ? { sql: `${sql} = ?`, value } : null;
+    return value === undefined || value === null ? null : { sql: `${sql} = ?`, value };
   }
 
   protected raw(sql: string): SqlCondition {

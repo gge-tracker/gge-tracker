@@ -37,7 +37,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip \
     && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
     && node_modules/.bin/puppeteer browsers install chrome \
     && apt-get purge -y unzip && apt-get autoremove -y \
-    && npm cache clean --force \
     && rm -rf /var/lib/apt/lists/* /root/.npm /tmp/*
 
 FROM node:24-slim AS production

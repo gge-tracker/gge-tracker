@@ -70,7 +70,7 @@ export abstract class ApiAssets implements ApiHelper {
         response.status(ApiHelper.HTTP_FORBIDDEN).send({ error: 'Forbidden' });
         return;
       }
-      const token = request.params.token;
+      const token = ApiHelper.routeParam(request, 'token');
       if (!ApiAssets.isInternalSecret(token)) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
         response.status(ApiHelper.HTTP_FORBIDDEN).send({ error: 'Forbidden' });

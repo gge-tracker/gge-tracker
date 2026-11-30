@@ -3,6 +3,7 @@ import * as pg from 'pg';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
 import { DEFAULT_LOOT_RESET, lootWeekEnd } from '../helper/loot-reset';
+import { qNumber } from '../helper/parse-query';
 import { NodeClickHouseClient } from '@clickhouse/client/dist/client';
 
 interface PlayerStatisticsOptions {
@@ -80,8 +81,7 @@ export abstract class ApiStatistics implements ApiHelper {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidEventName });
         return;
       }
-      const parsedLimit = Number.parseInt(String(request.query.limit ?? ''), 10);
-      const rowLimit = Number.isInteger(parsedLimit) && parsedLimit >= 0 ? parsedLimit : null;
+      const rowLimit = qNumber({ min: 0 }).parse(request.query.limit) ?? null;
 
       /* ---------------------------------
        * Cache validation
@@ -402,7 +402,7 @@ export abstract class ApiStatistics implements ApiHelper {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidPlayerId });
         return;
       }
-      const eventName = request.params.eventName;
+      const eventName = ApiHelper.routeParam(request, 'eventName');
       const isWeeklyReset = this.WEEKLY_RESET_TABLES.has(eventName);
       if (
         !ApiHelper.ggeTrackerManager.getOlapEventTables().includes(eventName) ||
@@ -476,12 +476,12 @@ export abstract class ApiStatistics implements ApiHelper {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidPlayerId });
         return;
       }
-      const eventName = request.params.eventName;
+      const eventName = ApiHelper.routeParam(request, 'eventName');
       if (!ApiHelper.ggeTrackerManager.getOlapEventTables().includes(eventName)) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidEventName });
         return;
       }
-      const duration = Number.parseInt(request.params.duration);
+      const duration = Number.parseInt(ApiHelper.routeParam(request, 'duration'));
       if (Number.isNaN(duration) || duration < 0 || duration > 365) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidDuration });
         return;
@@ -994,8 +994,7 @@ export abstract class ApiStatistics implements ApiHelper {
     /* ---------------------------------
      * limit and dedup: presentation only
      * --------------------------------- */
-    const parsedLimit = Number.parseInt(String(request.query.limit ?? ''), 10);
-    const limit = Number.isInteger(parsedLimit) && parsedLimit >= 0 ? parsedLimit : null;
+    const limit = qNumber({ min: 0 }).parse(request.query.limit) ?? null;
     const rawDedup = ApiHelper.getParsedString(request.query.dedup);
     const dedup = rawDedup === '1' || rawDedup === 'true';
 

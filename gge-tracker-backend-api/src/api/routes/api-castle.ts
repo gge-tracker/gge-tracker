@@ -375,7 +375,9 @@ export abstract class ApiCastle implements ApiHelper {
     const shuffled = [...items];
     for (let index = shuffled.length - 1; index > 0; index--) {
       const other = Math.floor(Math.random() * (index + 1));
-      [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+      const picked = shuffled[other];
+      shuffled[other] = shuffled[index];
+      shuffled[index] = picked;
     }
     return shuffled.slice(0, count);
   }
@@ -412,7 +414,7 @@ export abstract class ApiCastle implements ApiHelper {
     const hasAdvancedCastle = ApiHelper.ggeTrackerManager.hasFeature(serverName, 'advancedCastle');
     return castlesAI.map((castle: any) => ({
       kingdomId: castle.KID,
-      isAvailable: castle.KID === 0 ? true : hasAdvancedCastle,
+      isAvailable: castle.KID === 0 || hasAdvancedCastle,
       id: Number(ApiHelper.addCountryCode(castle.AI[3], code)),
       positionX: castle.AI[1],
       positionY: castle.AI[2],

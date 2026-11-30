@@ -119,7 +119,7 @@ export abstract class ApiMiniGame implements ApiHelper {
 
   public static async submitMiniGameGuess(request: express.Request, response: express.Response): Promise<void> {
     try {
-      const { guess, requestGameId } = request.body;
+      const { guess, requestGameId } = request.body ?? {};
       if (typeof guess !== 'string' || guess.trim() === '' || guess.length > 50) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: 'Invalid guess input' });
         return;

@@ -555,13 +555,13 @@ export abstract class ApiVicinity implements ApiHelper {
     playerId: unknown,
     playerName: string | null,
     allianceId: unknown,
-    allianceName: string | null,
+    allianceName: string | null = null,
   ): { player_id: string | null; [field: string]: unknown } {
     return {
       player_id: ApiHelper.addCountryCode(playerId as any, context.code),
       player_name: playerName ?? null,
       alliance_id: ApiHelper.addCountryCode(allianceId as any, context.code),
-      alliance_name: allianceName ?? null,
+      alliance_name: allianceName,
       is_ally: this.isAlly(subject, allianceId),
     };
   }

@@ -37,40 +37,50 @@
     "fixtures:capture-empire-api": "../database/fixtures/capture-empire-api.sh"
   },
   "dependencies": {
-    "@clickhouse/client": "^1.13.0",
-    "axios": "^1.20.0",
+    "@clickhouse/client": "^1.25.0",
+    "axios": "^1.21.1",
     "compression": "^1.8.2",
-    "cors": "^2.8.5",
-    "date-fns": "^4.1.0",
+    "cors": "^2.8.6",
+    "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
-    "dotenv": "^16.5.0",
-    "express": "^4.22.2",
-    "fast-xml-parser": "^5.11.1",
-    "https-proxy-agent": "^7.0.6",
-    "morgan": "^1.11.0",
-    "pg": "^8.16.0",
-    "puppeteer": "^25.9.0",
-    "rate-limiter-flexible": "^7.1.1",
-    "redis": "^4.7.0"
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "https-proxy-agent": "^9.1.0",
+    "morgan": "^1.12.1",
+    "pg": "^8.23.1",
+    "puppeteer": "^25.19.0",
+    "rate-limiter-flexible": "^11.6.2",
+    "redis": "^6.4.0"
   },
   "devDependencies": {
-    "@apidevtools/swagger-parser": "^10.0.3",
+    "@apidevtools/swagger-parser": "^13.1.0",
     "@types/compression": "^1.8.1",
     "@types/cors": "^2.8.19",
-    "@types/dotenv": "^6.1.1",
-    "@types/express": "^5.0.0",
-    "@types/morgan": "^1.9.9",
-    "@types/node": "^22.10.2",
-    "@types/pg": "^8.15.2",
+    "@types/express": "^5.0.6",
+    "@types/morgan": "^1.9.10",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
     "@types/swagger-jsdoc": "^6.0.4",
-    "@typescript-eslint/eslint-plugin": "^8.61.0",
-    "eslint": "^10.5.0",
-    "eslint-plugin-prettier": "^5.5.3",
-    "eslint-plugin-unicorn": "^61.0.2",
-    "globals": "^16.5.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-unicorn": "^80.0.0",
+    "globals": "^17.14.0",
     "nodemon": "^3.1.14",
-    "swagger-jsdoc": "^6.2.8",
+    "swagger-jsdoc": "^6.3.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.7.2"
+    "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "nodemon": {
+      "minimatch": "^11.0.9"
+    },
+    "swagger-jsdoc": {
+      "glob": "^14.0.7"
+    }
+  },
+  "allowScripts": {
+    "puppeteer": true
   }
 }

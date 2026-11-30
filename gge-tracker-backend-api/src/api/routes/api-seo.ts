@@ -1,6 +1,5 @@
 import * as express from 'express';
 import * as crypto from 'node:crypto';
-import { commandOptions } from 'redis';
 import { ApiHelper } from '../helper/api-helper';
 import { HttpCache } from '../helper/http-cache';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
@@ -166,9 +165,7 @@ export abstract class ApiSeo implements ApiHelper {
     render: () => Promise<Buffer>,
     options: CachedCardOptions,
   ): Promise<Buffer | 'search-crawler' | null> {
-    const cached = await ApiHelper.redisClient
-      .get(commandOptions({ returnBuffers: true }), key)
-      .catch((): null => null);
+    const cached = await ApiHelper.redisClient.getBuffer(key).catch((): null => null);
     if (cached) return cached;
     if (SearchCrawler.matches(request) && key !== this.genericCardKey()) return 'search-crawler';
     if (!(await (options.budget ?? SHARE_CARD_RENDER_BUDGET).allows(request, response))) return null;

@@ -1,5 +1,5 @@
 import * as express from 'express';
-import { RedisClientType } from 'redis';
+import type { CacheStore } from '../helper/cache/cache-store';
 import { ApiHelper } from '../helper/api-helper';
 import { ApiGgeTrackerManager } from '../managers/api.manager';
 import { ApiAdminKeys } from '../routes/api-admin-keys';
@@ -57,7 +57,7 @@ import { ApiMiniGame } from '../routes/api-mini-game';
  * - Some endpoints are temporarily disabled and will return a 404 status.
  *
  * @see ApiGgeTrackerManager
- * @see RedisClientType
+ * @see CacheStore
  * @see QueueService
  */
 export class ApiRoutingController {
@@ -82,7 +82,7 @@ export class ApiRoutingController {
    *
    * @private
    */
-  private readonly redisClient: RedisClientType<any>;
+  private readonly redisClient: CacheStore;
   /**
    * Service queue instance for managing castle-related asynchronous tasks.
    *
@@ -94,7 +94,7 @@ export class ApiRoutingController {
    */
   private readonly castleQueues = new Map<string, QueueService>();
 
-  constructor(apiGgeTrackerManager: ApiGgeTrackerManager, redisClient: RedisClientType<any>) {
+  constructor(apiGgeTrackerManager: ApiGgeTrackerManager, redisClient: CacheStore) {
     this.apiGgeTrackerManager = apiGgeTrackerManager;
     this.redisClient = redisClient;
     ApiHelper.setRedisClient(this.redisClient);

@@ -40,8 +40,8 @@ const LAUNCH_ARGS = [
 ];
 
 export class RenderBusyError extends Error {
-  constructor(reason: string) {
-    super(`The renderer is busy: ${reason}`);
+  constructor(reason: string, options?: ErrorOptions) {
+    super(`The renderer is busy: ${reason}`, options);
     this.name = 'RenderBusyError';
   }
 }

@@ -40,14 +40,7 @@ interface OuterRealmsSnapshotDates {
 export type OuterRealmsMetric = 'level' | 'might' | 'score' | 'rank';
 export type OuterRealmsMovement = 'up' | 'down' | 'steady';
 export type OuterRealmsSortField =
-  | 'rank'
-  | 'score'
-  | 'might'
-  | 'level'
-  | 'score_diff'
-  | 'rank_diff'
-  | 'player_name'
-  | 'distance';
+  'rank' | 'score' | 'might' | 'level' | 'score_diff' | 'rank_diff' | 'player_name' | 'distance';
 
 export interface OuterRealmsRange {
   metric: OuterRealmsMetric;
@@ -272,6 +265,7 @@ export class OuterRealmsBoardCache {
   }
 
   private async resolve(clickhouseClient: NodeClickHouseClient): Promise<OuterRealmsBoard | null> {
+    // eslint-disable-next-line unicorn/prefer-default-parameters -- previousDate is null, not undefined, when only one snapshot exists
     const { lastDate, previousDate } = await this.readSnapshotDates(clickhouseClient);
     this.checkedAt = Date.now();
     if (!lastDate) {

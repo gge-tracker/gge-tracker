@@ -40,7 +40,7 @@ import { ApiGgeTrackerManager } from './managers/api.manager';
 import { errorCodeMiddleware } from './helper/error-codes';
 import { HttpCache } from './helper/http-cache';
 import { ApiHelper } from './helper/api-helper';
-import { withCacheNamespace } from './helper/cache/cache-namespace';
+import { createCacheStore } from './helper/cache/cache-namespace';
 import { OfferPriceTables } from './services/offer-price-tables';
 import { OfferSnapshot } from './services/offer-snapshot';
 import { DailyDatasets } from './services/daily-datasets';
@@ -64,7 +64,7 @@ redisClient.on('error', (error) => {
 /* ------------------------------------------------
  *      Environment Variables Configuration
  * ------------------------------------------------ */
-config();
+config({ quiet: true });
 
 /* ------------------------------------------------
  *           Express Application Setup
@@ -116,10 +116,12 @@ app.set('trust proxy', true);
  * ------------------------------------------------ */
 const rateLimiter = new RateLimiterRedis({
   storeClient: redisClient,
+  useRedisPackage: true,
   points: ApiHelper.RATE_LIMIT_POINTS,
   duration: ApiHelper.RATE_LIMIT_DURATION_SECONDS,
   insuranceLimiter: new RateLimiterRedis({
     storeClient: redisClient,
+    useRedisPackage: true,
     points: 100,
     duration: 60,
   }),
@@ -148,7 +150,7 @@ app.use(
 
 const routingInstance = new ApiRoutingController(
   managerInstance,
-  withCacheNamespace(redisClient, process.env.REDIS_CACHE_PREFIX) as any,
+  createCacheStore(redisClient, process.env.REDIS_CACHE_PREFIX),
 );
 
 // Protected routes require the gge-server header
@@ -9439,19 +9441,19 @@ async function main(): Promise<void> {
  */
 async function printHeader(): Promise<void> {
   const itemVersion = await ApiHelper.redisClient.get('ItemsVersion');
-  console.log(` \u001B[34m
-  \u001B[34m                                              __                        __
-  \u001B[34m              ____   ____   ____           _/  |_____________    ____ |  | __ ___________
-  \u001B[34m              / ___\\ / ___\\_/ __ \\   ______ \\   __\\_  __ \\__  \\ _/ ___\\|  |/ // __ \\_  __ \\
-  \u001B[34m            / /_/  > /_/  >  ___/  /_____/  |  |  |  | \\// __ \\\\  \\___|    <\\  ___/|  | \\/
-  \u001B[34m            \\___  /\\___  / \\___  >          |__|  |__|  (____  /\\___  >__|_ \\\\___  >__|
-  \u001B[34m            /_____//_____/      \\/                            \\/     \\/     \\/    \\/
-  \u001B[34m
-  \u001B[32m                            🟢 GGE Tracker API running at PORT: ${APPLICATION_PORT}
-  \u001B[32m Application Version: ${ApiHelper.API_VERSION}
-  \u001B[32m Items Version: ${itemVersion || 'unknown'}
+  console.log(` \u{1B}[34m
+  \u{1B}[34m                                              __                        __
+  \u{1B}[34m              ____   ____   ____           _/  |_____________    ____ |  | __ ___________
+  \u{1B}[34m              / ___\\ / ___\\_/ __ \\   ______ \\   __\\_  __ \\__  \\ _/ ___\\|  |/ // __ \\_  __ \\
+  \u{1B}[34m            / /_/  > /_/  >  ___/  /_____/  |  |  |  | \\// __ \\\\  \\___|    <\\  ___/|  | \\/
+  \u{1B}[34m            \\___  /\\___  / \\___  >          |__|  |__|  (____  /\\___  >__|_ \\\\___  >__|
+  \u{1B}[34m            /_____//_____/      \\/                            \\/     \\/     \\/    \\/
+  \u{1B}[34m
+  \u{1B}[32m                            🟢 GGE Tracker API running at PORT: ${APPLICATION_PORT}
+  \u{1B}[32m Application Version: ${ApiHelper.API_VERSION}
+  \u{1B}[32m Items Version: ${itemVersion || 'unknown'}
 `);
-  console.log('\u001B[0m');
+  console.log('\u{1B}[0m');
 }
 
 // eslint-disable-next-line unicorn/prefer-top-level-await

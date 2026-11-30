@@ -276,7 +276,7 @@ export abstract class ApiGlobalRanking implements ApiHelper {
     }
     if (playerName) {
       values.push(`%${ApiHelper.escapeLike(playerName)}%`);
-      conditions.push(`name ILIKE $${values.length} ESCAPE '\\'`);
+      conditions.push(String.raw`name ILIKE $${values.length} ESCAPE '\'`);
     }
     return { where: `WHERE ${conditions.join(' AND ')}`, values };
   }
@@ -342,7 +342,7 @@ export abstract class ApiGlobalRanking implements ApiHelper {
     const conditions = ['active', 'alliance_id IS NOT NULL', ApiGlobalRanking.REGION_CONDITION];
     if (allianceName) {
       values.push(`%${ApiHelper.escapeLike(allianceName)}%`);
-      conditions.push(`alliance_name ILIKE $${values.length} ESCAPE '\\'`);
+      conditions.push(String.raw`alliance_name ILIKE $${values.length} ESCAPE '\'`);
     }
     const having: string[] = [];
     for (const [key, aggregate, operator] of ApiGlobalRanking.ALLIANCE_AGGREGATES) {
