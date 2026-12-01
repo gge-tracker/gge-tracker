@@ -87,15 +87,15 @@ interface GgeNetworkDefinition {
 }
 
 const GGE_NETWORKS: GgeNetworkDefinition[] = [
-  { network: 'EP',    url: GgeXmlServerDescriptionUrls.EP,    protocol: 'wss', socketClass: GgeEmpireSocket },
-  { network: 'SP',    url: GgeXmlServerDescriptionUrls.SP,    protocol: 'wss', socketClass: GgeEmpireSocket },
-  { network: 'SP_2',  url: GgeXmlServerDescriptionUrls.SP_2,  protocol: 'wss', socketClass: GgeEmpireSocket },
-  { network: 'NK',    url: GgeXmlServerDescriptionUrls.NK,    protocol: 'wss', socketClass: GgeEmpireSocket },
-  { network: 'KA',    url: GgeXmlServerDescriptionUrls.KA,    protocol: 'wss', socketClass: GgeEmpireSocket },
-  { network: 'SA_2',  url: GgeXmlServerDescriptionUrls.SA_2 , protocol: 'wss', socketClass: GgeEmpireSocket },
-  { network: 'VZ',    url: GgeXmlServerDescriptionUrls.VZ ,   protocol: 'wss', socketClass: GgeEmpireSocket },
-  { network: 'SA',    url: GgeXmlServerDescriptionUrls.SA ,   protocol: 'wss', socketClass: GgeEmpireSocket },
-  { network: 'E4K',   url: GgeXmlServerDescriptionUrls.E4K,   protocol: 'tcp', socketClass: GgeEmpire4KingdomsTcp },
+  { network: 'EP', url: GgeXmlServerDescriptionUrls.EP, protocol: 'wss', socketClass: GgeEmpireSocket },
+  { network: 'SP', url: GgeXmlServerDescriptionUrls.SP, protocol: 'wss', socketClass: GgeEmpireSocket },
+  { network: 'SP_2', url: GgeXmlServerDescriptionUrls.SP_2, protocol: 'wss', socketClass: GgeEmpireSocket },
+  { network: 'NK', url: GgeXmlServerDescriptionUrls.NK, protocol: 'wss', socketClass: GgeEmpireSocket },
+  { network: 'KA', url: GgeXmlServerDescriptionUrls.KA, protocol: 'wss', socketClass: GgeEmpireSocket },
+  { network: 'SA_2', url: GgeXmlServerDescriptionUrls.SA_2, protocol: 'wss', socketClass: GgeEmpireSocket },
+  { network: 'VZ', url: GgeXmlServerDescriptionUrls.VZ, protocol: 'wss', socketClass: GgeEmpireSocket },
+  { network: 'SA', url: GgeXmlServerDescriptionUrls.SA, protocol: 'wss', socketClass: GgeEmpireSocket },
+  { network: 'E4K', url: GgeXmlServerDescriptionUrls.E4K, protocol: 'tcp', socketClass: GgeEmpire4KingdomsTcp },
 ];
 
 export abstract class SocketService {

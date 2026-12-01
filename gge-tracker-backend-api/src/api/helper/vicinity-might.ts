@@ -112,21 +112,25 @@ function spikesQuery(database: string): string {
       WINDOW w AS (PARTITION BY player_id ORDER BY created_at ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)
     ),
     valid AS (
-      SELECT * FROM steps WHERE gap > 0 AND gap <= ${rule.maxReadingGapSeconds} AND previous > 0
-    ),
-    baseline AS (
-      SELECT player_id, quantile(0.99)(abs(delta)) AS typical
-      FROM valid
-      WHERE created_at < now() - INTERVAL ${rule.windowDays} DAY
-      GROUP BY player_id
+      SELECT
+        player_id,
+        created_at,
+        delta,
+        previous,
+        if(
+          countIf(created_at < now() - INTERVAL ${rule.windowDays} DAY) OVER p = 0,
+          0,
+          quantileIf(0.99)(abs(delta), created_at < now() - INTERVAL ${rule.windowDays} DAY) OVER p
+        ) AS typical
+      FROM steps
+      WHERE gap > 0 AND gap <= ${rule.maxReadingGapSeconds} AND previous > 0
+      WINDOW p AS (PARTITION BY player_id)
     )
-    SELECT v.player_id, toUnixTimestamp(v.created_at) AS at, v.delta, v.previous, b.typical
-    FROM valid AS v
-    LEFT JOIN baseline AS b ON b.player_id = v.player_id
-    WHERE v.created_at >= now() - INTERVAL ${rule.windowDays} DAY
-      AND abs(v.delta) >= greatest(${rule.minimumChange}, ${rule.minimumShareOfMight} * v.previous, ${rule.typicalMultiplier} * b.typical)
-    ORDER BY v.created_at DESC
-    SETTINGS join_use_nulls = 0
+    SELECT player_id, toUnixTimestamp(created_at) AS at, delta, previous, typical
+    FROM valid
+    WHERE created_at >= now() - INTERVAL ${rule.windowDays} DAY
+      AND abs(delta) >= greatest(${rule.minimumChange}, ${rule.minimumShareOfMight} * previous, ${rule.typicalMultiplier} * typical)
+    ORDER BY created_at DESC
   `;
 }
 

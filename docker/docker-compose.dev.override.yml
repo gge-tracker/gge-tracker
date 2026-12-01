@@ -24,7 +24,7 @@ services:
     ports:
       - "4200:4200"
     volumes:
-      - ../i18n:/app/i18n-local:ro
+      - ${I18N_DIR:-../i18n}:/app/i18n-local:ro
 
   # Web application running Angular with Nginx (similar to production)
   frontend-angular-prod:
@@ -40,11 +40,11 @@ services:
     environment:
       - SEO_BACKEND=http://backend-container-dev:3000
     volumes:
-      - ../i18n:/usr/share/nginx/html/gge-tracker-frontend/browser/i18n-local:ro
+      - ${I18N_DIR:-../i18n}:/usr/share/nginx/html/gge-tracker-frontend/browser/i18n-local:ro
 
-  promtail:
+  alloy:
     extends:
-      service: promtail
+      service: alloy
       file: docker/docker-compose.common.yml
 
   # Local PostgreSQL holding the generated fixture: database/fixtures/load-fixtures.sh
@@ -58,7 +58,7 @@ services:
   # Offline stand-in for the empire-api bridge: answers castle commands from the generated
   # players (database/fixtures/generated). Without it the castle routes hang on a dead fetch.
   empire-api:
-    image: node:22-alpine
+    image: node:26-alpine
     container_name: empire-api-mock
     command: ["node", "/mock/server.js"]
     environment:
@@ -77,7 +77,7 @@ services:
 
   # The realtime bridge is a second instance, same recorded answers
   empire-api-realtime:
-    image: node:22-alpine
+    image: node:26-alpine
     container_name: empire-api-realtime-mock
     command: ["node", "/mock/server.js"]
     environment:
@@ -169,7 +169,7 @@ services:
     volumes:
       - ./gge-tracker-backend-api:/app
       - /app/node_modules
-      - ../i18n:/i18n-local:ro
+      - ${I18N_DIR:-../i18n}:/i18n-local:ro
 
   backend-express-rest-api-dev:
     extends:

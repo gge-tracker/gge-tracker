@@ -40,9 +40,9 @@ services:
     ports:
       - "5432:5432"
 
-  promtail:
+  alloy:
     extends:
-      service: promtail
+      service: alloy
       file: docker/docker-compose.common.yml
 
   # Prometheus for metrics collection and monitoring

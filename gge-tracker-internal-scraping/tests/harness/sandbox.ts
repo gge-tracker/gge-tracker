@@ -8,8 +8,8 @@
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
 import axios from 'axios';
-import * as pg from 'pg';
-import * as redis from 'redis';
+import pg = require('pg');
+import redis = require('redis');
 
 import { GenericFetchAndSaveBackend } from '../../src/main';
 import { FakeClickHouse } from './fake-clickhouse';

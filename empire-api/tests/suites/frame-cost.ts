@@ -140,8 +140,9 @@ async function manyPendingAnalysesStayLinear(section: Section, socket: Feedable 
     ok: correct === waiting && pendingResponses(socket) === 0,
     detail: `${correct}/${waiting} correct, ${pendingResponses(socket)} left pending`,
   });
+  // Node 26 parses JSON faster, which moved this ratio from ~3x to 3.5-4.7x; a quadratic match would be ~200x.
   section.expect(`with ${waiting} analyses pending, a frame costs a few parses at most`, {
-    ok: cost < parse * 4,
+    ok: cost < parse * 6,
     detail: ratio(cost, parse),
   });
 }

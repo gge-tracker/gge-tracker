@@ -14,7 +14,7 @@ import pLimit from 'p-limit';
 import * as pg from 'pg';
 import { randomInt } from 'node:crypto';
 import * as readline from 'node:readline';
-import { createClient } from 'redis';
+import { createClient, RedisClientType } from 'redis';
 import { HIGHSCORES_CONFIG } from './definitions/highest_scores.config';
 import { SWAP_RANK_POINTS_TABLE } from './definitions/swap-rank-points.config';
 import {
@@ -132,6 +132,9 @@ interface OuterRealmsSweep {
 }
 
 type GameUniverse = 'ep' | 'e4k';
+// ClickHouse 25.8 stopped quoting 64-bit integers in JSON by default; the readers expect the old strings.
+const JSON_INTEGER_FORMAT = { output_format_json_quote_64bit_integers: '1' };
+type RedisClient = RedisClientType<{}, {}, {}, 3, {}>;
 
 interface ResolvedEvent {
   eventId: number;
@@ -577,10 +580,7 @@ export class GenericFetchAndSaveBackend {
     process.stdout.write(bar);
   }
 
-  private static async abortOuterRealmsFetch(
-    redisClient: ReturnType<typeof createClient>,
-    universe: OuterRealmsUniverse,
-  ): Promise<void> {
+  private static async abortOuterRealmsFetch(redisClient: RedisClient, universe: OuterRealmsUniverse): Promise<void> {
     await redisClient.set(universe.fetchErrorKey, 'No active event found with known LT codes');
     await redisClient.quit();
   }
@@ -2841,7 +2841,7 @@ export class GenericFetchAndSaveBackend {
 
   private async resolveOuterRealmsScoring(
     temporaryServerData: string,
-    redisClient: ReturnType<typeof createClient>,
+    redisClient: RedisClient,
   ): Promise<{
     scoringSystemType: 'collector' | 'might' | 'rankSwap';
     LT: number | null;
@@ -3108,7 +3108,7 @@ export class GenericFetchAndSaveBackend {
 
   private async selectRowsClickHouse<T>(query: string): Promise<T[]> {
     if (!this.CLICKHOUSE_CONFIG) throw new Error('ClickHouse configuration is missing.');
-    const { data } = await axios.post(this.clickhouseUrl(`${query} FORMAT JSONEachRow`), '', {
+    const { data } = await axios.post(this.clickhouseUrl(`${query} FORMAT JSONEachRow`, JSON_INTEGER_FORMAT), '', {
       headers: { 'Content-Type': 'text/plain' },
       auth: this.clickhouseAuth(),
       responseType: 'text',
@@ -5746,10 +5746,10 @@ export class GenericFetchAndSaveBackend {
           ([, val]) =>
             val?.[1] !== undefined && val[1] !== null && !Number.isNaN(Number(val[1])) && Number(val[1]) >= 0,
         )
-        .reduce<
-          [number, any[]]
-        >((maxEntry, currentEntry) => (Number(currentEntry[1][1]) > Number(maxEntry[1][1]) ? currentEntry : maxEntry), [0, [0,
-              0]]);
+        .reduce<[number, any[]]>(
+          (maxEntry, currentEntry) => (Number(currentEntry[1][1]) > Number(maxEntry[1][1]) ? currentEntry : maxEntry),
+          [0, [0, 0]],
+        );
       const maxMight = Number(maxMightEntry[1][1]);
       const maxMightPlayerId = maxMightEntry[0] || null;
       // Loot
@@ -5757,10 +5757,10 @@ export class GenericFetchAndSaveBackend {
         .filter(
           ([, val]) => val[0] !== undefined && val[0] !== null && !Number.isNaN(Number(val[0])) && Number(val[0]) >= 0,
         )
-        .reduce<
-          [number, any[]]
-        >((maxEntry, currentEntry) => (Number(currentEntry[1][0]) > Number(maxEntry[1][0]) ? currentEntry : maxEntry), [0, [0,
-              0]]);
+        .reduce<[number, any[]]>(
+          (maxEntry, currentEntry) => (Number(currentEntry[1][0]) > Number(maxEntry[1][0]) ? currentEntry : maxEntry),
+          [0, [0, 0]],
+        );
       const maxLoot = Number(maxLootEntry[1][0]);
       const maxLootPlayerId = maxLootEntry[0] || null;
       const variationMight = totalMight - (lastStats ? lastStats.total_might : 0);

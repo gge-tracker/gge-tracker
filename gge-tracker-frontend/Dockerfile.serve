@@ -11,7 +11,7 @@
 #                                                                                    #
 ######################################################################################
 
-FROM node:24-slim
+FROM node:26-slim
 
 WORKDIR /app
 
@@ -22,6 +22,7 @@ RUN npm ci --ignore-scripts
 COPY --chown=node:node angular.json ngsw-config.json tsconfig*.json ./
 COPY --chown=node:node src ./src
 COPY --chown=node:node public ./public
+COPY --chown=node:node scripts ./scripts
 
 RUN chown node:node /app
 

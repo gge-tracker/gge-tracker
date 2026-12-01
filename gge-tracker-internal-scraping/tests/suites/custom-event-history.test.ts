@@ -24,13 +24,11 @@ const HISTORY_TABLE = 'outer_realms_event_history';
 
 function crossServer(servers: string[], name = 'hgh-loot-lt2-head'): RankingFixture {
   const fixture = ranking(name);
-  const rows = fixture.rows.map(
-    ([rank, point, player], index): RankingRow => [
-      rank,
-      point,
-      { ...player, N: `${player.N}_${servers[index % servers.length]}` },
-    ],
-  );
+  const rows = fixture.rows.map(([rank, point, player], index): RankingRow => [
+    rank,
+    point,
+    { ...player, N: `${player.N}_${servers[index % servers.length]}` },
+  ]);
   return { ...fixture, rows, lt: OUTER_REALMS_LT, lid: 6 };
 }
 

@@ -63,6 +63,11 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: 'new',
+        area: 'Kingdoms League',
+        text: 'A player’s season progress shows the medals and title points gained each day',
+      },
+      {
+        kind: 'new',
         area: 'Outer Realms',
         text: 'Live Outer Realms is now available on E4K servers, with its own ranking',
       },
@@ -143,8 +148,18 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
       {
         kind: 'improved',
+        area: 'Wheel of Unimaginable Affluence',
+        text: 'Wheel cards are now tinted by their day or night period',
+      },
+      {
+        kind: 'improved',
         area: 'Fortress',
         text: 'New design for a player’s dungeon attack history: attacks over a chosen period, the hours and days they attack, and their most attacked dungeons',
+      },
+      {
+        kind: 'improved',
+        area: 'Fortress',
+        text: 'More precise dungeon attack times, and faster cooldown updates',
       },
       {
         kind: 'improved',
@@ -155,6 +170,11 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         kind: 'improved',
         area: 'Events',
         text: 'New design for the final scores pages: each Outer Realms and Beyond the Horizon edition shows its scoring mode and compares with the last edition that used the same one',
+      },
+      {
+        kind: 'improved',
+        area: 'Events',
+        text: 'New look for the event thresholds page',
       },
       {
         kind: 'improved',
@@ -200,6 +220,21 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         kind: 'fixed',
         area: null,
         text: 'Offer tab counts now follow the search',
+      },
+      {
+        kind: 'fixed',
+        area: null,
+        text: 'Month names in alliance statistics now follow each language’s date format',
+      },
+      {
+        kind: 'fixed',
+        area: null,
+        text: 'Server statistics now show a loading state, and an error instead of an empty page when they cannot load',
+      },
+      {
+        kind: 'fixed',
+        area: null,
+        text: 'Fixed table header colours in dark mode windows',
       },
     ],
     api_changes: [

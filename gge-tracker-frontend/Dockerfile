@@ -11,7 +11,7 @@
 #                                                                                    #
 ######################################################################################
 
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 
 WORKDIR /app
 COPY ./package*.json ./
@@ -34,9 +34,9 @@ RUN node scripts/inject-resource-hints.mjs \
     && npx ngsw-config dist/gge-tracker-frontend/browser ngsw-config.json \
     && node scripts/precompress.mjs
 
-FROM node:24-slim AS production
+FROM debian:trixie-slim AS production
 
-RUN apt-get update \
+RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends nginx libnginx-mod-http-brotli-static \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/dist /usr/share/nginx/html

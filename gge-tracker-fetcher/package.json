@@ -12,8 +12,7 @@
 		"test": "vitest"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-pool-workers": "^0.22.0",
-		"vitest": "~4.1.8",
-		"wrangler": "^4.124.0"
+		"vitest": "^5.1.2",
+		"wrangler": "^4.169.1"
 	}
 }

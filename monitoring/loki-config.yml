@@ -25,7 +25,6 @@ storage_config:
   tsdb_shipper:
     active_index_directory: /tmp/loki/index
     cache_location: /tmp/loki/cache
-    shared_store: filesystem
   filesystem:
     directory: /tmp/loki/chunks
 
@@ -37,9 +36,6 @@ ingester:
   max_chunk_age: 1h
 
 querier:
-  engine:
-    timeout: 2m
-  query_timeout: 2m
   max_concurrent: 12
 
 query_range:
@@ -57,6 +53,9 @@ query_scheduler:
 
 limits_config:
   retention_period: 336h
+  query_timeout: 2m
+  discover_service_name: []
+  discover_log_levels: false
   split_queries_by_interval: 1h
   max_query_parallelism: 16
   tsdb_max_query_parallelism: 32

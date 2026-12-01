@@ -92,7 +92,7 @@ export class StatusTracker {
 
   private forgetRemoved(observations: ServerObservation[]): void {
     const present = new Set(observations.map((observation) => observation.server));
-    for (const server of [...this.reported.keys()]) {
+    for (const server of this.reported.keys()) {
       if (present.has(server)) continue;
       this.reported.delete(server);
       this.pending.delete(server);

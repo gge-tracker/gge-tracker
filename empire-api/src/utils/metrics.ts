@@ -261,15 +261,20 @@ function addSerializedMetrics(writer: MetricsWriter): void {
   }
 }
 
+function tagsOf(sample: CommandSample): Record<string, string> {
+  return { server: sample.server, command: sample.command, outcome: sample.outcome };
+}
+
 function addCommandMetrics(writer: MetricsWriter): void {
   const samples = [...commandSamples.values()];
-  const tagsOf = (sample: CommandSample): Record<string, string> => ({
-    server: sample.server,
-    command: sample.command,
-    outcome: sample.outcome,
-  });
   for (const sample of samples) {
-    writer.add('empire_api_commands_total', 'counter', 'Commands relayed to a game socket', sample.count, tagsOf(sample));
+    writer.add(
+      'empire_api_commands_total',
+      'counter',
+      'Commands relayed to a game socket',
+      sample.count,
+      tagsOf(sample),
+    );
   }
   for (const sample of samples) {
     writer.add(

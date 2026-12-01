@@ -14,7 +14,7 @@ run_generator() {  # <output set> <servers file> <generator arguments...>
     -v "$GENERATOR_REPO:/repo:ro" \
     -v "$GENERATOR_REPO/database/fixtures/generated:/out" \
     -v "$servers_file:/servers.xml:ro" \
-    node:24-alpine node --no-warnings /repo/database/fixtures/generator/generate.mjs \
+    node:26-alpine node --no-warnings /repo/database/fixtures/generator/generate.mjs \
     --servers-file /servers.xml --schema-dir /repo/database/schema --migrations-dir /repo/database/migrations \
     --out "/out/$set" "$@"
 }

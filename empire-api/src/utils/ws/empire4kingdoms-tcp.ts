@@ -55,7 +55,7 @@ class GgeEmpire4KingdomsTcp extends BaseSocket implements GgeEmpireSocketImpl {
         this.recordRoundTrip(Date.now() - connectStartedAt);
         this.opened.set();
       })
-      .on('close', (code, reason) => this.handleCloseState(code, reason))
+      .on('close', (hadError) => this.handleCloseState(hadError))
       .on('error', (error) => this.handleErrorState(error));
     this.socket.on('data', (data: Buffer): void => this.handleTcpData(data));
 

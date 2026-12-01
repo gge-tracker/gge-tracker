@@ -17,10 +17,10 @@ jobs:
       run:
         working-directory: gge-tracker-backend-api
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Detect backend changes
         id: changes
-        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
             backend:
@@ -29,9 +29,9 @@ jobs:
         if: steps.changes.outputs.backend != 'true'
         run: echo "No backend changes detected, skipping backend job." && exit 0
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - name: Install dependencies
         run: npm ci --ignore-scripts
       - name: Lint
@@ -51,10 +51,10 @@ jobs:
       run:
         working-directory: gge-tracker-frontend
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Detect frontend changes
         id: changes
-        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
             frontend:
@@ -63,9 +63,9 @@ jobs:
         if: steps.changes.outputs.frontend != 'true'
         run: echo "No frontend changes detected, skipping frontend job." && exit 0
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - name: Install dependencies
         run: npm ci --ignore-scripts
       - name: Lint
@@ -80,10 +80,10 @@ jobs:
   gge_tracker_fresh_clone:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Detect stack changes
         id: changes
-        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
             stack:
@@ -95,9 +95,9 @@ jobs:
               - 'gge-tracker-tools/dev-setup.sh'
       - name: Setup Node.js
         if: steps.changes.outputs.stack == 'true'
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - name: Prepare the clone
         if: steps.changes.outputs.stack == 'true'
         run: ./gge-tracker-tools/dev-setup.sh

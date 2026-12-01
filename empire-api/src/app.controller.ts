@@ -27,7 +27,9 @@ const __dirname = import.meta.dirname;
 let commands: CommandInterface;
 let instancesSyncRunning = false;
 
-class QueueOverflowError extends Error {}
+class QueueOverflowError extends Error {
+  public name = 'QueueOverflowError';
+}
 
 const MAX_QUEUED_PER_MATCH = 16;
 const UNKNOWN_SERVER_LABELS = { server: 'unknown', command: '-' };
@@ -45,8 +47,8 @@ async function withExclusiveMatch<T>(key: string, run: () => Promise<T>): Promis
   entry.queued++;
   const result = entry.chain.then(run, run);
   entry.chain = result.then(
-    () => undefined,
-    () => undefined,
+    () => {},
+    () => {},
   );
   inFlight.set(key, entry);
   try {
@@ -207,7 +209,14 @@ export default function createApp(sockets: {
 
   app.post('/server', async (request, response) => {
     try {
-      const { server, socket_url, password, username, serverType, autoReconnect } = request.body as {
+      const {
+        server,
+        socket_url,
+        password,
+        username,
+        serverType,
+        autoReconnect = false,
+      } = request.body as {
         server: string;
         socket_url: string;
         password: string;
@@ -239,20 +248,13 @@ export default function createApp(sockets: {
         | GgeLiveTemporaryServerSocket
         | GgeEmpire4KingdomsTcp
         | GgeE4kLiveTemporaryServerTcp;
-      let autoReconnectValue = autoReconnect ?? false;
       switch (serverType) {
         case 'ep': {
-          socketServer = new GgeEmpireSocket('wss://' + socket_url, server, username, password, autoReconnectValue);
+          socketServer = new GgeEmpireSocket('wss://' + socket_url, server, username, password, autoReconnect);
           break;
         }
         case 'e4k': {
-          socketServer = new GgeEmpire4KingdomsTcp(
-            'tcp://' + socket_url,
-            server,
-            username,
-            password,
-            autoReconnectValue,
-          );
+          socketServer = new GgeEmpire4KingdomsTcp('tcp://' + socket_url, server, username, password, autoReconnect);
           break;
         }
         case 'e4k-live': {
@@ -318,10 +320,7 @@ export default function createApp(sockets: {
           BODYLESS_ERRORS[requestedCommand],
         );
       });
-      sockets[requestedServer].recordCommandAnswer(
-        requestedCommand,
-        Number(process.hrtime.bigint() - startedAt) / 1e6,
-      );
+      sockets[requestedServer].recordCommandAnswer(requestedCommand, Number(process.hrtime.bigint() - startedAt) / 1e6);
       settle(jsonResponse.payload.status === 0 ? 'ok' : 'game_error');
       response
         .status(200)

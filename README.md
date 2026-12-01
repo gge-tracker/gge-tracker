@@ -31,7 +31,7 @@ A comprehensive tracking tool for the game "<a href="https://empire.goodgamestud
 | **Empire-API** (`empire-api/`) | Node.js, fork of `danadum/empire-api` | REST <=> WebSocket bridge holding persistent connections to the game servers |
 | **Fetcher** (`gge-tracker-fetcher/`) | Cloudflare Worker | HTTP proxy to the GGE origins |
 | **Sitemap Generator** (`sitemap-generator/`) | Node.js | Builds the SEO sitemaps from PostgreSQL into the frontend's static assets |
-| **Monitoring** (`monitoring/`) | Prometheus, Loki, Promtail, Grafana, Tempo, cAdvisor, exporters | Metrics, logs, dashboards and the weekly recap agent |
+| **Monitoring** (`monitoring/`) | Prometheus, Loki, Alloy, Grafana, Tempo, cAdvisor, exporters | Metrics, logs, dashboards and the weekly recap agent |
 
 ## Data stores
 
@@ -226,7 +226,7 @@ Contributions are welcome!
 │   ├── src # Scraping service source code and the dungeon/storm workers
 │   └── tests # Regression suite pinning the behaviour of src/main.ts
 ├── gge-tracker-tools # Various utility scripts and tools
-├── monitoring # Monitoring stack configuration (Prometheus, Loki, Promtail, Grafana, Tempo, exporters)
+├── monitoring # Monitoring stack configuration (Prometheus, Loki, Alloy, Grafana, Tempo, exporters)
 ├── sitemap-generator # Sitemap project for SEO optimization and better indexing by search engines
 ├── .github/workflows # CI (per-project lint/build/test) and SonarCloud analysis
 ├── .env.example # Example environment variables file
@@ -270,7 +270,7 @@ graph TD
 
     %% ==== MONITORING ====
     subgraph monitoring[Monitoring Stack]
-        promtail[Promtail]
+        alloy[Alloy]
         cadvisor[cAdvisor]
         nodeexp[node-exporter]
         cfexp[Cloudflare exporters]
@@ -310,7 +310,7 @@ graph TD
     nginx --> frontend
 
     %% ==== MONITORING CONNECTIONS ====
-    promtail -->|Container logs| loki
+    alloy -->|Container logs| loki
     backend -.->|Application logs| loki
     scraping -.->|Job logs| loki
     cadvisor --> prometheus
@@ -339,7 +339,7 @@ graph TD
     class postgres,clickhouse,redis store
     class empireapi,empireapirt,scraping,workers,fetcher collect
     class backend,sitemap,frontend,nginx serve
-    class promtail,cadvisor,nodeexp,cfexp,prometheus,loki,grafana,recap observe
+    class alloy,cadvisor,nodeexp,cfexp,prometheus,loki,grafana,recap observe
     class user people
 
     style datastack fill:#faf5ff,stroke:#7c3aed,stroke-width:2px,color:#2e1065

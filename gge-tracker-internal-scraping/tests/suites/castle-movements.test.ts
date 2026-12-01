@@ -179,8 +179,8 @@ describe('getCastleMovements', () => {
         [],
       );
 
-      const relocated = before.map(
-        (castle): Castle => (castle[2] === MAIN_CASTLE ? [castle[0] + 1, castle[1] + 1, castle[2]] : castle),
+      const relocated = before.map((castle): Castle =>
+        castle[2] === MAIN_CASTLE ? [castle[0] + 1, castle[1] + 1, castle[2]] : castle,
       );
       const result = movements(sandbox, before, relocated);
       const main = before.find((castle) => castle[2] === MAIN_CASTLE);

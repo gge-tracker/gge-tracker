@@ -27,7 +27,7 @@ function printHeader(): void {
 SocketService.initialize();
 console.log('Getting sockets...');
 const sockets = await SocketService.getSockets();
-SocketService.connectSockets(sockets);
+void SocketService.connectSockets(sockets);
 const app = appFactory(sockets);
 StatusNotifier.fromEnvironment(sockets)?.start();
 await new Promise((resolve) => setTimeout(resolve, 10_000));

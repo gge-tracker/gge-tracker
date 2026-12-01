@@ -65,9 +65,7 @@ export interface StoredLeagueDay {
 }
 
 export type LeagueDecision =
-  | { kind: 'empty' }
-  | { kind: 'unchanged' }
-  | { kind: 'collect'; seasonId: number; newSeason: boolean };
+  { kind: 'empty' } | { kind: 'unchanged' } | { kind: 'collect'; seasonId: number; newSeason: boolean };
 
 export function leagueClock(now: Date): LeagueClock {
   return {

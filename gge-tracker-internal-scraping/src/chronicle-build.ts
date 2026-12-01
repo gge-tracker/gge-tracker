@@ -89,7 +89,9 @@ const MAX_ATTEMPTS = 4;
 const RETRY_DELAY_MS = 5000;
 
 const CLICKHOUSE_URL = process.env.CLICKHOUSE_URL || 'http://clickhouse:8123';
-const READ_ONLY_SETTINGS = 'readonly=2&max_threads=2&max_memory_usage=6000000000';
+// ClickHouse 25.8 stopped quoting 64-bit integers in JSON by default; the readers expect the old strings.
+const READ_ONLY_SETTINGS =
+  'readonly=2&max_threads=2&max_memory_usage=6000000000&output_format_json_quote_64bit_integers=1';
 
 async function withRetries<T>(work: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {

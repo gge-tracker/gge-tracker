@@ -225,9 +225,12 @@ function listField(name: string, sign: '+' | '-', lines: ListedLine[]): DiscordE
   return { name, value: fitCodeBlock(rendered), inline: false };
 }
 
+function wrapDiffBlock(body: string[]): string {
+  return '```diff\n' + body.join('\n') + '\n```';
+}
+
 function fitCodeBlock(lines: string[]): string {
-  const wrap = (body: string[]): string => '```diff\n' + body.join('\n') + '\n```';
-  return fitWith(lines, wrap);
+  return fitWith(lines, wrapDiffBlock);
 }
 
 function fitPlain(items: string[]): string {

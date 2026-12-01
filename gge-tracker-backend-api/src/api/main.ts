@@ -57,8 +57,9 @@ const redisClient = createClient({
 redisClient.connect().catch((error) => {
   console.error('Redis connection failed:', error);
 });
-redisClient.on('error', (error) => {
-  throw new Error(error.message);
+// node-redis reconnects on its own, so a Redis restart must not take the API down.
+redisClient.on('error', (error: Error) => {
+  console.error('Redis client error:', error.message);
 });
 
 /* ------------------------------------------------
