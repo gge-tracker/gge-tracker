@@ -1039,6 +1039,10 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   }
 
   private async processAllianceInit(allianceId: number): Promise<void> {
+    this.isInLoading = true;
+    this.ledgers = [];
+    this.tournamentBadges = [];
+    this.cdr.detectChanges();
     const heroBackdrop = this.preloadHeroBackdrop();
     const tournamentBadges = this.loadTournamentBadges(allianceId);
     const lastUpdate = this.loadLastUpdate();

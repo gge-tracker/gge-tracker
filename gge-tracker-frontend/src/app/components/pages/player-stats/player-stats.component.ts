@@ -352,8 +352,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
         });
       },
       {
-        rootMargin: '100px',
-        threshold: 0.1,
+        rootMargin: '800px 0px',
+        threshold: 0,
       },
     );
     this.observeCharts();
