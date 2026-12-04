@@ -44,7 +44,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       {
         kind: 'servers',
         area: 'Server',
-        text: 'Added EP-GB1 to advanced tools (realtime fortress tracker, storm tracker + castle visualizer across kingdoms)',
+        text: 'Added EP-GB1, EP-PL1 and EP-INT1 to advanced tools (realtime fortress tracker, storm tracker + castle visualizer across kingdoms)',
       },
       {
         kind: 'new',
