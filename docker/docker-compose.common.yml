@@ -353,6 +353,7 @@ services:
     cpu_period: 200000
     container_name: grafana
     volumes:
+      - grafana_data:/var/lib/grafana
       - ./../monitoring/grafana/provisioning:/etc/grafana/provisioning
       - ./../monitoring/grafana/dashboards:/var/lib/grafana/dashboards
     depends_on:

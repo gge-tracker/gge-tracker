@@ -160,6 +160,7 @@ volumes:
   pg_data:
   backend-assets:
   backend-datasets:
+  grafana_data:
 
 networks:
   backend:
