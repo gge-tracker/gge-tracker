@@ -447,6 +447,7 @@ services:
       - backend
     volumes:
       - ./../monitoring/grafana/provisioning/scripts:/scripts:ro
+      - ./../monitoring/grafana/dashboards/partner:/partner-dashboards:ro
     environment:
       - GF_URL=http://grafana:3000
       - GF_USERNAME=${GF_USERNAME}
@@ -460,6 +461,10 @@ services:
       - GF_PARTNER_VIEWER_USER=${GF_PARTNER_VIEWER_USER:-}
       - GF_PARTNER_VIEWER_PASSWORD=${GF_PARTNER_VIEWER_PASSWORD:-}
       - GF_PARTNER_VIEWER_EMAIL=${GF_PARTNER_VIEWER_EMAIL:-}
+      - GF_PARTNER_ORG_NAME=${GF_PARTNER_ORG_NAME:-}
+      - CLICKHOUSE_HOST=${CLICKHOUSE_HOST}
+      - GRAFANA_PARTNER_CLICKHOUSE_USER=${GRAFANA_PARTNER_CLICKHOUSE_USER:-}
+      - GRAFANA_PARTNER_CLICKHOUSE_PASSWORD=${GRAFANA_PARTNER_CLICKHOUSE_PASSWORD:-}
     entrypoint: ["sh", "-c", "apk upgrade --no-cache >/dev/null; apk add --no-cache curl jq >/dev/null && sh /scripts/provision-users.sh"]
     restart: "no"
 
