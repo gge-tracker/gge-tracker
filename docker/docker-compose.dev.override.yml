@@ -246,6 +246,7 @@ volumes:
   backend-datasets:
   pg_data:
   clickhouse_data:
+  loki_data:
 
 networks:
   backend:

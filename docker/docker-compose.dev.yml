@@ -161,6 +161,7 @@ volumes:
   backend-assets:
   backend-datasets:
   grafana_data:
+  loki_data:
 
 networks:
   backend:

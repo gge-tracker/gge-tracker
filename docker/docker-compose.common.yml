@@ -591,6 +591,7 @@ services:
     cpu_period: 100000
     container_name: loki
     volumes:
+      - loki_data:/loki
       - ./../monitoring/loki-config.yml:/etc/loki/local-config.yaml
     command: -config.file=/etc/loki/local-config.yaml
     networks:

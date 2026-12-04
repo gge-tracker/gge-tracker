@@ -5,7 +5,7 @@ server:
   log_level: warn
 
 common:
-  path_prefix: /tmp/loki
+  path_prefix: /loki
   ring:
     kvstore:
       store: inmemory
@@ -23,15 +23,15 @@ schema_config:
 
 storage_config:
   tsdb_shipper:
-    active_index_directory: /tmp/loki/index
-    cache_location: /tmp/loki/cache
+    active_index_directory: /loki/index
+    cache_location: /loki/cache
   filesystem:
-    directory: /tmp/loki/chunks
+    directory: /loki/chunks
 
 ingester:
   wal:
     enabled: true
-    dir: /tmp/loki/wal
+    dir: /loki/wal
   chunk_idle_period: 5m
   max_chunk_age: 1h
 
