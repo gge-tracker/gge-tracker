@@ -9,20 +9,30 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { ApiRenames, ApiRenamesResponse, ErrorType, Rename, SearchType } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { TopBarService } from '@ggetracker-services/topbar.service';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RenamesSwitcherComponent } from './renames-switcher/renames-switcher.component';
 import { CURRENT } from './rename.token';
 
 @Component({
   selector: 'app-renames',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, SearchFormComponent, TableComponent, FormatNumberPipe, DatePipe, TranslateModule],
+  imports: [
+    NgClass,
+    RouterLink,
+    SearchFormComponent,
+    TableComponent,
+    FormatNumberPipe,
+    DatePipe,
+    TranslatePipe,
+    LayeredSceneComponent,
+  ],
   standalone: true,
   templateUrl: './renames.component.html',
   styleUrl: './renames.component.css',

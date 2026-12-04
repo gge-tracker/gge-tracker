@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, OnChanges, output } 
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { UtilitiesService } from '@ggetracker-services/utilities.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface GlobalRangeField {
   icon: string;
@@ -17,7 +17,7 @@ export interface GlobalRangeField {
   selector: 'app-global-ranking-filters',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslateModule, ModalFormGroupComponent],
+  imports: [TranslatePipe, ModalFormGroupComponent],
   providers: [FormatNumberPipe],
   templateUrl: './global-ranking-filters.component.html',
   styleUrl: './global-ranking-filters.component.css',

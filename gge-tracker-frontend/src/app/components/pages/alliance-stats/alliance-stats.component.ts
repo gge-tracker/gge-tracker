@@ -1,4 +1,4 @@
-import { DatePipe, LowerCasePipe, NgClass, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
+import { DatePipe, NgClass, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -40,7 +40,7 @@ import {
   ApiTournamentStanding,
 } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { formatThousands } from '@ggetracker-services/text-format.utilities';
+import { formatThousands, monthInSentence } from '@ggetracker-services/text-format.utilities';
 import { LanguageService } from '@ggetracker-services/language.service';
 import { FollowService } from '@ggetracker-services/follow.service';
 import {
@@ -53,22 +53,22 @@ import {
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { WindowService } from '@ggetracker-services/window.service';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { format } from 'date-fns';
+import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
 import {
-  Activity,
-  BriefcaseConveyorBelt,
-  ChartSpline,
-  Download,
-  Earth,
-  Flag,
-  History,
-  LucideAngularModule,
-  LucideIconData,
-  ScrollText,
-  Trophy,
-  Users,
-} from 'lucide-angular';
+  LucideActivity,
+  LucideBriefcaseConveyorBelt,
+  LucideChartSpline,
+  LucideDownload,
+  LucideEarth,
+  LucideFlag,
+  LucideRotateCcwClock,
+  LucideScrollText,
+  LucideTrophy,
+  LucideUsers,
+} from '@ggetracker-components/icon/lucide-icons';
+import type { ApexLegendFormatterOpts } from 'apexcharts';
 import { ApexAxisChartSeries, XAxisAnnotations } from 'ng-apexcharts';
 import { PlayerStatsCardComponent } from '../player-stats/player-stats-card/player-stats-card.component';
 import { StatsPanelComponent } from '../player-stats/stats-panel/stats-panel.component';
@@ -77,6 +77,8 @@ import { PlayerTableContentComponent } from '@ggetracker-pages/players/player-ta
 import { DecodeHtmlPipe } from '../../../pipes/decode-html.pipe';
 import { GameDescriptionPipe } from '../../../pipes/game-description.pipe';
 import { first, firstValueFrom } from 'rxjs';
+import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 enum ChartTypeHeights {
   DEFAULT = 450,
@@ -178,21 +180,20 @@ const WHITESPACE = /\s/;
   selector: 'app-alliance-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PunctuationPipe,
     NgClass,
     NgTemplateOutlet,
     DatePipe,
     TitleCasePipe,
-    TranslateModule,
+    TranslatePipe,
     PlayerStatsCardComponent,
     StatsPanelComponent,
-    LowerCasePipe,
     FormsModule,
-    LucideAngularModule,
+    LucideDynamicIcon,
     TableComponent,
     PlayerTableContentComponent,
     FormatNumberPipe,
     StatsCardContentComponent,
-    TranslateModule,
     GameDescriptionPipe,
     RouterLink,
     DivisionBadgeComponent,
@@ -208,12 +209,13 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   public isDistanceIsInLoading = false;
   public page = 1;
   public maxPage?: number;
-  public readonly Download = Download;
+  public readonly Download = LucideDownload;
   public pageSize = 15;
   public responseTime = 0;
   public playerCount = 0;
   public movements: Movement[] = [];
   public toggleCharts: Record<keyof typeof ApiPlayerStatsType, boolean> = {
+    glory: false,
     might: false,
     loot: false,
     berimond_invasion: false,
@@ -229,9 +231,9 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   public reverse = true;
   public sort = 'might_current';
   public favoriePlayers: FavoritePlayer[] = [];
-  public readonly Trophy = Trophy;
-  public readonly Earth = Earth;
-  public readonly History = History;
+  public readonly Trophy = LucideTrophy;
+  public readonly Earth = LucideEarth;
+  public readonly History = LucideRotateCcwClock;
   /**
    * Array of loading messages for the component (these are i18n keys).
    */
@@ -251,6 +253,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   public intervalId?: unknown;
   public fullScreenModalKey: keyof typeof ApiPlayerStatsType | null = null;
   public seriesLabels: Record<keyof typeof ApiPlayerStatsType, boolean> = {
+    glory: true,
     might: true,
     berimond_kingdom: true,
     berimond_invasion: true,
@@ -261,6 +264,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     loot: true,
   };
   public cumulSeries: Record<keyof typeof ApiPlayerStatsType, boolean> = {
+    glory: false,
     might: false,
     berimond_kingdom: false,
     berimond_invasion: false,
@@ -271,6 +275,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     loot: false,
   };
   public eventTitles: Record<keyof typeof ApiPlayerStatsType, string> = {
+    glory: '',
     might: '',
     loot: '',
     berimond_invasion: '',
@@ -281,6 +286,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     war_realms: '',
   };
   public charts: Record<keyof typeof ApiPlayerStatsType, ChartOptions | undefined> = {
+    glory: undefined,
     might: undefined,
     loot: undefined,
     berimond_invasion: undefined,
@@ -291,6 +297,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     war_realms: undefined,
   };
   public participationRateCharts: Record<keyof typeof ApiPlayerStatsType, ChartOptions | undefined> = {
+    glory: undefined,
     might: undefined,
     loot: undefined,
     berimond_invasion: undefined,
@@ -301,6 +308,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     war_realms: undefined,
   };
   public radarCharts: Record<keyof typeof ApiPlayerStatsType, ChartOptions | undefined> = {
+    glory: undefined,
     might: undefined,
     loot: undefined,
     berimond_invasion: undefined,
@@ -321,12 +329,12 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   public progressCalcInProgress = false;
   public selectedTab: ISelectedTab = 'members';
   public readonly tabs: { key: ISelectedTab; label: string; icon: LucideIconData }[] = [
-    { key: 'members', label: 'Membres', icon: Users },
-    { key: 'description', label: 'Description', icon: ScrollText },
-    { key: 'movement', label: 'Arrivées et départs', icon: BriefcaseConveyorBelt },
-    { key: 'stats', label: 'Statistiques des joueurs', icon: ChartSpline },
-    { key: 'health', label: "Rythme de l'alliance", icon: Activity },
-    { key: 'movements', label: 'Mouvements', icon: Flag },
+    { key: 'members', label: 'Membres', icon: LucideUsers },
+    { key: 'description', label: 'Description', icon: LucideScrollText },
+    { key: 'movement', label: 'Arrivées et départs', icon: LucideBriefcaseConveyorBelt },
+    { key: 'stats', label: 'Statistiques des joueurs', icon: LucideChartSpline },
+    { key: 'health', label: "Rythme de l'alliance", icon: LucideActivity },
+    { key: 'movements', label: 'Mouvements', icon: LucideFlag },
   ];
   public actualMonth = new Date().toISOString().split('T')[0].slice(0, 7);
   public groupedUpdates: GroupedUpdatesByDate[] = [];
@@ -360,6 +368,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     player_event_nomad_history: -1,
     player_event_samurai_history: -1,
     player_loot_history: 0,
+    player_glory_history: -1,
     player_event_berimond_invasion_history: -1,
   };
   public readonly statsCardConfigs: CardConfig[] = [
@@ -381,6 +390,25 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       backgroundColour: '#e7a220',
       backgroundIconImage: '/assets/banner-loot.png',
       eventTitleKey: 'loot',
+    },
+    {
+      chartKey: 'glory',
+      title: 'Points de gloire',
+      dataName: 'Points de gloire',
+      data: [],
+      singleChart: true,
+      backgroundColour: '#0F5784',
+      backgroundIconImage: '/assets/site/header-glory.webp',
+      eventTitleKey: 'glory',
+    },
+    {
+      chartKey: 'nomad',
+      title: 'Nomades',
+      dataName: 'Point de nomades',
+      data: [],
+      backgroundColour: 'rgb(255 130 54)',
+      backgroundIconImage: '/assets/banner-nomad.png',
+      eventTitleKey: 'nomad',
     },
     {
       chartKey: 'war_realms',
@@ -410,15 +438,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       eventTitleKey: 'berimond_kingdom',
     },
     {
-      chartKey: 'nomad',
-      title: 'Nomades',
-      dataName: 'Point de nomades',
-      data: [],
-      backgroundColour: 'rgb(255 130 54)',
-      backgroundIconImage: '/assets/banner-nomad.png',
-      eventTitleKey: 'nomad',
-    },
-    {
       chartKey: 'samurai',
       title: 'Samouraïs',
       dataName: 'Point de samouraïs',
@@ -445,6 +464,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   ];
   public ApiPlayerStatsType: typeof ApiPlayerStatsType = ApiPlayerStatsType;
   public chartsTabs: Record<keyof typeof ApiPlayerStatsType, ChartTypes | null> = {
+    glory: null,
     might: null,
     loot: null,
     berimond_kingdom: null,
@@ -936,6 +956,10 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     return this.translateService.instant(this.monthNames[Number(month) - 1]) + ' ' + year;
   }
 
+  public getMonthNameInSentence(date: string): string {
+    return monthInSentence(date, this.langageService.getCurrentLocale());
+  }
+
   public async changeTab(tab: ISelectedTab): Promise<void> {
     this.selectedTab = tab;
     if ((tab === 'stats' || tab === 'progress') && !this.statsFinished && !this.statsInProgress) {
@@ -1015,6 +1039,10 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   }
 
   private async processAllianceInit(allianceId: number): Promise<void> {
+    this.isInLoading = true;
+    this.ledgers = [];
+    this.tournamentBadges = [];
+    this.cdr.detectChanges();
     const heroBackdrop = this.preloadHeroBackdrop();
     const tournamentBadges = this.loadTournamentBadges(allianceId);
     const lastUpdate = this.loadLastUpdate();
@@ -1320,6 +1348,10 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         date: movement.created_at,
         positionOld: [movement.position_x_old, movement.position_y_old],
         positionNew: [movement.position_x_new, movement.position_y_new],
+        previousOwner: movement.previous_owner_name ?? null,
+        previousOwnerId: movement.previous_owner_id ?? null,
+        previousOwnerAlliance: movement.previous_owner_alliance_name ?? null,
+        previousOwnerAllianceId: movement.previous_owner_alliance_id ?? null,
       };
     });
   }
@@ -1448,6 +1480,15 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     const config = this.statsCardConfigs.find((config) => config.chartKey === 'might');
     if (config) {
       this.initStatsCardData(config, data, ApiPlayerStatsType.might);
+    }
+  }
+
+  private initGloryHistoryData(data: ApiPlayerStatsForAlliance): void {
+    if (!data[ApiPlayerStatsType.glory]?.length) return;
+    this.initGenericEventData('glory', ApiPlayerStatsType.glory, data, this.graphPages.player_glory_history);
+    const config = this.statsCardConfigs.find((config) => config.chartKey === 'glory');
+    if (config) {
+      this.initStatsCardData(config, data, ApiPlayerStatsType.glory);
     }
   }
 
@@ -1697,8 +1738,8 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     if (!eventData) return;
     const playerMap = this.groupEventRecordsByPlayer(eventData);
 
-    if (eventKey === ApiPlayerStatsType.might) {
-      this.initMightChart(chartKey, playerMap);
+    if (eventKey === ApiPlayerStatsType.might || eventKey === ApiPlayerStatsType.glory) {
+      this.initContinuousChart(chartKey, playerMap);
       return;
     }
 
@@ -1755,7 +1796,10 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     return playerMap;
   }
 
-  private initMightChart(chartKey: keyof typeof ApiPlayerStatsType, playerMap: Map<number, EventPlayerSeries>): void {
+  private initContinuousChart(
+    chartKey: keyof typeof ApiPlayerStatsType,
+    playerMap: Map<number, EventPlayerSeries>,
+  ): void {
     this.eventTitles[chartKey] = '-';
     const segmentsWithColors: { segment: EventSegment; color: string }[] = [];
     for (const { playerName, segments } of playerMap.values()) {
@@ -1919,7 +1963,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         },
         y: {
           formatter: function (value): string {
-            return value > 0 ? formatThousands(value.toString()) : '';
+            return value !== null && value > 0 ? formatThousands(value.toString()) : '';
           },
         },
       },
@@ -1932,7 +1976,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         },
         height: ChartTypeHeights.DEFAULT,
         type: 'area',
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         zoom: {
           type: 'x',
@@ -2040,6 +2084,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     const logBases: Record<keyof typeof ApiPlayerStatsType, number> = {
       might: 10,
       loot: 10,
+      glory: 10,
       berimond_invasion: 10,
       berimond_kingdom: 10,
       nomad: 10,
@@ -2079,7 +2124,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         height: ChartTypeHeights.DEFAULT,
         type: 'bar',
 
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         zoom: {
           enabled: false,
@@ -2205,7 +2250,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       chart: {
         height: ChartTypeHeights.DEFAULT,
         type: 'line',
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         zoom: {
           enabled: false,
@@ -2328,7 +2373,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       chart: {
         height: ChartTypeHeights.LARGE,
         type: 'radar',
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
       },
       colors: ['#09753e', '#333333'],
@@ -2396,7 +2441,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         toolbar: {
           show: true,
         },
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
       },
       colors: ['#4d7a35', '#cdb98f'],
@@ -2436,7 +2481,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       },
       legend: {
         position: 'bottom',
-        formatter: (value, options): string => {
+        formatter: (value, options: ApexLegendFormatterOpts): string => {
           return (
             value +
             ':' +
@@ -2515,6 +2560,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     this.data = playersData;
     this.initMightHistoryData(playersData);
     this.initLootHistoryData(playersData);
+    this.initGloryHistoryData(playersData);
     this.initBloodcrowData(playersData);
     this.initWarRealmsData(playersData);
     this.initNomadData(playersData);

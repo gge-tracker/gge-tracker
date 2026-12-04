@@ -36,19 +36,9 @@
   padding: 2px 6px;
 }
 
-::ng-deep #table-component .bar-black {
-  background: linear-gradient(90deg, #1f2937, #6b7280);
-  box-shadow: 0 6px 18px rgba(80, 80, 80, 0.12);
-}
-
 ::ng-deep #table-component .bar-blue {
   background: linear-gradient(90deg, #1e40af, #60a5fa);
   box-shadow: 0 6px 18px rgba(70, 130, 220, 0.12);
-}
-
-::ng-deep #table-component .bar-cyan {
-  background: linear-gradient(90deg, #0e7490, #22d3ee);
-  box-shadow: 0 6px 18px rgba(40, 180, 220, 0.12);
 }
 
 ::ng-deep #table-component .bar-gray {
@@ -61,29 +51,9 @@
   box-shadow: 0 6px 18px rgba(20, 160, 120, 0.12);
 }
 
-::ng-deep #table-component .bar-green-dark {
-  background: linear-gradient(90deg, #166534, #4ade80);
-  box-shadow: 0 6px 18px rgba(20, 160, 100, 0.12);
-}
-
 ::ng-deep #table-component .bar-purple {
   background: linear-gradient(90deg, #6d28d9, #a78bfa);
   box-shadow: 0 6px 18px rgba(120, 80, 200, 0.12);
-}
-
-::ng-deep #table-component .bar-red {
-  background: linear-gradient(90deg, #b91c1c, #f87171);
-  box-shadow: 0 6px 18px rgba(220, 70, 70, 0.12);
-}
-
-::ng-deep #table-component .bar-rose {
-  background: linear-gradient(90deg, #a21b3a, #fb7185);
-  box-shadow: 0 6px 18px rgba(250, 100, 120, 0.12);
-}
-
-::ng-deep #table-component .bar-teal {
-  background: linear-gradient(90deg, #115e59, #2dd4bf);
-  box-shadow: 0 6px 18px rgba(30, 160, 140, 0.12);
 }
 
 ::ng-deep #table-component .bar-yellow {
@@ -610,10 +580,6 @@
 
   ::ng-deep #table-component .mobile-only {
     display: inline;
-  }
-
-  ::ng-deep #table-component .mobile-only-reverse {
-    display: none !important;
   }
 
   ::ng-deep #table-component a:has(> img:only-child),

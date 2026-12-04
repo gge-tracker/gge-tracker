@@ -15,7 +15,7 @@ import { SidebarService } from '@ggetracker-services/sidebar.service';
 import { IconComponent } from '@ggetracker-components/icon/icon.component';
 
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { UtilitiesService } from '@ggetracker-services/utilities.service';
 import { RouterModule } from '@angular/router';
 import { LanguageService, SiteLanguage } from '@ggetracker-services/language.service';
@@ -27,7 +27,7 @@ import { OverlayModule } from '@angular/cdk/overlay';
   selector: 'app-top-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [IconComponent, FormsModule, TranslateModule, RouterModule, OverlayModule],
+  imports: [IconComponent, FormsModule, TranslatePipe, RouterModule, OverlayModule],
   templateUrl: './top-bar.component.html',
   styleUrls: ['./top-bar.component.css'],
 })

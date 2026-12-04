@@ -26,6 +26,28 @@ export const options = {
                 **Link back.** Every entity has a stable page: \`https://gge-tracker.com/player/{playerId}\` and
                 \`https://gge-tracker.com/alliance/{allianceId}\`. Add \`?utm_source=<your-integration>\` to the links
                 you render, so the visits you send can be counted and credited.
+
+                ## Fair use
+
+                **Limits without a key**: 30 requests per 5 seconds and 25,000 a day.
+                \`/castle/analysis\`, \`/castle/player\` and \`/castle/search\` send a live command to the game on a
+                cache miss, so they also count against 60 calls a minute and 600 a day. An analysis of an outer kingdom
+                (\`kingdomId\` 1 to 3) has its own, smaller budget: 30 a minute and 300 a day. With a key there is no
+                daily request quota.
+
+                **Past a limit** the API answers \`429\` with a \`Retry-After\` header. The body's \`code\` is
+                \`DAILY_QUOTA_EXCEEDED\` or \`GAME_COMMAND_QUOTA_EXCEEDED\` for the two quotas. Wait as long as it says
+                before calling again.
+
+                **Mirroring or archiving.** \`/datasets\` lists one compressed file per server and UTC day: every
+                player, every alliance, and each player's 24 hourly readings of might, loot and glory. A file is one
+                request, never changes once written and is kept few days, so a daily download replaces every per-player call.
+
+                **Reading a whole server.** Do not request players one at a time. \`/export/players\`,
+                \`/export/alliances\` and \`/export/castles\` serve up to 5,000 rows a page, \`/changes\` lists what moved
+                since your last read, and \`/bulk/players\` and \`/bulk/alliances\` read up to 500 ids in one call. Export,
+                profile and bulk answers carry an \`ETag\`: send it back in \`If-None-Match\` and an unchanged answer
+                costs a \`304\`.
                 `.replaceAll(/^ +/gm, ''),
       license: {
         name: 'MIT',
@@ -53,6 +75,29 @@ export const options = {
         },
       },
       parameters: {
+        EventGame: {
+          name: 'game',
+          in: 'query',
+          description:
+            'Which game the event belongs to. Goodgame Empire and Empire: Four Kingdoms run separate events, numbered separately',
+          required: false,
+          schema: {
+            type: 'string',
+            enum: ['ep', 'e4k'],
+            default: 'ep',
+          },
+        },
+        RankingGame: {
+          name: 'game',
+          in: 'query',
+          description:
+            'Which universe to read. Goodgame Empire (with its partner and WORLD servers) and Empire: Four Kingdoms run separate rankings. Defaults to the universe of the gge-server header',
+          required: false,
+          schema: {
+            type: 'string',
+            enum: ['ep', 'e4k'],
+          },
+        },
         GgeServerHeader: {
           name: 'gge-server',
           in: 'header',
@@ -297,6 +342,23 @@ export const options = {
             score: { type: 'integer' },
             division: { type: 'integer', description: '1 (Copper) to 6 (Diamond)' },
             subdivision: { type: 'integer' },
+            projected_division: {
+              type: 'integer',
+              nullable: true,
+              description: 'The division this rank leads to at the end of the event, null when the round is not known',
+            },
+          },
+        },
+        DivisionRound: {
+          type: 'object',
+          nullable: true,
+          description:
+            "The game's division rules for this event, null when the round is not known. promotes and demotes are indexed by division, the first entry being division 1. In a qualification round, promotes counts the places of the single ranking each division receives",
+          properties: {
+            id: { type: 'integer', example: 2 },
+            type: { type: 'string', enum: ['qualification', 'normal', 'adjustment'] },
+            promotes: { type: 'array', items: { type: 'integer' }, example: [6, 4, 3, 3, 0] },
+            demotes: { type: 'array', items: { type: 'integer' }, example: [0, 12, 8, 9, 3] },
           },
         },
         TournamentStanding: {
@@ -408,5 +470,10 @@ export function buildOpenApiSpecification(apis: string[] = options.apis): Record
 }
 
 if (require.main === module) {
-  fs.writeFileSync('./dist/documentation.json', JSON.stringify(buildOpenApiSpecification(), null, 2));
+  const sources = process.argv.slice(2);
+  fs.mkdirSync('./dist', { recursive: true });
+  fs.writeFileSync(
+    './dist/documentation.json',
+    JSON.stringify(buildOpenApiSpecification(sources.length > 0 ? sources : options.apis), null, 2),
+  );
 }

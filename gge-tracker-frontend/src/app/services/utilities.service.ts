@@ -1,25 +1,28 @@
 import { inject, Injectable } from '@angular/core';
-import { TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, firstValueFrom } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { ApiRestService } from './api-rest.service';
 import { ToastService } from './toast.service';
 import { ApiLastUpdates, ErrorType } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
+import type { Cell, Image, SheetData } from 'write-excel-file/browser';
 
 @Injectable({
   providedIn: 'root',
 })
 export class UtilitiesService {
-  public lastUpdate?: string;
+  private static readonly SHEET_IMAGE_HEIGHT = 20;
   public dataSubject = new BehaviorSubject<ApiLastUpdates | null>(null);
   public data$ = this.dataSubject.asObservable();
   private readonly apiRestService = inject(ApiRestService);
   private readonly toastService = inject(ToastService);
-  private readonly translateService = inject(TranslateService);
 
   constructor() {
     this.loadLastUpdates();
+  }
+
+  public scrollToPageTop(): void {
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   public toLocalDayKey(date: Date): string {
@@ -77,48 +80,31 @@ export class UtilitiesService {
     dataRows: any[][],
     fileName: string,
   ): Promise<void> {
-    const [{ default: ExcelJS }, { default: FileSaver }] = await Promise.all([import('exceljs'), import('file-saver')]);
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet(worksheetName);
-    const headerRow = worksheet.addRow(headers);
-    headerRow.font = { bold: true };
-    dataRows.forEach((dataRow) => {
-      worksheet.addRow(dataRow);
-    });
-    for (let colIndex = 0; colIndex < worksheet.columns.length; colIndex++) {
-      const column = worksheet.columns[colIndex];
-      let maxLength = 10;
-      for (let rowIndex = 1; rowIndex <= worksheet.rowCount; rowIndex++) {
-        const row = worksheet.getRow(rowIndex);
-        const cell = row.getCell(colIndex + 1);
-        const cellValue = cell.value ? cell.value.toString() : '';
-        maxLength = Math.max(maxLength, cellValue.length);
-        if (cellValue.startsWith('url=')) {
-          const imageUrl = cellValue.slice(4);
-          const imageData = await this.loadImageNativeSize(imageUrl);
-          const imageId = workbook.addImage({
-            base64: imageData.base64,
-            extension: 'png',
-          });
-          if (imageData.height > 20) {
-            const scale = 20 / imageData.height;
-            imageData.width = imageData.width * scale;
-            imageData.height = 20;
-          }
-          worksheet.addImage(imageId, {
-            tl: { col: colIndex, row: rowIndex - 1 },
-            ext: { width: imageData.width, height: imageData.height },
-          });
-          const items = imageUrl.split('/');
-          cell.value = items.at(-1)?.split('.')[0];
-          maxLength = Math.max(maxLength, 5);
-        }
-      }
-      column.width = maxLength + 2;
-    }
-    const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    FileSaver.saveAs(blob, fileName);
+    const { default: writeExcelFile } = await import('write-excel-file/browser');
+    const images: Image[] = [];
+    const imageLoads = new Map<string, Promise<Omit<Image, 'anchor'>>>();
+    const rows = await Promise.all(
+      dataRows.map((dataRow, rowIndex) =>
+        Promise.all(
+          dataRow.map(async (value, columnIndex): Promise<Cell> => {
+            if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+            if (typeof value !== 'string' || !value.startsWith('url=')) return value ?? null;
+            const imageUrl = value.slice(4);
+            if (!imageLoads.has(imageUrl)) imageLoads.set(imageUrl, this.loadSheetImage(imageUrl));
+            images.push({
+              ...(await imageLoads.get(imageUrl)!),
+              anchor: { row: rowIndex + 2, column: columnIndex + 1 },
+            });
+            return imageUrl.split('/').at(-1)?.split('.')[0] ?? '';
+          }),
+        ),
+      ),
+    );
+    const sheetData: SheetData = [headers.map((header) => ({ value: header, fontWeight: 'bold' })), ...rows];
+    const columns = headers.map((header, columnIndex) => ({
+      width: Math.max(10, header.length, ...rows.map((row) => String(row[columnIndex] ?? '').length)) + 2,
+    }));
+    await writeExcelFile(sheetData, { sheet: worksheetName, columns, images }).toFile(fileName);
   }
 
   public calculateWoaEventEndTime(collectDate: Date): Date {
@@ -132,38 +118,6 @@ export class UtilitiesService {
     const calculateEventEndTime = this.calculateWoaEventEndTime(collectDate);
     calculateEventEndTime.setUTCHours(calculateEventEndTime.getUTCHours() - 12);
     return calculateEventEndTime;
-  }
-
-  public async loadImageNativeSize(url: string): Promise<{ base64: string; width: number; height: number }> {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.src = url;
-
-      img.addEventListener('load', () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-
-        const context = canvas.getContext('2d');
-        if (!context) {
-          reject(new Error('Canvas context not available'));
-          return;
-        }
-
-        context.drawImage(img, 0, 0);
-
-        resolve({
-          base64: canvas.toDataURL('image/png'),
-          width: img.width,
-          height: img.height,
-        });
-      });
-
-      img.addEventListener('error', (error) => {
-        reject(new Error(`Failed to load image ${url}`, { cause: error }));
-      });
-    });
   }
 
   public async loadImageAsBase64(url: string): Promise<string> {
@@ -182,50 +136,19 @@ export class UtilitiesService {
         if (!response.success) throw new Error('Error fetching last updates');
         const lastUpdate = response.data;
         this.dataSubject.next(lastUpdate);
-        const dateLoot = new Date(lastUpdate.last_update['loot']);
-        const dateMight = new Date(lastUpdate.last_update['might']);
-        setInterval(() => {
-          void this.updateRefreshDate(dateLoot, dateMight);
-        }, 60_000);
-        void this.updateRefreshDate(dateLoot, dateMight);
       } catch {
         this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
       }
     });
   }
 
-  private async updateRefreshDate(dateLoot: Date, dateMight: Date): Promise<void> {
-    if (dateMight.getTime() < dateLoot.getTime()) {
-      const translation = await firstValueFrom(this.translateService.get('Mise à jour en cours'));
-      this.lastUpdate = translation;
-      return;
-    }
-    const now = new Date();
-    const diff = now.getTime() - dateMight.getTime();
-    const seconds = Math.floor(diff / 1000);
-    const minutes = Math.floor(seconds / 60);
-    const hours = Math.floor(minutes / 60);
-    const days = Math.floor(hours / 24);
-    const langs = {
-      jour: await firstValueFrom(this.translateService.get('jour')),
-      jours: await firstValueFrom(this.translateService.get('jours')),
-      heure: await firstValueFrom(this.translateService.get('heure')),
-      heures: await firstValueFrom(this.translateService.get('heures')),
-      minute: await firstValueFrom(this.translateService.get('minute')),
-      minutes: await firstValueFrom(this.translateService.get('minutes')),
-      seconde: await firstValueFrom(this.translateService.get('seconde')),
-      secondes: await firstValueFrom(this.translateService.get('secondes')),
-      'il y a': await firstValueFrom(this.translateService.get('il y a')),
-      et: await firstValueFrom(this.translateService.get('et')),
-    };
-    if (days > 0) {
-      this.lastUpdate = `${langs['il y a']} ${days} ${langs[days > 1 ? 'jours' : 'jour']}`;
-    } else if (hours > 0) {
-      this.lastUpdate = `${langs['il y a']} ${hours} ${langs[hours > 1 ? 'heures' : 'heure']} ${langs['et']} ${minutes % 60} ${langs[minutes % 60 > 1 ? 'minutes' : 'minute']}`;
-    } else if (minutes > 0) {
-      this.lastUpdate = `${langs['il y a']} ${minutes} ${langs[minutes > 1 ? 'minutes' : 'minute']}`;
-    } else {
-      this.lastUpdate = `${langs['il y a']} ${seconds} ${langs[seconds > 1 ? 'secondes' : 'seconde']}`;
-    }
+  private async loadSheetImage(url: string): Promise<Omit<Image, 'anchor'>> {
+    const response = await fetch(url);
+    const content = await response.blob();
+    const bitmap = await createImageBitmap(content);
+    const scale = Math.min(1, UtilitiesService.SHEET_IMAGE_HEIGHT / bitmap.height);
+    const size = { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) };
+    bitmap.close();
+    return { content, contentType: content.type || 'image/png', dpi: 96, ...size };
   }
 }

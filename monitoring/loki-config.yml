@@ -5,7 +5,7 @@ server:
   log_level: warn
 
 common:
-  path_prefix: /tmp/loki
+  path_prefix: /loki
   ring:
     kvstore:
       store: inmemory
@@ -23,23 +23,19 @@ schema_config:
 
 storage_config:
   tsdb_shipper:
-    active_index_directory: /tmp/loki/index
-    cache_location: /tmp/loki/cache
-    shared_store: filesystem
+    active_index_directory: /loki/index
+    cache_location: /loki/cache
   filesystem:
-    directory: /tmp/loki/chunks
+    directory: /loki/chunks
 
 ingester:
   wal:
     enabled: true
-    dir: /tmp/loki/wal
+    dir: /loki/wal
   chunk_idle_period: 5m
   max_chunk_age: 1h
 
 querier:
-  engine:
-    timeout: 2m
-  query_timeout: 2m
   max_concurrent: 12
 
 query_range:
@@ -57,6 +53,9 @@ query_scheduler:
 
 limits_config:
   retention_period: 336h
+  query_timeout: 2m
+  discover_service_name: []
+  discover_log_levels: false
   split_queries_by_interval: 1h
   max_query_parallelism: 16
   tsdb_max_query_parallelism: 32

@@ -51,6 +51,14 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'chronicle/:year/:playerId',
+        loadComponent: () =>
+          import('@ggetracker-pages/chronicle/chronicle.component').then((m) => m.ChronicleComponent),
+        data: {
+          description: 'A year of Goodgame Empire, told from complete hourly history',
+        },
+      },
+      {
         path: 'player/:playerId',
         loadComponent: () =>
           import('@ggetracker-pages/player-stats/player-stats.component').then((m) => m.PlayerStatsComponent),
@@ -247,6 +255,16 @@ export const routes: Routes = [
         data: {
           description: 'Follow the Rift Tournament of the Goodgame Empire Rift Raid, hour by hour',
           titleKey: 'Tournoi de la Faille',
+        },
+      },
+      {
+        path: 'kingdoms-league',
+        loadComponent: () =>
+          import('@ggetracker-pages/kingdoms-league/kingdoms-league.component').then((m) => m.KingdomsLeagueComponent),
+        resolve: { titleResolver },
+        data: {
+          description: 'The Goodgame Empire Kingdoms League season ranking of your server, titles and medals',
+          titleKey: 'Ligue du royaume',
         },
       },
       {

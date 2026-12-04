@@ -29,9 +29,10 @@ import {
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { ServerService } from '@ggetracker-services/server.service';
 import { WindowService } from '@ggetracker-services/window.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import type * as Leaflet from 'leaflet';
 import { combineLatest } from 'rxjs';
+import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
 interface ILegend {
   name: string;
@@ -103,11 +104,12 @@ const DENSITY_STOPS: [number, number, number][] = [
 @Component({
   selector: 'app-server-cartography',
   imports: [
+    PunctuationPipe,
     NgClass,
     FormatNumberPipe,
     NgTemplateOutlet,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     ModalTableComponent,
     ModalFormGroupComponent,
     LayeredSceneComponent,
@@ -210,8 +212,7 @@ export class ServerCartographyComponent extends GenericComponent implements Afte
 
   public async ngAfterViewInit(): Promise<void> {
     if (this.isBrowser) {
-      const leafletModule = await import('leaflet');
-      this.L = leafletModule.default ?? leafletModule;
+      this.L = await import('leaflet/dist/leaflet-src.esm.js');
       this.initMap();
       this.observeStageSize();
       document.addEventListener('fullscreenchange', () => this.syncFullscreenState(), {

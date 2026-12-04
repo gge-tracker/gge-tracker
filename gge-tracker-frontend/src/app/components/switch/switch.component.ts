@@ -1,4 +1,4 @@
-import { Component, input, OnInit, output } from '@angular/core';
+import { Component, input, OnInit, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 /**
@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
   imports: [FormsModule],
   standalone: true,
   templateUrl: './switch.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./switch.component.css'],
 })
 export class SwitchComponent implements OnInit {

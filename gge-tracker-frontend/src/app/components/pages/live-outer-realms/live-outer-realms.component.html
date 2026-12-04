@@ -63,7 +63,7 @@
                 </span>
               </div>
             }
-            <a class="realms-fact realms-archive" routerLink="/events/outer-realms">
+            <a class="realms-fact realms-archive" routerLink="/events/outer-realms" [queryParams]="gameQueryParameters">
               <i class="fa-solid fa-trophy" aria-hidden="true"></i>
               <span class="realms-fact-text">
                 <small>{{ 'Éditions précédentes' | translate }}</small>
@@ -71,6 +71,7 @@
               </span>
               <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </a>
+            <app-game-switch [game]="game" [disabled]="isDataLoading" (gameChange)="selectGame($event)" />
           </section>
           @if (!isInLoading) {
             <div class="col-12 realms-panel">
@@ -84,6 +85,28 @@
                   <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                   {{ 'outer-realms-diff-legend' | translate: { time: (previousCollectedAt | date: 'HH:mm'), minutes: readingGapMinutes } }}
                 </p>
+              }
+              @if (myRow; as mine) {
+                <app-my-standing class="mt-2" nameId="realms-my-name" [label]="'home.you' | translate"
+                  [name]="mine.player_name" [figures]="[
+                    { label: 'Classement' | translate, value: '#' + (mine.rank | number), change: mine.rank_diff },
+                    { label: 'Score' | translate, value: mine.score | formatNumber: 'visual' },
+                    { label: 'Serveur' | translate, value: mine.server }
+                  ]">
+                  <img standingBadge [src]="serverService.getFlagUrl(mine.server)" [alt]="mine.server" height="28">
+                  <ng-container standingActions>
+                    <a class="action-icon" [routerLink]="['/live/outer-realms', mine.player_id]" [queryParams]="gameQueryParameters"
+                      [title]="'Score' | translate" [attr.aria-label]="'Score' | translate">
+                      <img src="/assets/icon_points.png" alt="" height="24" class="btn-icon">
+                    </a>
+                    @if (mine.castle_position[0] !== null) {
+                      <button type="button" class="action-icon action-nearby" (click)="showNearby(mine)"
+                        [title]="'outer-realms-nearby' | translate" [attr.aria-label]="'outer-realms-nearby' | translate">
+                        <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </ng-container>
+                </app-my-standing>
               }
               <div class="mt-2">
                 <app-table [sort]="sort" [reverse]="reverse" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
@@ -136,7 +159,7 @@
                         <td class="col-distance">{{ player.distance | number: '1.0-1' }}</td>
                       }
                       <td class="col-actions">
-                        <a class="action-icon" [routerLink]="['/live/outer-realms', player.player_id]"
+                        <a class="action-icon" [routerLink]="['/live/outer-realms', player.player_id]" [queryParams]="gameQueryParameters"
                           title="{{ 'Score' | translate }}">
                           <img src="/assets/icon_points.png" alt="points" height="24" class="ms-1 btn-icon">
                         </a>
@@ -168,6 +191,9 @@
     </div>
   } @else {
     <div class="col-12">
+      <div class="realms-game-switch-closed">
+        <app-game-switch [game]="game" [disabled]="isDataLoading" (gameChange)="selectGame($event)" />
+      </div>
       <section class="ei-root" aria-labelledby="ei-title" tabindex="-1">
         <div class="ei-backdrop" aria-hidden="true"></div>
         <article class="ei-card" aria-describedby="ei-desc">

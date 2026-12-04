@@ -1,9 +1,11 @@
 import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
-import { Component, inject, ViewChild } from '@angular/core';
+import { Component, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { GameSwitchComponent } from '@ggetracker-components/game-switch/game-switch.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
+import { MyStandingComponent } from '@ggetracker-components/my-standing/my-standing.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
@@ -20,11 +22,14 @@ import {
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
 import { ServerService } from '@ggetracker-services/server.service';
+import { MyStandingService } from '@ggetracker-services/my-standing.service';
+import { EventGame, eventGameQueryParameters, resolveEventGame } from '@ggetracker-services/event-game.utilities';
 import { NgLabelTemplateDirective, NgOptionTemplateDirective, NgSelectComponent } from '@ng-select/ng-select';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ApexAxisChartSeries, ApexChart, ApexNonAxisChartSeries, ApexOptions, ApexPlotOptions } from 'ng-apexcharts';
 import { LiveOuterRealmsStatisticsModalComponent } from './live-outer-realms-statistics-modal/live-outer-realms-statistics-modal.component';
-import Modal from 'bootstrap/js/dist/modal';
+import Modal from 'bootstrap/js/src/modal.js';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 type TableHeader = [string, string, string?, boolean?];
 
@@ -45,8 +50,9 @@ interface GenericChartConfig {
   standalone: true,
   imports: [
     NgClass,
+    GameSwitchComponent,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     TableComponent,
     FormatNumberPipe,
     RouterModule,
@@ -59,8 +65,10 @@ interface GenericChartConfig {
     NgSelectComponent,
     NgLabelTemplateDirective,
     NgOptionTemplateDirective,
+    MyStandingComponent,
   ],
   templateUrl: './live-outer-realms.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./live-outer-realms.component.css'],
 })
 export class LiveOuterRealmsComponent extends GenericComponent {
@@ -124,6 +132,11 @@ export class LiveOuterRealmsComponent extends GenericComponent {
   public previousCollectedAt: string | null = null;
   public participants = 0;
   public serverService = inject(ServerService);
+  public game: EventGame = 'ep';
+  public gameQueryParameters: Record<string, string> = {};
+  public myRow: ApiLiveRanking | null = null;
+  private myRowCollectedAt: string | null = null;
+  private readonly myStanding = inject(MyStandingService);
   private filters: LiveRankingFilters = {};
   private refreshTimer: any = null;
 
@@ -131,6 +144,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
     super();
     this.isInLoading = true;
     this.route.paramMap.subscribe((parameters) => {
+      this.setGame(resolveEventGame(this.route.snapshot.queryParams['game'], this.serverService.isE4kServer()));
       const playerId = parameters.get('playerId');
       if (playerId) {
         void this.initSpecificView(playerId);
@@ -171,7 +185,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
   }
 
   public exportUrl(format: LiveRankingExportFormat): string {
-    return this.apiRestService.getLiveRankingOuterRealmsExportUrl(format, this.requestFilters());
+    return this.apiRestService.getLiveRankingOuterRealmsExportUrl(format, this.requestFilters(), this.game);
   }
 
   public openExportModal(): void {
@@ -182,6 +196,22 @@ export class LiveOuterRealmsComponent extends GenericComponent {
   public async copyExportUrl(): Promise<void> {
     await globalThis.navigator.clipboard.writeText(this.exportUrl('json'));
     this.toastService.add(this.translateService.instant('Lien copié'), 3000);
+  }
+
+  public async selectGame(game: EventGame): Promise<void> {
+    if (game === this.game || this.isDataLoading) return;
+    this.setGame(game);
+    this.clearFilters();
+    this.search = '';
+    this.participants = 0;
+    this.myRow = null;
+    this.myRowCollectedAt = null;
+    this.eventNotActive = false;
+    this.requestCounter = 0;
+    this.isInLoading = true;
+    await this.updateGenericParamsInUrl({ game: this.gameQueryParameters['game'] ?? null }, {});
+    await this.loadData(1);
+    this.isInLoading = false;
   }
 
   public applyFilters(): void {
@@ -211,25 +241,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
   }
 
   public resetFilters(): void {
-    this.selectedServers = [];
-    this.formFilters = {
-      server: '',
-      minLevel: '',
-      maxLevel: '',
-      minMight: '',
-      maxMight: '',
-      minScore: '',
-      maxScore: '',
-      minRank: '',
-      maxRank: '',
-      movement: '-1',
-      activity: '-1',
-      near: '',
-      radius: '',
-      isFiltered: false,
-    };
-    this.sort = 'rank';
-    this.reverse = false;
+    this.clearFilters();
     this.applyFilters();
   }
 
@@ -263,7 +275,8 @@ export class LiveOuterRealmsComponent extends GenericComponent {
   public async initSpecificView(playerId: string): Promise<void> {
     this.viewType = 'player';
     this.search = playerId;
-    const response = await this.apiRestService.getLiveRankingOuterRealmsSpecificPlayer(Number(this.search));
+    this.utilitiesService.scrollToPageTop();
+    const response = await this.apiRestService.getLiveRankingOuterRealmsSpecificPlayer(Number(this.search), this.game);
     if (!response.success) {
       this.toastService.add('Unable to display outer realms ranking for the specified player');
       this.isInLoading = false;
@@ -335,7 +348,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
   }
 
   public async goBack(): Promise<void> {
-    await this.router.navigate(['live', 'outer-realms']);
+    await this.router.navigate(['live', 'outer-realms'], { queryParams: this.gameQueryParameters });
   }
 
   public async initDefaultView(): Promise<void> {
@@ -351,7 +364,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
     this.requestCounter++;
     this.isDataLoading = true;
     const filters = this.requestFilters();
-    const response = await this.apiRestService.getLiveRankingOuterRealms(page, filters);
+    const response = await this.apiRestService.getLiveRankingOuterRealms(page, filters, this.game);
     if (!response.success) {
       this.isInLoading = false;
       this.isDataLoading = false;
@@ -373,6 +386,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
       this.participants = response.data.pagination.total_items_count;
     }
     this.isDataLoading = false;
+    if (this.collectedAt !== this.myRowCollectedAt) void this.loadMyRow();
     this.refreshTimer = setTimeout(() => {
       void this.loadData(page);
     }, 60_000);
@@ -395,6 +409,53 @@ export class LiveOuterRealmsComponent extends GenericComponent {
     if (this.pagination.current_page < this.pagination.total_pages) {
       void this.loadData(this.pagination.current_page + 1);
     }
+  }
+
+  private async loadMyRow(): Promise<void> {
+    const game = this.game;
+    const me = this.myStanding.meIn(game);
+    if (!me) return;
+    const server = this.myStanding.outerRealmsServerOf(me.server);
+    this.myRowCollectedAt = this.collectedAt;
+    const response = await this.apiRestService.getLiveRankingOuterRealms(
+      1,
+      { playerName: me.playerName, servers: [server] },
+      game,
+    );
+    if (!response.success || game !== this.game) return;
+    const name = me.playerName.toLowerCase();
+    this.myRow =
+      response.data.players.find((row) => row.server === server && row.player_name.toLowerCase() === name) ?? null;
+  }
+
+  private clearFilters(): void {
+    this.selectedServers = [];
+    this.formFilters = {
+      server: '',
+      minLevel: '',
+      maxLevel: '',
+      minMight: '',
+      maxMight: '',
+      minScore: '',
+      maxScore: '',
+      minRank: '',
+      maxRank: '',
+      movement: '-1',
+      activity: '-1',
+      near: '',
+      radius: '',
+      isFiltered: false,
+    };
+    this.filters = {};
+    this.tableHeaders = LiveOuterRealmsComponent.headersFor(false);
+    this.sort = 'rank';
+    this.reverse = false;
+  }
+
+  private setGame(game: EventGame): void {
+    this.game = game;
+    const serverGame = resolveEventGame(undefined, this.serverService.isE4kServer());
+    this.gameQueryParameters = game === serverGame ? eventGameQueryParameters(game) : { game };
   }
 
   private requestFilters(): LiveRankingFilters {
@@ -443,7 +504,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
       minValue?: number;
     },
   ): void {
-    const { height, logarithmic, tooltipYFormatter, reversed, minValue } = options;
+    const { height, logarithmic = false, tooltipYFormatter, reversed = false, minValue } = options;
     const dateFormat = this.translateService.instant('Date_4');
     const defaultOptions: ApexOptions = {
       series: config.series,
@@ -455,7 +516,7 @@ export class LiveOuterRealmsComponent extends GenericComponent {
           enabled: true,
           speed: 350,
         },
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.langageService.getCurrentLang(),
         toolbar: {
           show: true,
@@ -521,13 +582,13 @@ export class LiveOuterRealmsComponent extends GenericComponent {
         fontSize: '13px',
       },
       yaxis: {
-        reversed: reversed || false,
+        reversed,
         min: minValue,
         labels: {
           style: { colors: 'rgba(255,255,255,0.65)' },
           formatter: (value: number) => (value === null ? '?' : formatThousands(value.toString())),
         },
-        logarithmic: logarithmic || false,
+        logarithmic,
         forceNiceScale: true,
       },
       xaxis: config.xaxisCategories

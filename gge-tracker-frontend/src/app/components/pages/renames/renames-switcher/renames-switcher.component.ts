@@ -1,12 +1,12 @@
 import { Component, OnDestroy, AfterViewInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { CURRENT } from '../rename.token';
 import { TitleCasePipe } from '@angular/common';
 
 @Component({
-  imports: [TranslateModule, TitleCasePipe],
+  imports: [TranslatePipe, TitleCasePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   selector: 'app-renames-switcher',

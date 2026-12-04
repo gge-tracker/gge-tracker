@@ -1,16 +1,18 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { ApiMovementsResponse, ErrorType, Movement, SearchType } from '@ggetracker-interfaces/empire-ranking';
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { TranslateModule } from '@ngx-translate/core';
-import { ArrowBigRightDash, LucideAngularModule } from 'lucide-angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
 
 type FilterField = 'honor' | 'loot' | 'level' | 'might' | 'fame' | 'castleCount';
 
@@ -47,13 +49,15 @@ interface FormFilters {
     DatePipe,
     SearchFormComponent,
     RouterLink,
-    LucideAngularModule,
-    TranslateModule,
+    LucideDynamicIcon,
+    TranslatePipe,
     ModalFormGroupComponent,
+    LayeredSceneComponent,
   ],
   standalone: true,
   providers: [FormatNumberPipe],
   templateUrl: './movements.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './movements.component.css',
 })
 export class MovementsComponent extends GenericComponent implements OnInit {
@@ -84,7 +88,7 @@ export class MovementsComponent extends GenericComponent implements OnInit {
   public responseTime = 0;
   public maxPage: number | null = null;
   public page = 1;
-  public readonly ArrowBigRightDash = ArrowBigRightDash;
+  public readonly ArrowBigRightDash = LucideArrowBigRightDash;
   public movements: Movement[] = [];
   public displayFormValues = {
     might: { min: '', max: '' },
@@ -182,6 +186,8 @@ export class MovementsComponent extends GenericComponent implements OnInit {
       'Date',
       'Old Position',
       'New Position',
+      'Previous Owner',
+      'Previous Owner Alliance',
     ];
     const rows: any[][] = [];
     this.movements.forEach((movement) => {
@@ -198,6 +204,8 @@ export class MovementsComponent extends GenericComponent implements OnInit {
         this.utilitiesService.escapeCsv(new Date(movement.date).toLocaleString()),
         movement.positionOld[0] === null ? '' : `x=${movement.positionOld[0]} y=${movement.positionOld[1]}`,
         movement.positionNew[0] === null ? '' : `x=${movement.positionNew[0]} y=${movement.positionNew[1]}`,
+        this.utilitiesService.escapeCsv(movement.previousOwner ?? ''),
+        this.utilitiesService.escapeCsv(movement.previousOwnerAlliance ?? ''),
       ];
       rows.push(row);
     });
@@ -357,6 +365,10 @@ export class MovementsComponent extends GenericComponent implements OnInit {
         date: movement.created_at,
         positionOld: [movement.position_x_old, movement.position_y_old],
         positionNew: [movement.position_x_new, movement.position_y_new],
+        previousOwner: movement.previous_owner_name ?? null,
+        previousOwnerId: movement.previous_owner_id ?? null,
+        previousOwnerAlliance: movement.previous_owner_alliance_name ?? null,
+        previousOwnerAllianceId: movement.previous_owner_alliance_id ?? null,
       };
     });
   }

@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 
 import { PageTemplateService } from './page-template.service';
+import { EventGame, eventGameQueryParameters } from './event-game.utilities';
 import { ServerService } from './server.service';
 import { ToastService } from './toast.service';
 import { environment } from '../../environments/environment';
@@ -43,6 +44,7 @@ import {
   ApiBulkPlayersResponse,
   ApiAllianceSuggestion,
   ApiPlayerProfile,
+  ApiVicinity,
   ApiPlayerSuggestion,
   ApiSuggestionsResponse,
   ApiRankingStatsPlayer,
@@ -57,6 +59,15 @@ import {
   ApiRiftRaidAlliancesResponse,
   ApiRiftRaidDatesResponse,
   ApiRiftRaidSearchResponse,
+  ApiKingdomsLeagueAlliancesResponse,
+  ApiKingdomsLeaguePlayerHistoryResponse,
+  ApiKingdomsLeaguePlayersResponse,
+  ApiKingdomsLeagueSeasonsResponse,
+  ApiKingdomsLeagueGlobalAlliancesResponse,
+  ApiKingdomsLeagueGlobalPlayersResponse,
+  KingdomsLeagueGame,
+  KingdomsLeagueQuery,
+  KingdomsLeagueSubject,
   ApiLiveRankingResponse,
   LiveRankingExportFormat,
   LiveRankingFilters,
@@ -69,9 +80,12 @@ import {
   ApiDungeonsMetaResponse,
   ApiAquamarinePlayerResponse,
   ApiStormyIslesLeaderboardResponse,
+  ApiOfferHistory,
+  ApiPastOffers,
   ApiOffersCatalog,
   ApiOffersCatalogResponse,
   ApiReleaseNotesResponse,
+  ApiChronicle,
 } from '@ggetracker-interfaces/empire-ranking';
 
 export interface DungeonsListQuery {
@@ -206,6 +220,10 @@ export class ApiRestService {
     return { success: true, data: response.data };
   }
 
+  public getChronicle(year: number, playerId: string): Promise<ApiResponse<ApiChronicle>> {
+    return this.apiFetch<ApiChronicle>(`${environment.chronicleApiUrl}chronicle/${year}/${playerId}`, false);
+  }
+
   public async getOffers(
     level: number,
     legendaryLevel: number,
@@ -223,9 +241,25 @@ export class ApiRestService {
     return { success: true, data: catalog };
   }
 
-  public async getDungeonsByPlayerId(playerId: number): Promise<ApiResponse<ApiDungeonsByPlayerIdResponse>> {
+  public async getOfferHistory(level: number, legendaryLevel: number): Promise<ApiResponse<ApiOfferHistory>> {
+    return this.apiFetch<ApiOfferHistory>(
+      `${ApiRestService.apiUrl}offers/history?level=${level}&legendaryLevel=${legendaryLevel}`,
+    );
+  }
+
+  public async getPastOffers(level: number, legendaryLevel: number): Promise<ApiResponse<ApiPastOffers>> {
+    return this.apiFetch<ApiPastOffers>(
+      `${ApiRestService.apiUrl}offers/past?level=${level}&legendaryLevel=${legendaryLevel}`,
+    );
+  }
+
+  public async getDungeonsByPlayerId(
+    playerId: number,
+    lastDays?: number,
+  ): Promise<ApiResponse<ApiDungeonsByPlayerIdResponse>> {
+    const query = lastDays === undefined ? '' : `?lastDays=${lastDays}`;
     const response = await this.apiFetch<ApiDungeonsByPlayerIdResponse>(
-      `${ApiRestService.apiUrl}dungeons/player/${playerId}`,
+      `${ApiRestService.apiUrl}dungeons/player/${playerId}${query}`,
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
@@ -772,9 +806,15 @@ export class ApiRestService {
    * Get the outer realms list from the API
    * @returns A promise that resolves to the outer realms list data
    */
-  public async getEventList(page: number, filterByEventType?: string): Promise<ApiResponse<ApiEventlist>> {
+  public async getEventList(
+    page: number,
+    filterByEventType?: string,
+    game: EventGame = 'ep',
+  ): Promise<ApiResponse<ApiEventlist>> {
     const typeQuery = filterByEventType ? `&type=${filterByEventType}` : '';
-    const response = await this.apiFetch<ApiEventlist>(`${ApiRestService.apiUrl}events/list?page=${page}${typeQuery}`);
+    const response = await this.apiFetch<ApiEventlist>(
+      `${ApiRestService.apiUrl}events/list?page=${page}${typeQuery}${this.eventGameQuery(game, '&')}`,
+    );
     if (!response.success) return response;
     return { success: true, data: response.data };
   }
@@ -784,8 +824,14 @@ export class ApiRestService {
    * @param id The ID of the outer realm event
    * @returns A promise that resolves to the outer realms data
    */
-  public async getEventDataById(eventName: string, id: number): Promise<ApiResponse<ApiOuterRealmEvent>> {
-    const response = await this.apiFetch<ApiOuterRealmEvent>(`${ApiRestService.apiUrl}events/${eventName}/${id}/data`);
+  public async getEventDataById(
+    eventName: string,
+    id: number,
+    game: EventGame = 'ep',
+  ): Promise<ApiResponse<ApiOuterRealmEvent>> {
+    const response = await this.apiFetch<ApiOuterRealmEvent>(
+      `${ApiRestService.apiUrl}events/${eventName}/${id}/data${this.eventGameQuery(game, '?')}`,
+    );
     if (!response.success) return response;
     return { success: true, data: response.data };
   }
@@ -851,9 +897,9 @@ export class ApiRestService {
    * Get the grand tournament dates from the API
    * @returns A promise that resolves to the grand tournament dates data
    */
-  public async getGrandTournamentDates(): Promise<ApiResponse<ApiGrandTournamentDatesResponse>> {
+  public async getGrandTournamentDates(game?: EventGame): Promise<ApiResponse<ApiGrandTournamentDatesResponse>> {
     const response = await this.apiFetch<ApiGrandTournamentDatesResponse>(
-      `${ApiRestService.apiUrl}grand-tournament/dates`,
+      `${ApiRestService.apiUrl}grand-tournament/dates${this.rankingGameQuery(game, '?')}`,
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
@@ -872,10 +918,11 @@ export class ApiRestService {
     division: number,
     page: number,
     subdivision?: number,
+    game?: EventGame,
   ): Promise<ApiResponse<ApiGrandTournamentAlliancesResponse>> {
     const subDivisionParameter = subdivision ? `&subdivision_id=${subdivision}` : '';
     const response = await this.apiFetch<ApiGrandTournamentAlliancesResponse>(
-      `${ApiRestService.apiUrl}grand-tournament/alliances?date=${date}&division_id=${division}${subDivisionParameter}&page=${page}`,
+      `${ApiRestService.apiUrl}grand-tournament/alliances?date=${date}&division_id=${division}${subDivisionParameter}&page=${page}${this.rankingGameQuery(game, '&')}`,
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
@@ -892,9 +939,10 @@ export class ApiRestService {
     date: string,
     search: string,
     page: number,
+    game?: EventGame,
   ): Promise<ApiResponse<ApiGrandTournamentAlliancesSearchResponse>> {
     const response = await this.apiFetch<ApiGrandTournamentAlliancesSearchResponse>(
-      `${ApiRestService.apiUrl}grand-tournament/search?date=${date}&alliance_name=${search}&page=${page}`,
+      `${ApiRestService.apiUrl}grand-tournament/search?date=${date}&alliance_name=${search}&page=${page}${this.rankingGameQuery(game, '&')}`,
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
@@ -929,8 +977,10 @@ export class ApiRestService {
     );
   }
 
-  public async getRiftRaidDates(): Promise<ApiResponse<ApiRiftRaidDatesResponse>> {
-    return this.apiFetch<ApiRiftRaidDatesResponse>(`${ApiRestService.apiUrl}rift-raid/dates`);
+  public async getRiftRaidDates(game?: EventGame): Promise<ApiResponse<ApiRiftRaidDatesResponse>> {
+    return this.apiFetch<ApiRiftRaidDatesResponse>(
+      `${ApiRestService.apiUrl}rift-raid/dates${this.rankingGameQuery(game, '?')}`,
+    );
   }
 
   public async getRiftRaidAlliances(
@@ -938,9 +988,11 @@ export class ApiRestService {
     division: number,
     page: number,
     subdivision?: number,
+    game?: EventGame,
   ): Promise<ApiResponse<ApiRiftRaidAlliancesResponse>> {
     const parameters = new URLSearchParams({ date, division_id: String(division), page: String(page) });
     if (subdivision) parameters.set('subdivision_id', String(subdivision));
+    if (game) parameters.set('game', game);
     return this.apiFetch<ApiRiftRaidAlliancesResponse>(`${ApiRestService.apiUrl}rift-raid/alliances?${parameters}`);
   }
 
@@ -948,8 +1000,10 @@ export class ApiRestService {
     date: string,
     allianceName: string,
     page: number,
+    game?: EventGame,
   ): Promise<ApiResponse<ApiRiftRaidSearchResponse>> {
     const parameters = new URLSearchParams({ date, alliance_name: allianceName, page: String(page) });
+    if (game) parameters.set('game', game);
     return this.apiFetch<ApiRiftRaidSearchResponse>(`${ApiRestService.apiUrl}rift-raid/search?${parameters}`);
   }
 
@@ -959,6 +1013,101 @@ export class ApiRestService {
   ): Promise<ApiResponse<ApiRiftRaidAllianceAnalysisResponse>> {
     return this.apiFetch<ApiRiftRaidAllianceAnalysisResponse>(
       `${ApiRestService.apiUrl}rift-raid/alliance/${allianceId}/${eventId}`,
+    );
+  }
+
+  public async getKingdomsLeagueSeasons(): Promise<ApiResponse<ApiKingdomsLeagueSeasonsResponse>> {
+    return this.apiFetch<ApiKingdomsLeagueSeasonsResponse>(`${ApiRestService.apiUrl}kingdoms-league/seasons`);
+  }
+
+  public async getKingdomsLeaguePlayers(
+    query: KingdomsLeagueQuery,
+    page: number,
+    size: number,
+  ): Promise<ApiResponse<ApiKingdomsLeaguePlayersResponse>> {
+    return this.apiFetch<ApiKingdomsLeaguePlayersResponse>(
+      this.kingdomsLeagueUrl('players', 'players', query, { page: String(page), size: String(size) }),
+    );
+  }
+
+  public async getKingdomsLeagueAlliances(
+    query: KingdomsLeagueQuery,
+    page: number,
+    size: number,
+  ): Promise<ApiResponse<ApiKingdomsLeagueAlliancesResponse>> {
+    return this.apiFetch<ApiKingdomsLeagueAlliancesResponse>(
+      this.kingdomsLeagueUrl('alliances', 'alliances', query, { page: String(page), size: String(size) }),
+    );
+  }
+
+  public async getKingdomsLeagueGlobalDays(game: KingdomsLeagueGame): Promise<ApiResponse<{ days: string[] }>> {
+    return this.apiFetch<{ days: string[] }>(`${ApiRestService.apiUrl}kingdoms-league/global/days?game=${game}`);
+  }
+
+  public async getKingdomsLeagueGlobalPlayers(
+    query: KingdomsLeagueQuery,
+    game: KingdomsLeagueGame,
+    page: number,
+    size: number,
+  ): Promise<ApiResponse<ApiKingdomsLeagueGlobalPlayersResponse>> {
+    return this.apiFetch<ApiKingdomsLeagueGlobalPlayersResponse>(
+      this.kingdomsLeagueUrl('global/players', 'players', query, { game, page: String(page), size: String(size) }),
+    );
+  }
+
+  public async getKingdomsLeagueGlobalAlliances(
+    query: KingdomsLeagueQuery,
+    game: KingdomsLeagueGame,
+    page: number,
+    size: number,
+  ): Promise<ApiResponse<ApiKingdomsLeagueGlobalAlliancesResponse>> {
+    return this.apiFetch<ApiKingdomsLeagueGlobalAlliancesResponse>(
+      this.kingdomsLeagueUrl('global/alliances', 'alliances', query, { game, page: String(page), size: String(size) }),
+    );
+  }
+
+  public kingdomsLeagueUrl(
+    path: string,
+    subject: KingdomsLeagueSubject,
+    query: KingdomsLeagueQuery,
+    extra: Record<string, string>,
+  ): string {
+    const parameters = new URLSearchParams();
+    const values: Record<string, string | number | undefined> = {
+      day: query.day,
+      [subject === 'players' ? 'player_name' : 'alliance_name']: query.name,
+      ...(subject === 'players'
+        ? {
+            alliance_name: query.allianceName,
+            alliance_id: query.allianceId,
+            min_title: query.minTitle,
+            max_title: query.maxTitle,
+          }
+        : {}),
+      min_gold: query.minGold,
+      max_gold: query.maxGold,
+      min_silver: query.minSilver,
+      max_silver: query.maxSilver,
+      min_bronze: query.minBronze,
+      max_bronze: query.maxBronze,
+      ...extra,
+    };
+    for (const [key, value] of Object.entries(values)) {
+      if (value !== undefined && value !== '') parameters.set(key, String(value));
+    }
+    return `${ApiRestService.apiUrl}kingdoms-league/${path}?${parameters}`;
+  }
+
+  public async getKingdomsLeaguePlayerHistory(
+    playerId: number,
+    seasonId: number | undefined,
+    server?: string,
+  ): Promise<ApiResponse<ApiKingdomsLeaguePlayerHistoryResponse>> {
+    const season = seasonId === undefined ? '' : `?season_id=${seasonId}`;
+    return this.apiFetch<ApiKingdomsLeaguePlayerHistoryResponse>(
+      `${ApiRestService.apiUrl}kingdoms-league/player/${playerId}${season}`,
+      true,
+      server ? { headers: { 'gge-server': server } } : undefined,
     );
   }
 
@@ -1000,11 +1149,13 @@ export class ApiRestService {
     page: number,
     playerNameFilter?: string | null,
     serverFilter?: string | null,
+    game: EventGame = 'ep',
   ): Promise<ApiResponse<ApiOuterRealmPlayers>> {
     const response = await this.apiFetch<ApiOuterRealmPlayers>(
       `${ApiRestService.apiUrl}events/${eventName}/${id}/players?page=${page}` +
         (playerNameFilter ? `&player_name=${playerNameFilter}` : '') +
-        (serverFilter ? `&server=${serverFilter}` : ''),
+        (serverFilter ? `&server=${serverFilter}` : '') +
+        this.eventGameQuery(game, '&'),
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
@@ -1012,9 +1163,10 @@ export class ApiRestService {
 
   public async getLiveRankingOuterRealmsSpecificPlayer(
     playerId: number,
+    game: EventGame = 'ep',
   ): Promise<ApiResponse<ApiLiveRankingSpecificPlayerResponse>> {
     const response = await this.apiFetch<ApiLiveRankingSpecificPlayerResponse>(
-      `${ApiRestService.apiUrl}live-ranking/outer-realms/player/${playerId}`,
+      `${ApiRestService.apiUrl}live-ranking/outer-realms/player/${playerId}${this.eventGameQuery(game, '?')}`,
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
@@ -1023,14 +1175,19 @@ export class ApiRestService {
   public async getLiveRankingOuterRealms(
     page: number,
     filters: LiveRankingFilters = {},
+    game: EventGame = 'ep',
   ): Promise<ApiResponse<ApiLiveRankingResponse>> {
-    const parameters = this.liveRankingParameters(filters);
+    const parameters = this.liveRankingParameters(filters, game);
     parameters.set('page', String(page));
     return this.apiFetch<ApiLiveRankingResponse>(`${ApiRestService.apiUrl}live-ranking/outer-realms?${parameters}`);
   }
 
-  public getLiveRankingOuterRealmsExportUrl(format: LiveRankingExportFormat, filters: LiveRankingFilters = {}): string {
-    const parameters = this.liveRankingParameters(filters);
+  public getLiveRankingOuterRealmsExportUrl(
+    format: LiveRankingExportFormat,
+    filters: LiveRankingFilters = {},
+    game: EventGame = 'ep',
+  ): string {
+    const parameters = this.liveRankingParameters(filters, game);
     parameters.set('format', format);
     return `${ApiRestService.apiUrl}live-ranking/outer-realms/export?${parameters}`;
   }
@@ -1129,6 +1286,10 @@ export class ApiRestService {
     return this.apiFetch<ApiPlayerProfile>(`${ApiRestService.apiUrl}players/${playerId}/profile?include=${include}`);
   }
 
+  public async getPlayerVicinity(playerId: string, radius: number): Promise<ApiResponse<ApiVicinity>> {
+    return this.apiFetch<ApiVicinity>(`${ApiRestService.apiUrl}players/${playerId}/vicinity?radius=${radius}`);
+  }
+
   public async getAllianceProfile(allianceId: string, include = 'none'): Promise<ApiResponse<ApiAllianceProfile>> {
     return this.apiFetch<ApiAllianceProfile>(
       `${ApiRestService.apiUrl}alliances/${allianceId}/profile?include=${include}`,
@@ -1177,11 +1338,20 @@ export class ApiRestService {
     this.responseMs = requestEndMs - requestStartMs;
   }
 
-  private liveRankingParameters(filters: LiveRankingFilters): URLSearchParams {
+  private rankingGameQuery(game: EventGame | undefined, separator: '?' | '&'): string {
+    return game ? `${separator}game=${game}` : '';
+  }
+
+  private eventGameQuery(game: EventGame, separator: '?' | '&'): string {
+    return game === 'ep' ? '' : `${separator}game=${game}`;
+  }
+
+  private liveRankingParameters(filters: LiveRankingFilters, game: EventGame): URLSearchParams {
     const parameters = new URLSearchParams();
     const set = (name: string, value: string | number | undefined): void => {
       if (value !== undefined && value !== '') parameters.set(name, String(value));
     };
+    set('game', eventGameQueryParameters(game)['game']);
     set('player_name', filters.playerName);
     set('server', filters.servers?.join(','));
     set('min_level', filters.minLevel);

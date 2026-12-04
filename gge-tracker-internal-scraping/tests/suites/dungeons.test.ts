@@ -26,6 +26,7 @@ const KNOWN_DUNGEONS = /SELECT kid, position_x, position_y FROM dungeons/;
 const TRY_LOCK = /pg_try_advisory_lock/;
 const UNLOCK = /pg_advisory_unlock/;
 const PLAYER_COOLDOWN_SECONDS = 4 * 24 * 60 * 60;
+const GLOBAL_COOLDOWN_SECONDS = 24 * 60 * 60;
 
 const CURRENT_BOUNDARY_HOURS = 496539;
 const PREVIOUS_BOUNDARY_HOURS = CURRENT_BOUNDARY_HOURS - 168;
@@ -190,14 +191,35 @@ describe('updateDungeonsList', () => {
 
       const globalAvailable = new Date(sandbox.now.getTime() + 7200 * 1000);
       const playerAvailable = new Date(sandbox.now.getTime() + (7200 + PLAYER_COOLDOWN_SECONDS) * 1000);
+      const attackedAt = new Date(sandbox.now.getTime() - (GLOBAL_COOLDOWN_SECONDS - 7200) * 1000);
       assert.deepEqual(sandbox.db.one(UPDATE_DUNGEONS).params, [globalAvailable, WORLD, 700, 710]);
-      assert.deepEqual(sandbox.db.one(INSERT_HISTORY).params, [WORLD, 700, 710, 55]);
+      assert.deepEqual(sandbox.db.one(INSERT_HISTORY).params, [WORLD, 700, 710, 55, attackedAt]);
       assert.deepEqual(sandbox.db.one(INSERT_COOLDOWNS).params, [WORLD, 700, 710, 55, playerAvailable]);
     });
   });
 
-  it('counts a dungeon it saw but skips one that is already available', async () => {
+  it('asks the game for the single tile of each dungeon by default', async () => {
     await withSandbox({}, async (sandbox) => {
+      sandbox.db.when(READY_DUNGEONS, { rows: [readyRow] });
+      sandbox.api.on('gaa', () => areaResponse([dungeonAt(700, 710, 7200, 55)]));
+      await sandbox.call('updateDungeonsList');
+      const { KID, AX1, AY1, AX2, AY2 } = sandbox.api.callsFor('gaa')[0].parameters;
+      assert.deepEqual([KID, AX1, AY1, AX2, AY2].map(Number), [WORLD, 700, 710, 700, 710]);
+    });
+  });
+
+  it('asks for the 13x13 square around each dungeon when the single tile scan is off', async () => {
+    await withSandbox({ env: { DUNGEON_SINGLE_TILE_SCAN: 'false' } }, async (sandbox) => {
+      sandbox.db.when(READY_DUNGEONS, { rows: [readyRow] });
+      sandbox.api.on('gaa', () => areaResponse([dungeonAt(700, 710, 7200, 55)]));
+      await sandbox.call('updateDungeonsList');
+      const { KID, AX1, AY1, AX2, AY2 } = sandbox.api.callsFor('gaa')[0].parameters;
+      assert.deepEqual([KID, AX1, AY1, AX2, AY2].map(Number), [WORLD, 689, 702, 701, 714]);
+    });
+  });
+
+  it('counts a dungeon it saw but skips one that is already available', async () => {
+    await withSandbox({ env: { DUNGEON_SINGLE_TILE_SCAN: 'false' } }, async (sandbox) => {
       sandbox.db.when(READY_DUNGEONS, { rows: [readyRow] });
       sandbox.api.on('gaa', () => areaResponse([dungeonAt(700, 710, 0, 55), dungeonAt(701, 711, 60, 56)]));
       await sandbox.call('updateDungeonsList');
@@ -205,9 +227,39 @@ describe('updateDungeonsList', () => {
       assert.equal(sandbox.state('DB_UPDATES').playersCreated, 2, 'both dungeons were observed');
       assert.deepEqual(
         sandbox.db.one(INSERT_HISTORY).params,
-        [WORLD, 701, 711, 56],
+        [WORLD, 701, 711, 56, new Date(sandbox.now.getTime() - (GLOBAL_COOLDOWN_SECONDS - 60) * 1000)],
         'only the one on cooldown is written',
       );
+    });
+  });
+
+  it('dates the attack at the sweep when the timer runs past the 24h global cooldown', async () => {
+    await withSandbox({}, async (sandbox) => {
+      sandbox.db.when(READY_DUNGEONS, { rows: [readyRow] });
+      sandbox.api.on('gaa', () => areaResponse([dungeonAt(700, 710, GLOBAL_COOLDOWN_SECONDS + 600, 55)]));
+      await sandbox.call('updateDungeonsList');
+      assert.equal((sandbox.db.one(INSERT_HISTORY).params[4] as Date).getTime(), sandbox.now.getTime());
+    });
+  });
+
+  it('dates the attack at the sweep when the timer puts it before the dungeon came off cooldown', async () => {
+    await withSandbox({}, async (sandbox) => {
+      const cameBackAt = new Date(sandbox.now.getTime() - 60 * 1000);
+      sandbox.db.when(READY_DUNGEONS, { rows: [{ ...readyRow, global_available_at: cameBackAt }] });
+      sandbox.api.on('gaa', () => areaResponse([dungeonAt(700, 710, 7200, 55)]));
+      await sandbox.call('updateDungeonsList');
+      assert.equal((sandbox.db.one(INSERT_HISTORY).params[4] as Date).getTime(), sandbox.now.getTime());
+    });
+  });
+
+  it('dates the attack at the return from cooldown when the timer is a few seconds early', async () => {
+    await withSandbox({}, async (sandbox) => {
+      const remaining = GLOBAL_COOLDOWN_SECONDS - 60;
+      const cameBackAt = new Date(sandbox.now.getTime() - 58 * 1000);
+      sandbox.db.when(READY_DUNGEONS, { rows: [{ ...readyRow, global_available_at: cameBackAt }] });
+      sandbox.api.on('gaa', () => areaResponse([dungeonAt(700, 710, remaining, 55)]));
+      await sandbox.call('updateDungeonsList');
+      assert.equal((sandbox.db.one(INSERT_HISTORY).params[4] as Date).getTime(), cameBackAt.getTime());
     });
   });
 

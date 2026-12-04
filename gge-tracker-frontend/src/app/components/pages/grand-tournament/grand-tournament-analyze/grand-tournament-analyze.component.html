@@ -5,7 +5,7 @@
       <span class="analyze-server">{{ tournamentAllianceData().server }}</span>
     </div>
     <button class="btn-modern analyze-close" (click)="closeAnalyze()">
-      <lucide-icon class="lucide lucide-x-circle" [img]="XCircle"></lucide-icon> {{ 'Fermer' | translate }}
+      <svg class="lucide lucide-x-circle" [lucideIcon]="XCircle"></svg> {{ 'Fermer' | translate }}
     </button>
   </header>
 

@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { ServerService } from '@ggetracker-services/server.service';
@@ -26,6 +26,7 @@ const LANE_MIN_ITEMS = 16;
   imports: [NgTemplateOutlet, RouterLink, TranslatePipe],
   templateUrl: './about.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './about.component.css',
 })
 export class AboutComponent extends GenericComponent implements OnInit {

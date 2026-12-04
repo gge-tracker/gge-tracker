@@ -1,4 +1,8 @@
+<app-layered-scene scene="archipelago" class="storm-tracker-scene" />
 <div class="container my-3 storms">
+  <header class="storm-tracker-hero">
+    <h1>{{ 'Îles orageuses' | translate }}</h1>
+  </header>
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
       <div class="search container-fluid mb-2">
@@ -47,10 +51,10 @@
               </app-search-bar>
               <button class="storm-icon-btn storm-icon-btn--accent" [title]="'Rechercher' | translate"
                 (click)="onOccupierNameChange(filterByOccupierName!)">
-                <lucide-icon class="lucide" [img]="Search"></lucide-icon>
+                <svg class="lucide" [lucideIcon]="Search"></svg>
               </button>
               <button class="storm-icon-btn" [title]="'Réinitialiser' | translate" (click)="resetOccupierName()">
-                <lucide-icon class="lucide" [img]="X"></lucide-icon>
+                <svg class="lucide" [lucideIcon]="X"></svg>
               </button>
             </div>
             }
@@ -95,16 +99,13 @@
           }
 
           @if (serverService.currentServer && !allowedServers.includes(serverService.currentServer.name)) {
-          <div class="storm-notice">
-            <i class="fa-solid fa-circle-info"></i>
-            <em>{{ 'server-not-available' | translate: { server: (serverService.currentServer.name) } }}</em>
-          </div>
+          <app-server-unavailable-notice [server]="serverService.currentServer.name" />
           }
 
           @if (view === 'list' && isServerAllowed) {
           <div class="storm-status" [class.storm-status--pending]="!stormMeta?.last_scan_at">
             <i class="fa-solid fa-satellite-dish"></i>
-            <span>{{ 'Dernier scan' | translate }} : {{ stormMeta?.last_scan_at | date:'short' }}</span>
+            <span>{{ 'Dernier scan' | translate | punctuation: ':' }} {{ stormMeta?.last_scan_at | date:'short' }}</span>
           </div>
           }
         </header>

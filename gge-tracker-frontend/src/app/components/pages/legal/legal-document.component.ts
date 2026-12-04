@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,6 +11,7 @@ const CONTACT_EMAIL = 'contact@gge-tracker.com';
   imports: [RouterLink, RouterLinkActive, TranslatePipe],
   templateUrl: './legal-document.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './legal-document.component.css',
 })
 export class LegalDocumentComponent extends GenericComponent {

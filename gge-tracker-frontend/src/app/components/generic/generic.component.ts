@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, inject, PLATFORM_ID, Renderer2, RendererFactory2 } from '@angular/core';
+import { Component, inject, PLATFORM_ID, Renderer2, RendererFactory2, ChangeDetectionStrategy } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -16,6 +16,7 @@ import { firstValueFrom } from 'rxjs';
   selector: 'app-generic',
   imports: [],
   templateUrl: './generic.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class GenericComponent {

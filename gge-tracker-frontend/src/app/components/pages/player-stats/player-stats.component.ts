@@ -1,3 +1,8 @@
+import { colorSteps } from '@ggetracker-services/color-steps';
+import { EventGame } from '@ggetracker-services/event-game.utilities';
+import { encodeEventLinkCode } from '@ggetracker-services/event-link-code.utilities';
+import { ChronicleCtaComponent } from '@ggetracker-components/chronicle-discovery/chronicle-cta.component';
+import { ChronicleIntroComponent } from '@ggetracker-components/chronicle-discovery/chronicle-intro.component';
 import { DatePipe, NgClass, NgStyle, NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
@@ -59,18 +64,19 @@ import {
   lootWeekEnd,
   lootWeekStart,
 } from '@ggetracker-services/loot-reset.utilities';
-import { TranslateModule } from '@ngx-translate/core';
-import Gradient from 'javascript-color-gradient';
-import { ApexAxisChartSeries } from 'ng-apexcharts';
+import { TranslatePipe } from '@ngx-translate/core';
+import type { ApexFormatterOpts } from 'apexcharts';
+import { ApexAxisChartSeries, XAxisAnnotations } from 'ng-apexcharts';
 import { ModalTableColumn, ModalTableComponent } from '@ggetracker-components/modal-table/modal-table.component';
 import { PlayerStatsCardComponent } from './player-stats-card/player-stats-card.component';
 import { StatsPanelComponent } from './stats-panel/stats-panel.component';
 import { AllianceHistoryComponent } from './alliance-history/alliance-history.component';
 import { combineLatest, firstValueFrom } from 'rxjs';
-import { CalendarCheck, LucideAngularModule, SquareUser } from 'lucide-angular';
+import { LucideCalendarCheck, LucideSquareUser } from '@ggetracker-components/icon/lucide-icons';
 import { EventCardComponent } from '@ggetracker-pages/events/event-card/event-card.component';
 import { ShareLinkComponent } from '@ggetracker-components/share-link/share-link.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 const MS_PER_HOUR = 3_600_000;
 const HOURS_PER_WEEK = 168;
@@ -92,9 +98,8 @@ type FillDataState = 'idle' | 'loading' | 'loaded' | 'error';
     LayeredSceneComponent,
     PlayerStatsCardComponent,
     DatePipe,
-    TranslateModule,
+    TranslatePipe,
     FormatNumberPipe,
-    LucideAngularModule,
     LevelPipe,
     NgTemplateOutlet,
     FormsModule,
@@ -104,6 +109,8 @@ type FillDataState = 'idle' | 'loading' | 'loaded' | 'error';
     ModalTableComponent,
     StatsPanelComponent,
     AllianceHistoryComponent,
+    ChronicleCtaComponent,
+    ChronicleIntroComponent,
   ],
   standalone: true,
   templateUrl: './player-stats.component.html',
@@ -154,8 +161,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   };
   public aquamarineSnapshotsLastUpdated?: Date;
   public charts: Record<string, ChartOptions> = {};
-  public readonly CalendarCheck = CalendarCheck;
-  public readonly SquareUser = SquareUser;
+  public readonly CalendarCheck = LucideCalendarCheck;
+  public readonly SquareUser = LucideSquareUser;
   public radialCharts: Record<string, ChartOptions> = {};
   public eventDataSegments: Record<string, ApiGenericData[][]> = {};
   public playerId?: number;
@@ -180,6 +187,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     player_event_nomad_history: [],
     player_event_samurai_history: [],
     player_event_war_realms_history: [],
+    player_glory_history: [],
     player_loot_history: [],
     player_might_history: [],
   };
@@ -223,6 +231,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   public chartVisibles = {
     might: false,
     loot: false,
+    glory: false,
     warRealms: false,
     bloodcrow: false,
     berimondKingdom: false,
@@ -257,6 +266,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   private readonly CHART_SOURCES: Record<string, { table: ApiPlayerStatsType; days: number }> = {
     might: { table: ApiPlayerStatsType.might, days: 30 },
     loot: { table: ApiPlayerStatsType.loot, days: 30 },
+    glory: { table: ApiPlayerStatsType.glory, days: 1825 },
     warRealms: { table: ApiPlayerStatsType.war_realms, days: 90 },
     bloodcrow: { table: ApiPlayerStatsType.bloodcrow, days: 90 },
     berimondKingdom: { table: ApiPlayerStatsType.berimond_kingdom, days: 90 },
@@ -266,10 +276,15 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   private readonly LOOT_TAB_DAYS = 182;
   private readonly LOOT_OVERVIEW_WEEKS = 5;
   private readonly AQUAMARINE_HIDDEN_BY_DEFAULT = new Set([19, 20, 100]);
-  private readonly CONTINUOUS_CHARTS = new Set(['might', 'loot']);
+  private readonly CONTINUOUS_CHARTS = new Set(['might', 'loot', 'glory']);
   private readonly WEEKLY_RESET_CHARTS = new Set(['loot']);
   private readonly FULL_HISTORY_DAYS = 1825;
+  private readonly GLORY_EVENT_PERIODS = [
+    { chart: 'warRealms', label: 'Guerre des royaumes', colour: '#8e5bd6' },
+    { chart: 'bloodcrow', label: 'Corbeaux de sang', colour: '#c0392b' },
+  ];
   private seriesWindow: Partial<Record<ApiPlayerStatsType, number>> = {};
+  private outerEventsGame: EventGame = 'ep';
 
   public get aquamarineSnapshotsForMonth(): ApiAquamarineSnapshot[] {
     return this.aquamarineSnapshots.filter((s) => s.collected_at.slice(0, 7) === this.aquamarineMonth);
@@ -337,8 +352,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
         });
       },
       {
-        rootMargin: '100px',
-        threshold: 0.1,
+        rootMargin: '800px 0px',
+        threshold: 0,
       },
     );
     this.observeCharts();
@@ -398,6 +413,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       needsOccurrences
         ? this.apiRestService.getPlayerEventOccurrencesByPlayerId(this.playerId, source.table)
         : Promise.resolve(null),
+      chartName === 'glory' ? this.loadGloryEventOccurrences(this.playerId) : Promise.resolve(),
     ]);
     if (!response.success) {
       this.seriesState[chartName] = 'error';
@@ -437,12 +453,15 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     return this.eventSummary[source.table] ?? null;
   }
 
+  public hasNoSeriesToDraw(chartName: string): boolean {
+    const state = this.seriesState[chartName];
+    return state === 'empty' || (state === 'loaded' && !this.charts[chartName]);
+  }
+
   public navigateToEvent(event: OuterEventData | WoaEventList): void {
     if ('event_num' in event) {
-      if (event.type === EventType.OUTER_REALM) {
-        void this.router.navigate(['/events', 'outer-realms', event.event_num]);
-      } else if (event.type === EventType.BEYOND_THE_HORIZON) {
-        void this.router.navigate(['/events', 'beyond-the-horizon', event.event_num]);
+      if (event.type === EventType.OUTER_REALM || event.type === EventType.BEYOND_THE_HORIZON) {
+        void this.router.navigate(['/events', event.type, encodeEventLinkCode(this.outerEventsGame, event.event_num)]);
       }
     } else {
       const resultByPage = 15;
@@ -454,7 +473,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   }
 
   public get viewerTimeZoneLabel(): string {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     const minutes = -new Date().getTimezoneOffset();
     const sign = minutes < 0 ? '-' : '+';
     const absolute = Math.abs(minutes);
@@ -855,6 +874,16 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
         this.initLootHistoryData();
         break;
       }
+      case 'glory': {
+        this.initContinuousAreaChart(
+          'glory',
+          this.translateService.instant('Points de gloire'),
+          this.data[ApiPlayerStatsType.glory],
+          '#0F5784',
+        );
+        this.charts['glory'].annotations = { xaxis: this.gloryEventPeriods(this.data[ApiPlayerStatsType.glory]) };
+        break;
+      }
       default: {
         this.reinitEventChart(chartName);
       }
@@ -917,8 +946,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   }
 
   private eventRunColors(eventColor: string, runCount: number): string[] {
-    const previous = new Gradient().setColorGradient(eventColor, '#2b211b').setMidpoint(3).getColors()[1];
-    const older = new Gradient().setColorGradient(eventColor, '#a89c8e').setMidpoint(4).getColors()[2];
+    const previous = colorSteps(eventColor, '#2b211b', 3)[1];
+    const older = colorSteps(eventColor, '#a89c8e', 4)[2];
     return Array.from({ length: runCount }, (_, index) => [eventColor, previous][index] ?? older);
   }
 
@@ -933,7 +962,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     });
     chart.dataLabels = {
       enabled: true,
-      formatter: (_value, { seriesIndex, dataPointIndex }): string =>
+      formatter: (_value, { seriesIndex, dataPointIndex }: ApexFormatterOpts): string =>
         dataPointIndex === hourlyRuns[seriesIndex].length - 1 ? labels[seriesIndex] : '',
       textAnchor: 'end',
       offsetY: -8,
@@ -988,7 +1017,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     const hourUnit = this.translateService.instant('heures_h');
     chart.tooltip.x = { formatter: (hour: number): string => `${dayLabel(hour)} · ${hour}${hourUnit}` };
     chart.tooltip.y = {
-      formatter: (value: number | null | undefined, { seriesIndex, dataPointIndex }): string => {
+      formatter: (value: number | null | undefined, { seriesIndex, dataPointIndex }: ApexFormatterOpts): string => {
         if (typeof value !== 'number') return '–';
         const readAt = new Date(startedAts[seriesIndex] + dataPointIndex * MS_PER_HOUR).toLocaleString(locale, {
           weekday: 'short',
@@ -1136,7 +1165,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       },
       tooltip: {
         y: {
-          formatter: (value): string => formatThousands(value.toString()),
+          formatter: (value): string => (value === null ? '' : formatThousands(value.toString())),
         },
       },
       colors: ['#EF6C00'],
@@ -1148,7 +1177,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       fill: {},
       yaxis: {
         labels: {
-          formatter: (value): string => formatThousands(value.toString()),
+          formatter: (value): string => (value === null ? '' : formatThousands(value.toString())),
         },
       },
       legend: {},
@@ -1224,7 +1253,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
         },
         height: 450,
         type: 'area',
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         zoom: {
           type: 'x',
@@ -1354,10 +1383,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
 
     let barColors: string[];
     if (data.length > 0) {
-      const gradient = new Gradient();
-      gradient.setColorGradient('#cccccc', color);
-      gradient.setMidpoint(Math.max(data.length, 2));
-      const gradientSteps = gradient.getColors();
+      const gradientSteps = colorSteps('#cccccc', color, Math.max(data.length, 2));
       const ranked = [...data].map((score, index) => ({ score, index })).sort((a, b) => a.score - b.score);
       barColors = Array.from({ length: data.length }, () => color);
       ranked.forEach(({ index }, rank) => {
@@ -1406,7 +1432,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       },
       tooltip: {
         y: {
-          formatter: (value): string => formatThousands(value.toString()),
+          formatter: (value): string => (value === null ? '' : formatThousands(value.toString())),
         },
       },
       title: {},
@@ -1675,20 +1701,74 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     const allMightPoints = this.data['player_might_history'];
     const mightPoints = this.filterMightDataByPeriod(allMightPoints);
     // this.setGenericVariations(mightPoints);
-    const { dates, points } = this.getPointsAndDates(mightPoints);
     this.translateService.get('Points de puissance').subscribe((translated) => {
-      this.initChartOption('might', [{ name: translated, data: points }], ['#b08417']);
-      this.charts['might'].fill = {
-        type: 'gradient',
-        gradient: { type: 'vertical', opacityFrom: 0.5, opacityTo: 0.06 },
-      };
-      this.charts['might'].stroke = { width: 2.5 };
-      this.charts['might'].xaxis.categories = dates;
-      this.charts['might'].yaxis.min = undefined;
-      this.charts['might'].chart.height = 420;
-      this.charts['might'].chart.animations = {
-        enabled: false,
-      };
+      this.initContinuousAreaChart('might', translated, mightPoints);
+    });
+  }
+
+  private initContinuousAreaChart(
+    name: string,
+    seriesName: string,
+    rows: EventGenericVariation[],
+    color: string = '#b08417',
+  ): void {
+    const { dates, points } = this.getPointsAndDates(rows);
+    this.initChartOption(name, [{ name: seriesName, data: points }], [color]);
+    const chart = this.charts[name];
+    chart.fill = {
+      type: 'gradient',
+      gradient: { type: 'vertical', opacityFrom: 0.5, opacityTo: 0.06 },
+    };
+    chart.stroke = { width: 2.5 };
+    chart.xaxis.categories = dates;
+    chart.yaxis.min = undefined;
+    chart.chart.height = 420;
+    chart.chart.animations = {
+      enabled: false,
+    };
+  }
+
+  private async loadGloryEventOccurrences(playerId: number): Promise<void> {
+    const missing = this.GLORY_EVENT_PERIODS.filter(({ chart }) => !this.eventOccurrences[chart]);
+    const responses = await Promise.all(
+      missing.map(({ chart }) =>
+        this.apiRestService.getPlayerEventOccurrencesByPlayerId(playerId, this.CHART_SOURCES[chart].table),
+      ),
+    );
+    responses.forEach((response, index) => {
+      if (response.success) this.eventOccurrences[missing[index].chart] = response.data.occurrences;
+    });
+  }
+
+  private gloryEventPeriods(rows: EventGenericVariation[]): XAxisAnnotations[] {
+    const timestamps = rows.map((row) => Date.parse(row.utcDate ?? row.date));
+    if (timestamps.length === 0) return [];
+    const first = timestamps.reduce((min, time) => Math.min(min, time));
+    const last = timestamps.reduce((max, time) => Math.max(max, time));
+    const fillIntervalMs = 60 * 60 * 1000;
+    return this.GLORY_EVENT_PERIODS.flatMap(({ chart, label, colour }) => {
+      const text = this.translateService.instant(label);
+      return (this.eventOccurrences[chart] ?? [])
+        .map((occurrence) => ({
+          start: Date.parse(occurrence.started_at) - fillIntervalMs,
+          end: Date.parse(occurrence.ended_at),
+        }))
+        .filter(({ start, end }) => end >= first && start <= last)
+        .sort((a, b) => a.start - b.start)
+        .map(({ start, end }) => ({
+          x: Math.max(start, first),
+          x2: Math.min(end, last),
+          fillColor: colour,
+          opacity: 0.16,
+          borderColor: colour,
+          label: {
+            text,
+            orientation: 'vertical',
+            position: 'top',
+            borderColor: 'transparent',
+            style: { background: 'transparent', color: colour, fontSize: '10px', fontWeight: 600 },
+          },
+        }));
     });
   }
 
@@ -2047,7 +2127,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     const needPMFormat = this.languageService.getCurrentLang() === 'en';
     const tooltipX = this.charts['loot'].tooltip.x;
     if (!tooltipX) return;
-    tooltipX.formatter = function (_value, { dataPointIndex }): string {
+    tooltipX.formatter = function (_value, { dataPointIndex }: ApexFormatterOpts): string {
       const dayName = days[(Math.floor(dataPointIndex / 24) + 1) % 7];
       const hour = dataPointIndex % 24;
       if (needPMFormat) {
@@ -2239,6 +2319,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       this.cdr.detectChanges();
       void this.apiRestService.getEventsByPlayerId(this.playerId).then((response) => {
         if (response.success) {
+          this.outerEventsGame = response.data.game ?? 'ep';
           this.outerEvents = response.data.events.map((event) => ({
             ...event,
             from: this.utilitiesService.generateOuterRealmsEventFromDate(event.collect_date),
@@ -2293,6 +2374,9 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
         }
         this.cdr.detectChanges();
       });
+    }
+    if (fragment === 'glory') {
+      void this.ensureSeries('glory');
     }
     if (fragment === 'loot') {
       // The heatmap and the two activity charts read months of history, where the overview card reads weeks
@@ -2428,7 +2512,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
         update['original_new_alliance_name'] === update['new_alliance_name']
           ? null
           : update['original_new_alliance_name'],
-      duration: previousDate ? value : this.translateService.instant('depuis') + ' ' + value,
+      duration: previousDate ? value : this.translateService.instant('depuis 0', { duration: value }),
       durationValue,
     };
   }
@@ -2455,7 +2539,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
 
   private formatUpdateDuration(date: string, previousDate: string | null): string {
     if (previousDate) return this.getDateDiff(date, previousDate).value;
-    return this.translateService.instant('depuis') + ' ' + this.getDateDiff(date, new Date().toISOString()).value;
+    const duration = this.getDateDiff(date, new Date().toISOString()).value;
+    return this.translateService.instant('depuis 0', { duration });
   }
 
   private fillQuantity(): void {

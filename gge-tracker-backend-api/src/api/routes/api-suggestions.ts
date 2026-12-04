@@ -25,14 +25,14 @@ export abstract class ApiSuggestions implements ApiHelper {
       const cached = await this.serveFromCache(request, response, 'players', term, fields);
       if (cached) return;
 
-      const query = `
+      const query = String.raw`
         SELECT P.id AS player_id, P.name AS player_name, P.might_current, P.level, P.legendary_level,
           A.name AS alliance_name
         FROM players P
         LEFT JOIN alliances A ON P.alliance_id = A.id
-        WHERE P.name ILIKE $1 ESCAPE '\\'
+        WHERE P.name ILIKE $1 ESCAPE '\'
           AND P.castles IS NOT NULL AND jsonb_array_length(P.castles) > 0
-        ORDER BY (P.name ILIKE $2 ESCAPE '\\') DESC, P.might_current DESC, P.id ASC
+        ORDER BY (P.name ILIKE $2 ESCAPE '\') DESC, P.might_current DESC, P.id ASC
         LIMIT ${this.SUGGESTION_LIMIT}`;
       const results = await (request['pg_pool'] as pg.Pool).query(query, this.patterns(term));
       const suggestions = results.rows.map((row: any) => ({
@@ -58,15 +58,15 @@ export abstract class ApiSuggestions implements ApiHelper {
       const cached = await this.serveFromCache(request, response, 'alliances', term, fields);
       if (cached) return;
 
-      const query = `
+      const query = String.raw`
         SELECT A.id AS alliance_id, A.name AS alliance_name,
           COALESCE(SUM(P.might_current), 0) AS might_current,
           COUNT(P.id) AS player_count
         FROM alliances A
         LEFT JOIN players P ON A.id = P.alliance_id
-        WHERE A.name ILIKE $1 ESCAPE '\\'
+        WHERE A.name ILIKE $1 ESCAPE '\'
         GROUP BY A.id, A.name
-        ORDER BY (A.name ILIKE $2 ESCAPE '\\') DESC, might_current DESC, A.id ASC
+        ORDER BY (A.name ILIKE $2 ESCAPE '\') DESC, might_current DESC, A.id ASC
         LIMIT ${this.SUGGESTION_LIMIT}`;
       const results = await (request['pg_pool'] as pg.Pool).query(query, this.patterns(term));
       const suggestions = results.rows.map((row: any) => ({

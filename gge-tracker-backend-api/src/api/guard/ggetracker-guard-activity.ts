@@ -11,7 +11,9 @@ import { RequestContextReader } from '../helper/request-context';
 import { ApiGgeTrackerManager } from '../managers/api.manager';
 import { RoutesManager, sortBySpecificity } from '../managers/routes.manager';
 import { ApiKey, ApiKeyRegistry } from '../services/api-key-registry';
+import { ClientQuotas, QuotaOutcome, QuotaRefusal } from './client-quotas';
 import { GgeTrackerApiGuardActivityDefaultParameters } from './ggetracker-guard-activity.parameters';
+import { redactSecretPath } from '../helper/secret-path';
 
 interface LogEntry {
   labels: Record<string, string>;
@@ -35,6 +37,12 @@ interface LogEntryRow {
   origin: string;
   referer: string;
   page: string;
+  rate_limit: string;
+}
+
+interface RouteLayer {
+  route?: { path: string; methods: Record<string, boolean> };
+  match(path: string): boolean;
 }
 
 interface RateLimit {
@@ -65,6 +73,8 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
   private rateLimiter: RateLimiterRedis;
   private managerInstance: ApiGgeTrackerManager;
   private readonly partnerLimiters = new Map<number, { limit: RateLimit; limiter: RateLimiterRedis }>();
+  private clientQuotas?: ClientQuotas;
+  private routeTemplates: { base: string; routers: express.Router[] } = { base: '', routers: [] };
 
   /**
    * Returns the singleton instance of GgeTrackerApiGuardActivity.
@@ -94,6 +104,11 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
    */
   public setUpRateLimiter(rateLimiter: RateLimiterRedis): this {
     this.rateLimiter = rateLimiter;
+    return this;
+  }
+
+  public setUpRouteTemplates(base: string, routers: express.Router[]): this {
+    this.routeTemplates = { base, routers };
     return this;
   }
 
@@ -140,8 +155,6 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
     next: express.NextFunction,
     bypassRules: RoutesManager[],
   ): Promise<void> {
-    const normalizedIp = ClientIp.resolve(request);
-
     const apiKey = await this.identifyPartner(request, response);
     if (apiKey === 'refused') return;
     const limit: RateLimit = apiKey
@@ -157,10 +170,23 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
         return next();
       }
 
+      const clientKey = apiKey ? `key:${apiKey.id}` : ClientIp.rateLimitKey(request);
       const consumed = apiKey
-        ? await this.partnerLimiter(apiKey).consume(`key:${apiKey.id}`)
-        : await this.rateLimiter.consume(normalizedIp);
+        ? await this.partnerLimiter(apiKey).consume(clientKey)
+        : await this.rateLimiter.consume(clientKey);
       this.applyRateLimitHeaders(response, consumed, limit);
+
+      const quotas = await this.quotas().consume(
+        { key: clientKey, isPartner: Boolean(apiKey), gameCommands: apiKey ? apiKey.gameCommands : undefined },
+        ClientQuotas.bridgeOf(request.path, request.query.kingdomId),
+        String(request.headers['user-agent'] ?? ''),
+      );
+      this.applyDailyQuotaHeaders(response, quotas);
+      if (quotas.refusal) {
+        this.refuseOverQuota(response, quotas.refusal);
+        this.recordRefusal(request, response, quotas.refusal.quota);
+        return;
+      }
 
       next();
     } catch (error) {
@@ -177,6 +203,7 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
           window_seconds: limit.windowSeconds,
         },
       });
+      this.recordRefusal(request, response, state ? (apiKey ? 'partner-window' : 'window') : 'limiter-unavailable');
     }
   }
 
@@ -195,7 +222,7 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
   public recordMorganRequest(tokens: morgan.TokenIndexer, request: express.Request, response: express.Response): void {
     try {
       const now = Date.now();
-      const server = (request.headers['gge-server'] as string) || 'none';
+      const server = this.serverLabel(request);
       const ip = ClientIp.resolve(request);
       const route = this.normalizeRouteSafe(request);
 
@@ -210,7 +237,7 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
         partner: (response.locals.partner as string | undefined) ?? 'none',
       };
       const line = {
-        url: tokens.url(request, response),
+        url: redactSecretPath(tokens.url(request, response)),
         response_time: tokens['response-time'](request, response),
         user_agent: tokens['user-agent'](request, response),
         ip,
@@ -236,15 +263,7 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
     try {
       if (request.route?.path) return (request.baseUrl || '') + request.route.path;
     } catch {}
-    const raw = request.path || '/';
-    const segments = raw.split('/').map((seg) => {
-      if (!seg) return '';
-      if (/^\d+$/.test(seg)) return ':id';
-      if (seg.length >= 8 && seg.includes('-')) return ':id';
-      if (/^[\dA-Fa-f]{6,}$/.test(seg)) return ':id';
-      return seg.length > 60 ? seg.slice(0, 60) : seg;
-    });
-    return segments.join('/');
+    return this.routeTemplateOf(request);
   }
 
   /**
@@ -262,6 +281,55 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
     }
     this.logBuffer.push(entry);
     this.approxBufferBytes += size;
+  }
+
+  private serverLabel(request: express.Request): string {
+    const header = request.headers['gge-server'];
+    if (header === undefined) return 'none';
+    if (typeof header !== 'string' || !this.managerInstance?.isValidServer(header)) return 'invalid';
+    return header;
+  }
+
+  private routeTemplateOf(request: express.Request): string {
+    const { base, routers } = this.routeTemplates;
+    if (!request.path.startsWith(base)) return 'unmatched';
+    const path = request.path.slice(base.length) || '/';
+    const method = request.method.toLowerCase();
+    for (const router of routers) {
+      const layer = (router as unknown as { stack: RouteLayer[] }).stack.find(
+        (candidate) => candidate.route?.methods[method] && candidate.match(path),
+      );
+      if (layer?.route) return base + layer.route.path;
+    }
+    return 'unmatched';
+  }
+
+  private recordRefusal(request: express.Request, response: express.Response, rateLimit: string): void {
+    try {
+      this.pushToBuffer({
+        labels: {
+          job: 'ggetracker-api',
+          env: this.NODE_ENV,
+          server: this.serverLabel(request),
+          method: request.method || 'GET',
+          status: '429',
+          route: this.routeTemplateOf(request),
+          level: 'info',
+          partner: (response.locals.partner as string | undefined) ?? 'none',
+        },
+        line: {
+          url: redactSecretPath(request.originalUrl || request.url),
+          response_time: 0,
+          user_agent: request.headers['user-agent'] || '-',
+          ip: ClientIp.resolve(request),
+          rate_limit: rateLimit,
+          ...RequestContextReader.read(request),
+        },
+        timestamp: Date.now(),
+      });
+    } catch (error) {
+      console.error('Error recording a refused request:', error);
+    }
   }
 
   /**
@@ -286,6 +354,7 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
       origin: logEntry.line.origin ?? '',
       referer: logEntry.line.referer ?? '',
       page: logEntry.line.page ?? '',
+      rate_limit: logEntry.line.rate_limit ?? '',
     };
   }
 
@@ -444,17 +513,60 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
   ): Promise<ApiKey | null | 'refused'> {
     const header = request.headers[ApiKeyRegistry.HEADER];
     if (header === undefined) return null;
+    if (
+      typeof header === 'string' &&
+      !ApiKeyRegistry.isCached(header.trim()) &&
+      (await this.anonymousWindowSpent(request))
+    ) {
+      this.refuseRateLimited(request, response);
+      return 'refused';
+    }
     const lookup =
       typeof header === 'string'
         ? await ApiKeyRegistry.resolve(header.trim(), this.managerInstance.getGlobalPgSqlPool())
         : 'invalid';
     if (lookup === 'unverified') return null;
     if (lookup === 'invalid') {
+      if (!(await this.chargeRefusedKey(request))) {
+        this.refuseRateLimited(request, response);
+        return 'refused';
+      }
       response.status(ApiHelper.HTTP_UNAUTHORIZED).send({ error: RouteErrorMessagesEnum.InvalidApiKey });
       return 'refused';
     }
     response.locals.partner = lookup.partner;
+    response.locals.apiKey = lookup;
     return lookup;
+  }
+
+  private async anonymousWindowSpent(request: express.Request): Promise<boolean> {
+    try {
+      const state = await this.rateLimiter.get(ClientIp.rateLimitKey(request));
+      return state !== null && state.remainingPoints <= 0;
+    } catch {
+      return false;
+    }
+  }
+
+  private async chargeRefusedKey(request: express.Request): Promise<boolean> {
+    try {
+      await this.rateLimiter.consume(ClientIp.rateLimitKey(request));
+      return true;
+    } catch (error) {
+      return !(error instanceof RateLimiterRes);
+    }
+  }
+
+  private refuseRateLimited(request: express.Request, response: express.Response): void {
+    const windowSeconds = ApiHelper.RATE_LIMIT_DURATION_SECONDS;
+    response.setHeader('Retry-After', String(windowSeconds));
+    response.status(429).json({
+      error: RouteErrorMessagesEnum.RateLimited,
+      code: 'RATE_LIMITED',
+      retry_after_seconds: windowSeconds,
+      limit: { requests: ApiHelper.RATE_LIMIT_POINTS, window_seconds: windowSeconds },
+    });
+    this.recordRefusal(request, response, 'window');
   }
 
   private partnerLimiter(apiKey: ApiKey): RateLimiterRedis {
@@ -474,6 +586,29 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
       limiter,
     });
     return limiter;
+  }
+
+  private quotas(): ClientQuotas {
+    this.clientQuotas ??= new ClientQuotas();
+    return this.clientQuotas;
+  }
+
+  private applyDailyQuotaHeaders(response: express.Response, outcome: QuotaOutcome): void {
+    if (!outcome.daily) return;
+    response.setHeader('X-RateLimit-Daily-Limit', String(outcome.daily.window.points));
+    response.setHeader('X-RateLimit-Daily-Remaining', String(outcome.daily.remaining));
+  }
+
+  private refuseOverQuota(response: express.Response, refusal: QuotaRefusal): void {
+    response.setHeader('Retry-After', String(refusal.retryAfterSeconds));
+    response.status(429).send({
+      error: refusal.error,
+      retry_after_seconds: refusal.retryAfterSeconds,
+      limit: {
+        requests: refusal.window.points,
+        window_seconds: refusal.window.windowSeconds,
+      },
+    });
   }
 
   private applyRateLimitHeaders(response: express.Response, state: RateLimiterRes | null, limit: RateLimit): void {

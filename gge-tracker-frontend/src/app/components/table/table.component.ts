@@ -1,7 +1,8 @@
 import { NgClass, NgTemplateOutlet } from '@angular/common';
-import { Component, input, output } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
-import { ChevronsDown, ChevronsUp, ChevronsUpDown, LucideAngularModule } from 'lucide-angular';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideChevronsDown, LucideChevronsUp, LucideChevronsUpDown } from '@ggetracker-components/icon/lucide-icons';
 
 const HEADER_ICON_SIZES: Record<string, { width: number; height: number }> = {
   '/assets/glory.png': { width: 37, height: 49 },
@@ -23,9 +24,10 @@ const HEADER_ICON_SIZES: Record<string, { width: number; height: number }> = {
 
 @Component({
   selector: 'app-table',
-  imports: [NgTemplateOutlet, NgClass, TranslateModule, LucideAngularModule],
+  imports: [NgTemplateOutlet, NgClass, TranslatePipe, LucideDynamicIcon],
   standalone: true,
   templateUrl: './table.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './table.component.css',
 })
 export class TableComponent {
@@ -42,9 +44,9 @@ export class TableComponent {
   public previousPage = output<void>();
   public nextPage = output<void>();
   public navigateToPage = output<number>();
-  public readonly ChevronsUpDown = ChevronsUpDown;
-  public readonly ChevronsUp = ChevronsUp;
-  public readonly ChevronsDown = ChevronsDown;
+  public readonly ChevronsUpDown = LucideChevronsUpDown;
+  public readonly ChevronsUp = LucideChevronsUp;
+  public readonly ChevronsDown = LucideChevronsDown;
 
   public headerIconSize(source: string): { width: number; height: number } | undefined {
     return HEADER_ICON_SIZES[source];

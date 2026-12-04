@@ -1,3 +1,55 @@
+:host {
+  --movement-scene-height: max(320px, 31cqw);
+  container-type: inline-size;
+  display: block;
+  position: relative;
+}
+
+.movement-scene {
+  --scene-focus-x: 0.62;
+  --scene-focus-y: 0.45;
+  background: #070d18;
+  height: var(--movement-scene-height);
+  left: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 0;
+}
+
+.movements {
+  position: relative;
+}
+
+.movement-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-bottom: 1.25rem;
+  min-height: calc(var(--movement-scene-height) * 0.62);
+}
+
+.movement-hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 4cqw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.05;
+  margin: 0;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.75);
+}
+
+@media (max-width: 767.98px) {
+  .movement-scene {
+    --scene-focus-x: 0.62;
+  }
+
+  .movement-hero {
+    min-height: 190px;
+  }
+}
+
 .movement-description {
   align-items: center;
   display: flex;
@@ -26,4 +78,16 @@
   position: absolute;
   right: -4px;
   width: 26px;
+}
+
+.movement-previous-owner__names {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.movement-previous-owner__alliance {
+  font-size: 0.8em;
+  opacity: 0.75;
 }

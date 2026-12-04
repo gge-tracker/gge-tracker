@@ -5,6 +5,7 @@ import { HeadersUtilities } from './utils/nested-headers.js';
 import { GgeEmpireSocket } from './utils/ws/empire-socket.js';
 import { GgeEmpire4KingdomsSocket } from './utils/ws/empire4kingdoms-socket.js';
 import { GgeLiveTemporaryServerSocket } from './utils/ws/live-temporary-server-socket.js';
+import { GgeE4kLiveTemporaryServerTcp } from './utils/ws/e4k-live-temporary-server-tcp.js';
 import { GgeEmpire4KingdomsTcp } from './utils/ws/empire4kingdoms-tcp.js';
 import { JsonFramePayload } from './utils/ws/json-frame-payload.js';
 import { SocketService } from './utils/ws/sockets.js';
@@ -26,7 +27,9 @@ const __dirname = import.meta.dirname;
 let commands: CommandInterface;
 let instancesSyncRunning = false;
 
-class QueueOverflowError extends Error {}
+class QueueOverflowError extends Error {
+  public name = 'QueueOverflowError';
+}
 
 const MAX_QUEUED_PER_MATCH = 16;
 const UNKNOWN_SERVER_LABELS = { server: 'unknown', command: '-' };
@@ -44,8 +47,8 @@ async function withExclusiveMatch<T>(key: string, run: () => Promise<T>): Promis
   entry.queued++;
   const result = entry.chain.then(run, run);
   entry.chain = result.then(
-    () => undefined,
-    () => undefined,
+    () => {},
+    () => {},
   );
   inFlight.set(key, entry);
   try {
@@ -75,7 +78,7 @@ startEventLoopLagProbe();
  * A command with no mapping is answered under the very headers it was sent with
  */
 function buildResponseHeaders(command: string, messageHeaders: Record<string, unknown>): Record<string, unknown> {
-  if (!(command in commands)) return messageHeaders;
+  if (!Object.hasOwn(commands, command)) return messageHeaders;
   const responseHeaders = {};
   for (const [messageKey, responsePath] of Object.entries(commands[command])) {
     if (messageKey in messageHeaders) {
@@ -94,6 +97,16 @@ function answerBody(server: string, command: string, payload: JsonFramePayload):
   return `${envelope},"return_code":${JSON.stringify(payload.status)},"content":${payload.toJson()}}`;
 }
 
+const COMMAND_NAME = /^\w{1,32}$/;
+
+function isServiceCaller(request: express.Request): boolean {
+  if (request.headers.origin !== undefined) return false;
+  const fetchSite = request.headers['sec-fetch-site'];
+  if (fetchSite !== undefined && fetchSite !== 'none') return false;
+  const host = (request.headers.host ?? '').replace(/:\d+$/, '');
+  return host === 'localhost' || /^[\d.]+$/.test(host) || /^\[[\d:a-f]+\]$/i.test(host) || /^[\w-]+$/.test(host);
+}
+
 export default function createApp(sockets: {
   [x: string]: GgeEmpire4KingdomsSocket | GgeEmpireSocket | GgeLiveTemporaryServerSocket | GgeEmpire4KingdomsTcp;
 }): express.Express {
@@ -101,9 +114,10 @@ export default function createApp(sockets: {
   app.use(express.json());
 
   app.use((request, response, next) => {
-    response.header('Access-Control-Allow-Origin', '*');
-    response.header('Access-Control-Allow-Methods', 'GET, POST, DELETE');
-    response.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+    if (!isServiceCaller(request)) {
+      response.status(403).json({ error: 'Forbidden' });
+      return;
+    }
     next();
   });
 
@@ -114,7 +128,7 @@ export default function createApp(sockets: {
         response.status(400).json({ error: 'Missing parameters' });
         return;
       }
-      if (server in sockets) {
+      if (Object.hasOwn(sockets, server)) {
         try {
           sockets[server].kill();
         } catch {
@@ -138,7 +152,7 @@ export default function createApp(sockets: {
         response.status(400).json({ error: 'Missing parameters' });
         return;
       }
-      if (server in sockets) {
+      if (Object.hasOwn(sockets, server)) {
         await sockets[server].restart(true);
         response.status(200).json({ message: 'Server reconnecting' });
       } else {
@@ -195,7 +209,14 @@ export default function createApp(sockets: {
 
   app.post('/server', async (request, response) => {
     try {
-      const { server, socket_url, password, username, serverType, autoReconnect } = request.body as {
+      const {
+        server,
+        socket_url,
+        password,
+        username,
+        serverType,
+        autoReconnect = false,
+      } = request.body as {
         server: string;
         socket_url: string;
         password: string;
@@ -207,7 +228,12 @@ export default function createApp(sockets: {
         response.status(400).json({ error: 'Missing parameters' });
         return;
       }
-      if (server in sockets) {
+      const regex = /^[\dA-Za-z-]+\.goodgamestudios\.com$/;
+      if (!regex.test(socket_url)) {
+        response.status(400).json({ error: 'Invalid socket URL' });
+        return;
+      }
+      if (Object.hasOwn(sockets, server)) {
         try {
           sockets[server].kill();
         } catch {
@@ -216,30 +242,23 @@ export default function createApp(sockets: {
           delete sockets[server];
         }
       }
-      const regex = /^[\dA-Za-z-]+\.goodgamestudios\.com$/;
-      if (!regex.test(socket_url)) {
-        response.status(400).json({ error: 'Invalid socket URL' });
-        return;
-      }
       let socketServer:
         | GgeEmpire4KingdomsSocket
         | GgeEmpireSocket
         | GgeLiveTemporaryServerSocket
-        | GgeEmpire4KingdomsTcp;
-      let autoReconnectValue = autoReconnect ?? false;
+        | GgeEmpire4KingdomsTcp
+        | GgeE4kLiveTemporaryServerTcp;
       switch (serverType) {
         case 'ep': {
-          socketServer = new GgeEmpireSocket('wss://' + socket_url, server, username, password, autoReconnectValue);
+          socketServer = new GgeEmpireSocket('wss://' + socket_url, server, username, password, autoReconnect);
           break;
         }
         case 'e4k': {
-          socketServer = new GgeEmpire4KingdomsTcp(
-            'tcp://' + socket_url,
-            server,
-            username,
-            password,
-            autoReconnectValue,
-          );
+          socketServer = new GgeEmpire4KingdomsTcp('tcp://' + socket_url, server, username, password, autoReconnect);
+          break;
+        }
+        case 'e4k-live': {
+          socketServer = new GgeE4kLiveTemporaryServerTcp('tcp://' + socket_url, server, username, password);
           break;
         }
         default: {
@@ -264,7 +283,12 @@ export default function createApp(sockets: {
       recordCommand(labels.server, labels.command, outcome, Number(process.hrtime.bigint() - startedAt) / 1e9);
     };
 
-    if (!(requestedServer in sockets)) {
+    if (!COMMAND_NAME.test(requestedCommand)) {
+      settle('not_found', UNKNOWN_SERVER_LABELS);
+      response.status(400).json({ error: 'Invalid command' });
+      return;
+    }
+    if (!Object.hasOwn(sockets, requestedServer)) {
       settle('not_found', UNKNOWN_SERVER_LABELS);
       response.status(404).json({ error: 'Server not found' });
       return;
@@ -296,10 +320,7 @@ export default function createApp(sockets: {
           BODYLESS_ERRORS[requestedCommand],
         );
       });
-      sockets[requestedServer].recordCommandAnswer(
-        requestedCommand,
-        Number(process.hrtime.bigint() - startedAt) / 1e6,
-      );
+      sockets[requestedServer].recordCommandAnswer(requestedCommand, Number(process.hrtime.bigint() - startedAt) / 1e6);
       settle(jsonResponse.payload.status === 0 ? 'ok' : 'game_error');
       response
         .status(200)

@@ -1,5 +1,4 @@
-/* eslint-disable unicorn/consistent-function-scoping */
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import {
   ApiGenericData,
   ApiPlayerEventOccurrence,
@@ -8,7 +7,6 @@ import {
 } from '@ggetracker-interfaces/empire-ranking';
 import { LootReset, lootResetOf } from '@ggetracker-services/loot-reset.utilities';
 import { LanguageService } from '@ggetracker-services/language.service';
-import { RankingService } from '@ggetracker-services/ranking.service';
 import { TranslateService } from '@ngx-translate/core';
 
 import {
@@ -27,6 +25,7 @@ import {
   weekStartOf,
   WeeklyScoreRow,
 } from './compare-loot-weeks';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 type LootView = 'current' | 'previous' | 'scores';
 
@@ -45,6 +44,7 @@ const REFERENCE_MONDAY = Date.UTC(2026, 0, 5);
   selector: 'app-compare-loot',
   standalone: true,
   imports: [CompareChartCardComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-compare-chart-card
       heading="Pillage hebdomadaire"
@@ -76,7 +76,6 @@ export class CompareLootComponent {
   private readonly loot = signal<[PlayerLoot, PlayerLoot] | null>(null);
   private readonly requests = inject(CompareRequests);
   private readonly translateService = inject(TranslateService);
-  private readonly rankingService = inject(RankingService);
   private readonly languageService = inject(LanguageService);
   private requestToken = 0;
 
@@ -205,6 +204,6 @@ export class CompareLootComponent {
   }
 
   private chartLocale(): ChartLocale {
-    return { locales: this.rankingService.CHART_LOCALES, defaultLocale: this.languageService.getCurrentLang() };
+    return { locales: CHART_LOCALES, defaultLocale: this.languageService.getCurrentLang() };
   }
 }

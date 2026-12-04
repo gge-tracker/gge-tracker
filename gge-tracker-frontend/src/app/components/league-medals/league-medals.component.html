@@ -1,0 +1,20 @@
+<span class="league-medals">
+  <span class="medal" [class.none]="medals().gold === 0" [class.gained]="(gains()?.gold ?? 0) > 0" [title]="'Médaille d\'or' | translate">
+    <img src="/assets/kleague/gold_medal.webp" [alt]="'Médaille d\'or' | translate" width="22" height="22" loading="lazy" decoding="async">{{ medals().gold | number }}
+    @if ((gains()?.gold ?? 0) > 0) {
+      <span class="medal-gain">+{{ gains()!.gold | number }}</span>
+    }
+  </span>
+  <span class="medal" [class.none]="medals().silver === 0" [class.gained]="(gains()?.silver ?? 0) > 0" [title]="'Médaille d\'argent' | translate">
+    <img src="/assets/kleague/silver_medal.webp" [alt]="'Médaille d\'argent' | translate" width="22" height="22" loading="lazy" decoding="async">{{ medals().silver | number }}
+    @if ((gains()?.silver ?? 0) > 0) {
+      <span class="medal-gain">+{{ gains()!.silver | number }}</span>
+    }
+  </span>
+  <span class="medal" [class.none]="medals().bronze === 0" [class.gained]="(gains()?.bronze ?? 0) > 0" [title]="'Médaille de bronze' | translate">
+    <img src="/assets/kleague/bronze_medal.webp" [alt]="'Médaille de bronze' | translate" width="22" height="22" loading="lazy" decoding="async">{{ medals().bronze | number }}
+    @if ((gains()?.bronze ?? 0) > 0) {
+      <span class="medal-gain">+{{ gains()!.bronze | number }}</span>
+    }
+  </span>
+</span>

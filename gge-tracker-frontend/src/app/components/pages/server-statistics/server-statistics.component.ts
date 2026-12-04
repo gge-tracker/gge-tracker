@@ -11,12 +11,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { LoadingComponent } from '@ggetracker-components/loading/loading.component';
 import { ApiServerStats, ChartOptions } from '@ggetracker-interfaces/empire-ranking';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { LanguageService } from '@ggetracker-services/language.service';
 import { ServerService } from '@ggetracker-services/server.service';
 import { WindowService } from '@ggetracker-services/window.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { filter, firstValueFrom } from 'rxjs';
 
 import { metricChartOptions } from './server-statistics-chart';
@@ -28,8 +29,10 @@ import {
   StatGroup,
   StatMetric,
 } from './server-statistics-metrics';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 type ChartRange = 'day' | 'week';
+type LoadState = 'loading' | 'ready' | 'failed';
 
 interface ServerRecord {
   label: string;
@@ -46,7 +49,7 @@ const STACKED_LAYOUT_MAX_WIDTH = 991;
   selector: 'app-server-statistics',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [ChartsWrapperComponent, NgClass, DatePipe, RouterLink, TranslateModule],
+  imports: [ChartsWrapperComponent, LoadingComponent, NgClass, DatePipe, RouterLink, TranslatePipe],
   templateUrl: './server-statistics.component.html',
   styleUrl: './server-statistics.component.css',
 })
@@ -57,21 +60,20 @@ export class ServerStatisticsComponent extends GenericComponent implements OnIni
   public readonly lastSnapshotAt = signal<string | null>(null);
   public readonly selectedKey = signal('players_count');
   public readonly range = signal<ChartRange>('week');
-  public readonly loaded = signal(false);
+  public readonly loadState = signal<LoadState>('loading');
 
-  // eslint-disable-next-line unicorn/consistent-function-scoping
   public readonly keyMetrics = computed(() =>
     KEY_METRICS.map((key) => this.metricOf(key)).filter((metric): metric is StatMetric => metric !== undefined),
   );
-  // eslint-disable-next-line unicorn/consistent-function-scoping
+
   public readonly selectedMetric = computed(() => this.metricOf(this.selectedKey()) ?? this.groups()[0]?.metrics[0]);
-  // eslint-disable-next-line unicorn/consistent-function-scoping
+
   public readonly chart = computed<ChartOptions | null>(() => {
     const metric = this.selectedMetric();
     if (!metric) return null;
     return metricChartOptions(metric, seriesSince(metric, RANGE_MS[this.range()]), {
       name: this.translateService.instant(metric.label),
-      locales: this.rankingService.CHART_LOCALES,
+      locales: CHART_LOCALES,
       defaultLocale: this.languageService.getCurrentLang(),
       tooltipDateFormat: this.translateService.instant('Date_6'),
     });
@@ -110,12 +112,15 @@ export class ServerStatisticsComponent extends GenericComponent implements OnIni
 
   private async load(): Promise<void> {
     const response = await this.apiRestService.getServerGlobalStats();
-    if (!response.success) return;
+    if (!response.success) {
+      this.loadState.set('failed');
+      return;
+    }
     const history = response.data;
     this.groups.set(buildStatGroups(history));
     this.lastSnapshotAt.set(history.at(-1)?.created_at ?? null);
     this.isInLoading = false;
-    this.loaded.set(true);
+    this.loadState.set('ready');
     const last = history.at(-1);
     if (last) void this.loadRecords(last);
   }

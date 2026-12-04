@@ -9,7 +9,7 @@
           }
           <span>{{ header[1] | translate }}</span>
           @if (sort() === header[0]) {
-            <lucide-icon class="lucide-icon" [img]="reverse() ? ChevronsDown : ChevronsUp" [size]="14"></lucide-icon>
+            <svg class="lucide-icon" [lucideIcon]="reverse() ? ChevronsDown : ChevronsUp" [size]="14"></svg>
           }
         </button>
       }
@@ -20,12 +20,12 @@
       <ng-template #sortTemplate let-currentSort="sort" let-currentReverse="reverse">
         <span class="sort d-md-inline-block d-block">
           @if (sort() === currentSort && !reverse()) {
-            <lucide-icon class="ms-1 lucide-icon"
-            [img]="ChevronsUp"></lucide-icon>
+            <svg class="ms-1 lucide-icon"
+            [lucideIcon]="ChevronsUp"></svg>
           }
           @if (sort() === currentSort && reverse()) {
-            <lucide-icon class="ms-1 lucide-icon" [img]="ChevronsDown"
-            [class.reverse]="true"></lucide-icon>
+            <svg class="ms-1 lucide-icon" [lucideIcon]="ChevronsDown"
+            [class.reverse]="true"></svg>
           }
         </span>
       </ng-template>

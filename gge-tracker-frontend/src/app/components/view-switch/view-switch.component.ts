@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export type TrackerView = 'list' | 'map';
 
 @Component({
   selector: 'app-view-switch',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './view-switch.component.html',
   styleUrl: './view-switch.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

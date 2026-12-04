@@ -12,7 +12,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { BrandWordmarkComponent } from '@ggetracker-components/brand-wordmark/brand-wordmark.component';
+import { ChronicleCtaComponent } from '@ggetracker-components/chronicle-discovery/chronicle-cta.component';
+import { ChronicleIntroComponent } from '@ggetracker-components/chronicle-discovery/chronicle-intro.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
+import { VicinityWatchComponent } from '@ggetracker-components/vicinity-watch/vicinity-watch.component';
 import { HOME_ROUTE, SITE_NAVIGATION, SiteNavigationSection } from '@ggetracker-components/sidebar/site-navigation';
 import {
   ApiAllianceHealthResponse,
@@ -25,10 +28,11 @@ import {
   ApiPlayerStatsType,
   ApiPlayerSuggestion,
 } from '@ggetracker-interfaces/empire-ranking';
+import { CHRONICLE_PROMOTED_YEAR, ChronicleDiscoveryService } from '@ggetracker-services/chronicle-discovery.service';
 import { FollowService, MePlayer, SubjectSnapshot, VisitSnapshot } from '@ggetracker-services/follow.service';
 import { lootResetOf } from '@ggetracker-services/loot-reset.utilities';
 import { ServerService } from '@ggetracker-services/server.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { KINGDOM_EVENTS } from '../compare/compare-events/compare-events.component';
 import { THRESHOLD_SLUG_BY_TABLE } from '../event-thresholds/event-thresholds.component';
@@ -143,7 +147,17 @@ const EXPLORE_SECTIONS: SiteNavigationSection[] = [
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslateModule, DecimalPipe, LayeredSceneComponent, BrandWordmarkComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    TranslatePipe,
+    DecimalPipe,
+    LayeredSceneComponent,
+    BrandWordmarkComponent,
+    ChronicleCtaComponent,
+    ChronicleIntroComponent,
+    VicinityWatchComponent,
+  ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -151,6 +165,8 @@ const EXPLORE_SECTIONS: SiteNavigationSection[] = [
 export class HomeComponent extends GenericComponent implements OnInit, OnDestroy {
   public readonly follow = inject(FollowService);
   public readonly serverService = inject(ServerService);
+  public readonly chronicle = inject(ChronicleDiscoveryService);
+  public readonly chronicleYear = CHRONICLE_PROMOTED_YEAR;
   public readonly exploreSections = EXPLORE_SECTIONS;
   public readonly kpiSkeletons = [0, 1, 2];
   public readonly panelSkeletons = [0, 1];
@@ -176,8 +192,7 @@ export class HomeComponent extends GenericComponent implements OnInit, OnDestroy
 
   constructor() {
     super();
-    // The shell has already checked its loading flag when the first route is created
-    queueMicrotask(() => (this.isInLoading = false));
+    this.isInLoading = false;
     this.queries
       .pipe(
         debounceTime(SUGGESTION_DEBOUNCE_MS),

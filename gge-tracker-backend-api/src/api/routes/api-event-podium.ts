@@ -5,7 +5,8 @@ import { ApiHelper } from '../helper/api-helper';
 import { HttpCache } from '../helper/http-cache';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { EventTypes } from '../enums/event-types.enums';
-import { GgeTrackerServersEnum } from '../enums/gge-tracker-servers.enums';
+import { EventGame, EventGames } from '../helper/event-game';
+import { decodeEventLinkCode, encodeEventLinkCode, isLegacyEventNumber } from '../helper/event-link-code';
 import { EventPodium, EventPodiumCard, PodiumEntry, PodiumTrackedStats } from '../services/event-podium-card';
 import { ShareCardRenderer } from '../services/share-card-renderer';
 import { ApiProfiles } from './api-profiles';
@@ -36,34 +37,36 @@ const UNDEFINED_TABLE = '42P01';
 export abstract class ApiEventPodium implements ApiHelper {
   private static readonly FROZEN_CARD_MAX_AGE_SECONDS = 7 * 24 * 3600;
   private static readonly PODIUM_SIZE = 3;
+  private static readonly FREEZE_AFTER_MS = Number(process.env.EVENT_PODIUM_FREEZE_AFTER_MS) || 6 * 60 * 60 * 1000;
   private static readonly EVENTS: Record<string, PodiumEvent> = {
     [EventTypes.OUTER_REALMS]: { name: 'Outer Realms', tablePrefix: 'outer_realms' },
     [EventTypes.BEYOND_THE_HORIZON]: { name: 'Beyond the Horizon', tablePrefix: 'beyond_the_horizon' },
   };
 
-  public static async getCard(
-    request: express.Request,
-    response: express.Response,
-    eventPgDbpool: pg.Pool,
-  ): Promise<void> {
+  public static async getCard(request: express.Request, response: express.Response): Promise<void> {
     try {
+      const requestedGame = EventGames.fromRequest(request, response);
+      if (requestedGame === null) return;
       const eventType = String(request.params.eventType);
       const event = Object.hasOwn(this.EVENTS, eventType) ? this.EVENTS[eventType] : null;
       if (!event) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidEventType });
         return;
       }
-      const eventNumber = /^\d{1,6}$/.test(String(request.params.eventNumber)) ? Number(request.params.eventNumber) : 0;
-      if (eventNumber < 1) {
+      const link = this.resolveEventLink(String(request.params.eventNumber), requestedGame);
+      if (!link) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidEventId });
         return;
       }
-      const snapshot = await this.snapshot(eventPgDbpool, eventType, event, eventNumber);
+      const { game, eventNumber } = link;
+      const eventPgDbpool = EventGames.pool(game);
+      const snapshot = eventPgDbpool ? await this.snapshot(eventPgDbpool, game, eventType, event, eventNumber) : null;
       if (!snapshot) {
         response.status(ApiHelper.HTTP_NOT_FOUND).send({ error: RouteErrorMessagesEnum.EventNotFound });
         return;
       }
-      const html = EventPodiumCard.toHtml(snapshot.podium, ApiSeo.displayUrl(snapshot.podium.path));
+      const podium = { ...snapshot.podium, path: this.eventPath(eventType, game, eventNumber) };
+      const html = EventPodiumCard.toHtml(podium, ApiSeo.displayUrl(podium.path));
       const key = `seo:podium:${crypto.createHash('sha1').update(html).digest('hex').slice(0, 20)}`;
       if (
         HttpCache.handleConditional(request, response, {
@@ -84,13 +87,14 @@ export abstract class ApiEventPodium implements ApiHelper {
 
   private static async snapshot(
     pool: pg.Pool,
+    game: EventGame,
     eventType: string,
     event: PodiumEvent,
     eventNumber: number,
   ): Promise<PodiumSnapshot | null> {
     const stored = await this.readFrozen(pool, eventType, eventNumber);
     if (stored) return { podium: stored, frozen: true };
-    const computed = await this.compute(pool, eventType, event, eventNumber);
+    const computed = await this.compute(pool, game, eventType, event, eventNumber);
     if (!computed) return null;
     if (!computed.complete) return { podium: computed.podium, frozen: false };
     const frozen = await this.freeze(pool, eventType, eventNumber, computed.podium);
@@ -131,6 +135,7 @@ export abstract class ApiEventPodium implements ApiHelper {
 
   private static async compute(
     pool: pg.Pool,
+    game: EventGame,
     eventType: string,
     event: PodiumEvent,
     eventNumber: number,
@@ -157,7 +162,7 @@ export abstract class ApiEventPodium implements ApiHelper {
     ]);
     if (top.rows.length === 0) return null;
 
-    const lookups = await Promise.all(top.rows.map((row, index) => this.entry(row, index + 1)));
+    const lookups = await Promise.all(top.rows.map((row, index) => this.entry(row, game, index + 1)));
     const entries = lookups.map((lookup) => lookup.entry);
     const podium: EventPodium = {
       eventName: event.name,
@@ -165,15 +170,39 @@ export abstract class ApiEventPodium implements ApiHelper {
       collectedAt: header.rows[0]?.collect_date?.toISOString() ?? null,
       playerCount: Number(totals.rows[0]?.players ?? 0),
       serverCount: Number(totals.rows[0]?.servers ?? 0),
-      path: `/events/${eventType}/${eventNumber}`,
+      path: this.eventPath(eventType, game, eventNumber),
       entries,
     };
-    return { podium, complete: lookups.every((lookup) => lookup.complete) };
+    const settled = this.collectionSettled(header.rows[0]?.collect_date ?? null);
+    return { podium, complete: settled && lookups.every((lookup) => lookup.complete) };
   }
 
-  private static async entry(row: PodiumRow, rank: number): Promise<{ entry: PodiumEntry; complete: boolean }> {
+  private static resolveEventLink(
+    identifier: string,
+    requestedGame: EventGame,
+  ): { game: EventGame; eventNumber: number } | null {
+    const link = isLegacyEventNumber(identifier)
+      ? { game: requestedGame, eventNumber: Number(identifier) }
+      : decodeEventLinkCode(identifier);
+    return link && link.eventNumber >= 1 ? link : null;
+  }
+
+  private static eventPath(eventType: string, game: EventGame, eventNumber: number): string {
+    return `/events/${eventType}/${encodeEventLinkCode(game, eventNumber)}`;
+  }
+
+  private static collectionSettled(collectDate: Date | null): boolean {
+    if (!collectDate) return false;
+    return Date.now() - collectDate.getTime() >= this.FREEZE_AFTER_MS;
+  }
+
+  private static async entry(
+    row: PodiumRow,
+    game: EventGame,
+    rank: number,
+  ): Promise<{ entry: PodiumEntry; complete: boolean }> {
     let complete = true;
-    const tracked = await this.tracked(row).catch((error: unknown): null => {
+    const tracked = await this.tracked(row, game).catch((error: unknown): null => {
       complete = false;
       ApiHelper.logError(error, 'getEventPodiumCard');
       return null;
@@ -191,9 +220,9 @@ export abstract class ApiEventPodium implements ApiHelper {
     return { entry, complete };
   }
 
-  private static async tracked(row: PodiumRow): Promise<PodiumTrackedStats | null> {
+  private static async tracked(row: PodiumRow, game: EventGame): Promise<PodiumTrackedStats | null> {
     if (!row.player_id) return null;
-    const code = ApiHelper.ggeTrackerManager.getOuterServer(row.server as GgeTrackerServersEnum)?.code;
+    const code = EventGames.serverOfSuffix(row.server, game)?.code;
     if (!code) return null;
     const context = ApiProfiles.contextFor(Number(`${row.player_id}${code}`), new Set());
     if (!context) return null;

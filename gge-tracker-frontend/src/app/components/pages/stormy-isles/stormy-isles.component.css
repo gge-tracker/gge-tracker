@@ -1,33 +1,53 @@
-.si-header {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: space-between;
-  margin-bottom: 16px;
+:host {
+  --storm-scene-height: max(360px, 37.5cqw);
+  container-type: inline-size;
+  display: block;
+  position: relative;
 }
 
-.si-header-title {
-  align-items: center;
-  color: rgba(255, 255, 255, 0.9);
-  display: flex;
-  font-size: 1.25rem;
-  font-weight: 700;
-  gap: 10px;
+.storm-scene {
+  --scene-focus-x: 0.66;
+  --scene-focus-y: 0.4;
+  background: #0a1220;
+  height: var(--storm-scene-height);
+  left: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 0;
 }
 
-.si-header-icon {
-  filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.4));
-  height: 32px;
-  width: auto;
+.stormy-isles {
+  position: relative;
 }
 
-.si-header-date {
-  align-items: center;
-  color: rgba(255, 255, 255, 0.4);
+.storm-hero {
   display: flex;
-  font-size: 0.8rem;
-  gap: 6px;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-bottom: 1.25rem;
+  min-height: calc(var(--storm-scene-height) * 0.72);
+}
+
+.storm-hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 4cqw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.05;
+  margin: 0;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.75);
+}
+
+@media (max-width: 767.98px) {
+  .storm-scene {
+    --scene-focus-x: 0.72;
+  }
+
+  .storm-hero {
+    min-height: 210px;
+  }
 }
 
 .filters-section-title {
@@ -38,11 +58,4 @@
   letter-spacing: 0.04em;
   padding-bottom: 4px;
   text-transform: uppercase;
-}
-
-.si-response-time {
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 4px;
-  font-size: 0.72rem;
-  padding: 1px 6px;
 }

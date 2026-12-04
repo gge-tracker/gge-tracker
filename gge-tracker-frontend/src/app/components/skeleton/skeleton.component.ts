@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { SidebarService } from '@ggetracker-services/sidebar.service';
@@ -14,6 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   selector: 'app-skeleton',
   templateUrl: './skeleton.component.html',
   styleUrls: ['./skeleton.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     NgClass,
     SidebarComponent,

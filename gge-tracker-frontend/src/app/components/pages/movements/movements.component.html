@@ -1,7 +1,11 @@
+<app-layered-scene scene="movements" class="movement-scene" />
 <div class="container my-3 movements">
+  <header class="movement-hero">
+    <h1>{{ 'Mouvements' | translate }}</h1>
+  </header>
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
-      <app-search-form #searchForm [isInLoading]="isInLoading" [formFilters]="formFilters"
+      <app-search-form #searchForm [isInLoading]="isInLoading" [formFilters]="formFilters" [suggestionsEnabled]="true"
         [inputTip]="'Rechercher un joueur ou une alliance' | translate" [searchTypes]="{
           player: true,
           alliance: true
@@ -19,6 +23,7 @@
           ['level', 'Niveau' | translate, '/assets/lvl.png', true],
           ['pp', 'Points de puissance' | translate, '/assets/pp1.png', true],
           ['positionOld', 'Description' | translate, '', true],
+          ['previousOwner', 'Ancien propriétaire' | translate, '', true],
           ['date', 'Date' | translate, '', true],
           ['actions', '', '', true]
         ]" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
@@ -73,6 +78,23 @@
                   <span>{{ ((getDescription(movement.type, movement.positionOld, movement.positionNew).keyword) | translate) + ' '
                     + getDescription(movement.type, movement.positionOld, movement.positionNew).description }}</span>
                 </div>
+              </td>
+              <td class="text-center movement-previous-owner">
+                <span class="cell-label">{{ 'Ancien propriétaire' | translate }}</span>
+                @if (movement.previousOwner) {
+                  <span class="movement-previous-owner__names">
+                    @if (movement.previousOwnerId) {
+                      <a [routerLink]="['/', 'player', movement.previousOwnerId]" class="name-link">{{ movement.previousOwner }}</a>
+                    } @else {
+                      <span>{{ movement.previousOwner }}</span>
+                    }
+                    @if (movement.previousOwnerAllianceId && movement.previousOwnerAlliance) {
+                      <a [routerLink]="['/', 'alliance', movement.previousOwnerAllianceId]" class="name-link movement-previous-owner__alliance">{{ movement.previousOwnerAlliance }}</a>
+                    }
+                  </span>
+                } @else {
+                  -
+                }
               </td>
               <td class="col-footer text-center" [title]="movement.date | date">{{ movement.date | date: ('Date_1' | translate)}}</td>
               <td class="col-actions">
@@ -167,7 +189,7 @@
                     (blur)="onGenericBlur('min', 'honor')" (input)="onGenericInput('min', 'honor', $event)"
                     [title]="formFilters.minHonor" [placeholder]="'Honneur min.' | translate" [attr.aria-label]="'Honneur min.' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="honorMax"
                     [value]="displayFormValues.honor.max" (focus)="onGenericFocus('max', 'honor')"
@@ -187,7 +209,7 @@
                     (blur)="onGenericBlur('min', 'might')" (input)="onGenericInput('min', 'might', $event)"
                     [title]="formFilters.minMight" [placeholder]="'Puissance min' | translate" [attr.aria-label]="'Puissance min' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="mightMax"
                     [value]="displayFormValues.might.max" (focus)="onGenericFocus('max', 'might')"
@@ -209,7 +231,7 @@
                     (blur)="onGenericBlur('min', 'loot')" (input)="onGenericInput('min', 'loot', $event)"
                     [title]="formFilters.minLoot" [placeholder]="'Pillage min.' | translate" [attr.aria-label]="'Pillage min.' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="lootMax"
                     [value]="displayFormValues.loot.max" (focus)="onGenericFocus('max', 'loot')"
@@ -228,7 +250,7 @@
                     [(ngModel)]="formFilters.minLevel" [title]="formFilters.minLevel"
                     [placeholder]="'Niveau min' | translate" [attr.aria-label]="'Niveau min' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="levelMax"
                     [(ngModel)]="formFilters.maxLevel" [title]="formFilters.maxLevel"
@@ -249,7 +271,7 @@
                     (blur)="onGenericBlur('min', 'fame')" (input)="onGenericInput('min', 'fame', $event)"
                     [title]="formFilters.minFame" [placeholder]="'Gloire min.' | translate" [attr.aria-label]="'Gloire min.' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="fameMax"
                     [value]="displayFormValues.fame.max" (focus)="onGenericFocus('max', 'fame')"
@@ -269,7 +291,7 @@
                     (blur)="onGenericBlur('min', 'castleCount')" (input)="onGenericInput('min', 'castleCount', $event)"
                     [title]="formFilters.castleCountMin" [placeholder]="'Châteaux min.' | translate" [attr.aria-label]="'Châteaux min.' | translate">
                   <span field separator>
-                    <lucide-icon [img]="ArrowBigRightDash" [size]="16"></lucide-icon>
+                    <svg [lucideIcon]="ArrowBigRightDash" [size]="16"></svg>
                   </span>
                   <input field type="text" id="castleCountMax"
                     [value]="displayFormValues.castleCount.max" (focus)="onGenericFocus('max', 'castleCount')"

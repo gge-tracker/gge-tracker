@@ -6,10 +6,6 @@
   flex: auto;
 }
 
-select.decorated option:hover {
-  box-shadow: 0 0 10px 100px #1882a8 inset;
-}
-
 .modern-select {
   -moz-appearance: none;
   -webkit-appearance: none;

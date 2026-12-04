@@ -13,6 +13,9 @@ BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 SERVER="$1"
 
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/fill-pause.sh"
+
+fill_pause_active && exit 0
 
 load_server_config "$SERVER"
 LOG_SUFFIX=$SERVER
@@ -29,7 +32,6 @@ exec docker run --rm --init --network backend --env-file=$BASE_SCRIPT_DIR/.env \
     -e CLICKHOUSE_DB=$CLICKHOUSE_DB \
     -e LOG_SUFFIX=$LOG_SUFFIX \
     -e CONNECTION_LIMIT=$CONNECTION_LIMIT \
-    -e TARGET_ID_SERVER=$TARGET_ID_SERVER \
     -e TARGET_PG_DB=$TARGET_PG_DB \
     -e TARGET_MYSQL_DB=$TARGET_MYSQL_DB \
     -e TARGET_CLICKHOUSE_DB=$TARGET_CLICKHOUSE_DB \

@@ -27,3 +27,22 @@ export const stripTrailingDigits = (text: string): string => {
   while (end > 0 && text[end - 1] >= '0' && text[end - 1] <= '9') end--;
   return text.slice(0, end);
 };
+
+/**
+ * Appends a colon or an exclamation mark the way the language writes it: French puts a space before both
+ */
+export const punctuate = (text: string, mark: ':' | '!', lang: string): string =>
+  text + (lang === 'fr' ? ' ' : '') + mark;
+
+/**
+ * Writes a YYYY-MM month the way the language does inside a sentence: "marzo de 2026", "2026. március", "март 2026 г."
+ */
+export const monthInSentence = (yearMonth: string, locale: string): string => {
+  const [year, month] = yearMonth.split('-').map(Number);
+  const format = new Intl.DateTimeFormat(`${locale}-u-ca-gregory-nu-latn`, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return format.format(Date.UTC(year, month - 1, 1));
+};

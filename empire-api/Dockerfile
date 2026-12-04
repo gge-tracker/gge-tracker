@@ -11,7 +11,7 @@
 #                                                                                    #
 ######################################################################################
 
-FROM node:24-slim AS builder
+FROM node:26-slim AS builder
 
 WORKDIR /app
 
@@ -23,7 +23,7 @@ COPY tsconfig.json ./
 
 RUN node_modules/.bin/tsc
 
-FROM node:24-slim
+FROM node:26-slim
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -31,9 +31,11 @@ ENV NODE_ENV=production
 COPY --from=builder /app/dist ./dist
 COPY package*.json ./
 
-RUN npm ci --omit=dev --ignore-scripts \
+RUN apt-get update && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm ci --omit=dev --ignore-scripts \
     && mv dist/* . \
-    && rm -rf dist
+    && rm -rf dist /root/.npm /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 USER node
 

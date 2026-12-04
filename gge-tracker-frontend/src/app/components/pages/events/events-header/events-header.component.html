@@ -8,14 +8,14 @@
 
   <div class="event-info-box">
     <div class="event-info-item">
-      <lucide-icon [img]="CalendarDays" class="lucide-icon"></lucide-icon>
+      <svg [lucideIcon]="CalendarDays" class="lucide-icon"></svg>
       <span>
         {{ 'Événement du 0 au 0' | translate: { start: (from() | date: (dateFormat() | translate)), end: (to() | date: (dateFormat() | translate)) } }}
       </span>
     </div>
 
     <div class="event-info-item">
-      <lucide-icon [img]="Users" class="lucide-icon"></lucide-icon>
+      <svg [lucideIcon]="Users" class="lucide-icon"></svg>
       <span>
         {{ nbPlayers() | formatNumber }} {{ 'Joueurs' | translate | lowercase }}
       </span>

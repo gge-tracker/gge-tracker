@@ -17,10 +17,9 @@ import {
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { FollowService } from '@ggetracker-services/follow.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
-import { TranslateModule } from '@ngx-translate/core';
-import { ArrowBigRightDash, LucideAngularModule } from 'lucide-angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
 import { PlayerTableContentComponent } from './player-table-content/player-table-content.component';
-import { IconComponent } from '@ggetracker-components/icon/icon.component';
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
 import { IconToggleComponent } from './icon-toggle/icon-toggle.component';
 import { NgSelectModule } from '@ng-select/ng-select';
@@ -30,6 +29,10 @@ import { GlobalPlayersComponent } from './global-players/global-players.componen
 type PlayersScope = 'server' | 'global';
 
 type FilterField = 'honor' | 'loot' | 'level' | 'might' | 'mightAllTime' | 'fame' | 'castleCount' | 'allianceMight';
+
+type PlayersPreset = 'recruits' | 'recentlyLeft' | 'inactiveTargets';
+
+const RECENTLY_LEFT_DAYS = '7';
 
 interface FormFilters {
   minHonor: string;
@@ -54,6 +57,7 @@ interface FormFilters {
   isFiltered: boolean;
   inactiveFilter: string;
   ruinFilter: string;
+  leftAllianceDays: string;
   playerCastleDistance: string;
   allianceRankFilter: string[];
 }
@@ -68,10 +72,8 @@ interface FormFilters {
     FormsModule,
     TableComponent,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     PlayerTableContentComponent,
-    LucideAngularModule,
-    IconComponent,
     IconToggleComponent,
     NgSelectModule,
     ModalFormGroupComponent,
@@ -182,14 +184,16 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     isFiltered: false,
     inactiveFilter: '1',
     ruinFilter: '-1',
+    leftAllianceDays: '',
     playerCastleDistance: '',
     allianceRankFilter: ['0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
     kingdomFilter: ['999'],
     stormyIslandsFilter: '-1',
   };
   public defaultFormFilters!: FormFilters;
-  public readonly ArrowBigRightDash = ArrowBigRightDash;
+  public readonly ArrowBigRightDash = LucideArrowBigRightDash;
   public readonly serverService = inject(ServerService);
+  public readonly recentlyLeftDays = RECENTLY_LEFT_DAYS;
   public displayFormValues = {
     might: { min: '', max: '' },
     mightAllTime: { min: '', max: '' },
@@ -472,6 +476,29 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     this.popupIsInLoading = false;
   }
 
+  public get activePreset(): PlayersPreset | null {
+    const current = JSON.stringify({ ...this.formFilters, isFiltered: false });
+    const presets: PlayersPreset[] = ['recruits', 'recentlyLeft', 'inactiveTargets'];
+    return presets.find((preset) => JSON.stringify(this.presetState(preset)) === current) ?? null;
+  }
+
+  public get mePlayerName(): string | null {
+    return this.followService.me()?.playerName ?? null;
+  }
+
+  public onAllianceFilterChanged(value: string): void {
+    if (value !== '0') this.formFilters.leftAllianceDays = '';
+  }
+
+  public togglePreset(preset: PlayersPreset): void {
+    const wasActive = this.activePreset === preset;
+    Object.assign(this.formFilters, wasActive ? this.presetBase() : this.presetState(preset));
+    this.updateDisplayFormValues();
+    const nearMe = !wasActive && preset === 'inactiveTargets' && this.formFilters.playerCastleDistance !== '';
+    this.sort = nearMe ? 'distance' : 'might_current';
+    this.reverse = !nearMe;
+  }
+
   public async saveFilters(): Promise<void> {
     this.validateFilters('saveFilters');
     const filtersToSave = {
@@ -673,6 +700,33 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     );
   }
 
+  private presetBase(): typeof this.formFilters {
+    const base = structuredClone(this.formFilters);
+    for (const key of PlayersComponent.RANGE_FILTER_KEYS) base[key] = '';
+    for (const key of PlayersComponent.TRISTATE_FILTER_KEYS) base[key] = '-1';
+    base.inactiveFilter = '1';
+    base.playerCastleDistance = '';
+    base.leftAllianceDays = '';
+    base.allianceRankFilter = base.allianceRankFilter.map(() => '0');
+    base.kingdomFilter = ['999'];
+    base.isFiltered = false;
+    return base;
+  }
+
+  private presetState(preset: PlayersPreset): typeof this.formFilters {
+    const filters = {
+      recruits: { allianceFilter: '0', banFilter: '0' },
+      recentlyLeft: { allianceFilter: '0', banFilter: '0', leftAllianceDays: RECENTLY_LEFT_DAYS },
+      inactiveTargets: {
+        inactiveFilter: '0',
+        protectionFilter: '0',
+        banFilter: '0',
+        playerCastleDistance: this.mePlayerName ?? '',
+      },
+    }[preset];
+    return { ...this.presetBase(), ...filters };
+  }
+
   private applyPageSize(): void {
     this.pageSize = this.clampPageSize(this.pageSizeInput);
     this.pageSizeInput = this.pageSize;
@@ -760,6 +814,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       if (this.formFilters[key] !== '-1') filters[key] = this.formFilters[key];
     }
     if (this.formFilters.playerCastleDistance) filters['playerNameForDistance'] = this.formFilters.playerCastleDistance;
+    if (this.formFilters.leftAllianceDays) filters['leftAllianceDays'] = this.formFilters.leftAllianceDays;
     if (this.formFilters.allianceRankFilter.includes('1')) {
       filters['allianceRankFilter'] = this.formFilters.allianceRankFilter
         .map((value, index) => (value === '1' ? index : null))

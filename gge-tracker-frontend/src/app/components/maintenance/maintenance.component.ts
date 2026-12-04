@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { TroopsAnimationComponent } from './troops-animation/troops-animation.component';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
@@ -8,6 +8,7 @@ import { ApiRestService } from '@ggetracker-services/api-rest.service';
   imports: [TroopsAnimationComponent],
   templateUrl: './maintenance.component.html',
   styleUrl: './maintenance.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class MaintenanceComponent {

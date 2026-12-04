@@ -1,14 +1,19 @@
 import * as express from 'express';
 import * as crypto from 'node:crypto';
-import { RateLimiterRedis, RateLimiterRes } from 'rate-limiter-flexible';
-import { commandOptions } from 'redis';
 import { ApiHelper } from '../helper/api-helper';
-import { ClientIp } from '../helper/client-ip';
 import { HttpCache } from '../helper/http-cache';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
+import { RenderBusyError } from '../managers/puperteer.manager';
+import { RenderBudget, SHARE_CARD_RENDER_BUDGET } from '../guard/render-budget';
 import { ApiProfiles, ProfileContext } from './api-profiles';
+import { SearchCrawler } from '../helper/search-crawler';
 import { SeoHead } from '../helper/seo-head';
-import { ShareCard, ShareCardRenderer, ShareCardStat } from '../services/share-card-renderer';
+import {
+  SHARE_CARD_TEMPLATE_VERSION,
+  ShareCard,
+  ShareCardRenderer,
+  ShareCardStat,
+} from '../services/share-card-renderer';
 
 type ShareSubject = 'player' | 'alliance';
 
@@ -23,6 +28,11 @@ interface SharePreview {
   dataVersion: string | null;
 }
 
+export interface CachedCardOptions {
+  budget?: RenderBudget;
+  ttlSeconds?: number;
+}
+
 interface MightTrend {
   delta: number;
   days: number;
@@ -34,12 +44,9 @@ export abstract class ApiSeo implements ApiHelper {
 
   private static readonly PREVIEW_TTL_SECONDS = 3600;
   private static readonly CARD_TTL_SECONDS = 24 * 3600;
-  private static readonly RENDERS_PER_MINUTE = Number(process.env.SEO_RENDERS_PER_MINUTE) || 60;
   private static readonly GENERIC_TITLE = 'GGE Tracker - Advanced Stats for Goodgame Empire';
   private static readonly GENERIC_DESCRIPTION =
     'Community analytics tool for Goodgame Empire. Visualize your castles, explore interactive maps, track alliances, dungeons, and analyze event statistics.';
-
-  private static renderLimiter: RateLimiterRedis | null = null;
 
   public static async getPlayerHead(request: express.Request, response: express.Response): Promise<void> {
     await this.sendHead(request, response, 'player', request.params.playerId);
@@ -62,8 +69,24 @@ export abstract class ApiSeo implements ApiHelper {
     response: express.Response,
     key: string,
     render: () => Promise<Buffer>,
+    options: CachedCardOptions = {},
   ): Promise<void> {
-    const image = await this.cachedCard(request, key, render);
+    const image = await this.cachedCard(request, response, key, render, options).catch((error: unknown) => {
+      if (error instanceof RenderBusyError) return 'busy' as const;
+      throw error;
+    });
+    if (image === 'search-crawler') {
+      response.setHeader('Cache-Control', 'no-store');
+      response.redirect(ApiHelper.HTTP_FOUND, SeoHead.genericImage());
+      return;
+    }
+    if (image === 'busy') {
+      response.setHeader('Retry-After', '120');
+      response
+        .status(ApiHelper.HTTP_SERVICE_UNAVAILABLE)
+        .send({ error: RouteErrorMessagesEnum.GenericServiceUnavailable });
+      return;
+    }
     if (!image) {
       response.setHeader('Retry-After', '60');
       response.status(ApiHelper.HTTP_TOO_MANY_REQUESTS).send({ error: RouteErrorMessagesEnum.RateLimited });
@@ -86,7 +109,10 @@ export abstract class ApiSeo implements ApiHelper {
   ): Promise<void> {
     try {
       const preview = await this.preview(subject, rawId);
-      const etag = HttpCache.etagFromCacheKey(`seo-head:${preview.cacheKey}:${SeoHead.siteUrl()}:${SeoHead.apiUrl()}`);
+      const forSearch = SearchCrawler.matches(request);
+      const etag = HttpCache.etagFromCacheKey(
+        `seo-head:${preview.cacheKey}:${forSearch ? 'search' : 'unfurl'}:${SeoHead.siteUrl()}:${SeoHead.apiUrl()}`,
+      );
       if (
         HttpCache.handleConditional(request, response, {
           etag,
@@ -97,7 +123,7 @@ export abstract class ApiSeo implements ApiHelper {
         return;
       }
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
-      response.status(ApiHelper.HTTP_OK).send(this.toHeadDocument(preview));
+      response.status(ApiHelper.HTTP_OK).send(this.toHeadDocument(preview, forSearch));
     } catch (error) {
       const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);
       response.status(code).send({ error: message });
@@ -131,37 +157,25 @@ export abstract class ApiSeo implements ApiHelper {
     }
   }
 
-  /** Null when the image must be rendered and the caller spent its render budget */
+  /** Null when the image must be rendered and the caller spent its render budget; search crawlers never start one */
   private static async cachedCard(
     request: express.Request,
+    response: express.Response,
     key: string,
     render: () => Promise<Buffer>,
-  ): Promise<Buffer | null> {
-    const cached = await ApiHelper.redisClient
-      .get(commandOptions({ returnBuffers: true }), key)
-      .catch((): null => null);
+    options: CachedCardOptions,
+  ): Promise<Buffer | 'search-crawler' | null> {
+    const cached = await ApiHelper.redisClient.getBuffer(key).catch((): null => null);
     if (cached) return cached;
-    if (!(await this.withinRenderBudget(request))) return null;
+    if (SearchCrawler.matches(request) && key !== this.genericCardKey()) return 'search-crawler';
+    if (!(await (options.budget ?? SHARE_CARD_RENDER_BUDGET).allows(request, response))) return null;
     const image = await render();
-    void ApiHelper.redisClient.setEx(key, this.CARD_TTL_SECONDS, image).catch((): null => null);
+    void ApiHelper.redisClient.setEx(key, options.ttlSeconds ?? this.CARD_TTL_SECONDS, image).catch((): null => null);
     return image;
   }
 
-  private static async withinRenderBudget(request: express.Request): Promise<boolean> {
-    this.renderLimiter ??= new RateLimiterRedis({
-      storeClient: ApiHelper.redisClient,
-      useRedisPackage: true,
-      keyPrefix: 'seo-render',
-      points: this.RENDERS_PER_MINUTE,
-      duration: 60,
-    });
-    try {
-      await this.renderLimiter.consume(ClientIp.resolve(request));
-      return true;
-    } catch (error) {
-      if (error instanceof RateLimiterRes) return false;
-      throw error;
-    }
+  private static genericCardKey(): string {
+    return this.cardKey(this.genericPreview().card);
   }
 
   private static cardKey(card: ShareCard): string {
@@ -169,7 +183,11 @@ export abstract class ApiSeo implements ApiHelper {
   }
 
   private static cardDigest(card: ShareCard): string {
-    return crypto.createHash('sha1').update(JSON.stringify(card)).digest('hex').slice(0, 20);
+    return crypto
+      .createHash('sha1')
+      .update(`${SHARE_CARD_TEMPLATE_VERSION}:${JSON.stringify(card)}`)
+      .digest('hex')
+      .slice(0, 20);
   }
 
   private static async preview(subject: ShareSubject, rawId: unknown): Promise<SharePreview> {
@@ -232,9 +250,7 @@ export abstract class ApiSeo implements ApiHelper {
         value: `#${ShareCardRenderer.grouped(mightRank)}`,
         detail: `of ${ShareCardRenderer.grouped(rankedPlayers)} players`,
       },
-      legendaryLevel > 0
-        ? { label: 'Level', value: String(legendaryLevel), detail: 'Legendary' }
-        : { label: 'Level', value: String(level) },
+      { label: 'Weekly loot', value: ShareCardRenderer.compact(Number(identity.loot_current)) },
     ];
     return {
       found: true,
@@ -246,6 +262,8 @@ export abstract class ApiSeo implements ApiHelper {
         kind: 'Player',
         title: name,
         subtitle: allianceName ?? 'No alliance',
+        subtitleMuted: allianceName === null,
+        level: { level, legendary: legendaryLevel },
         server,
         stats,
         footer: this.displayUrl(path),
@@ -371,15 +389,17 @@ export abstract class ApiSeo implements ApiHelper {
     };
   }
 
-  private static toHeadDocument(preview: SharePreview): string {
+  // Search engines fetched ~64k distinct cards in two weeks for a thumbnail nobody sees, against ~500 real unfurls
+  private static toHeadDocument(preview: SharePreview, forSearch: boolean): string {
     return SeoHead.render({
       path: preview.path,
       title: preview.title,
       description: preview.description,
       heading: preview.card.title,
-      image: preview.found
-        ? `${SeoHead.apiUrl()}/assets/og${preview.path}.jpg?v=${this.cardDigest(preview.card)}`
-        : SeoHead.genericImage(),
+      image:
+        preview.found && !forSearch
+          ? `${SeoHead.apiUrl()}/assets/og${preview.path}.jpg?v=${this.cardDigest(preview.card)}`
+          : SeoHead.genericImage(),
       imageAlt: preview.imageAlt,
       indexable: preview.found,
       type: preview.found ? 'profile' : 'website',

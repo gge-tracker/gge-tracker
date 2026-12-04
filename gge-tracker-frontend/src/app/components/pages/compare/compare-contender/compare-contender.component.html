@@ -4,7 +4,7 @@
       <span class="contender-server">{{ current.server }}</span>
       <button type="button" class="contender-clear" (click)="clear.emit()"
         [attr.aria-label]="'Réinitialiser' | translate" [title]="'Réinitialiser' | translate">
-        <lucide-icon [img]="X" [size]="16"></lucide-icon>
+        <svg [lucideIcon]="X" [size]="16"></svg>
       </button>
     </div>
     <h2 class="contender-name" [title]="current.name">{{ current.name }}</h2>
@@ -30,7 +30,7 @@
       }
     </div>
     <a class="contender-profile" [routerLink]="current.profileLink">
-      <lucide-icon [img]="OpenProfile" [size]="14"></lucide-icon>
+      <svg [lucideIcon]="OpenProfile" [size]="14"></svg>
       <span>{{ (subject() === 'players' ? 'Voir le joueur' : 'Voir le détail') | translate }}</span>
     </a>
   </article>
@@ -74,7 +74,7 @@
         }
       </div>
       <button type="submit" [attr.aria-label]="'Rechercher' | translate" [disabled]="!query.trim()">
-        <lucide-icon [img]="Search" [size]="18"></lucide-icon>
+        <svg [lucideIcon]="Search" [size]="18"></svg>
       </button>
     </div>
     @if (error(); as message) {

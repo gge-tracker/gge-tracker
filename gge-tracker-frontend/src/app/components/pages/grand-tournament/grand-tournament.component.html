@@ -7,10 +7,8 @@
       <h1>{{ 'Le Grand Tournoi' | translate }}</h1>
       <p>{{ 'grand-tournament-intro' | translate }}</p>
     </header>
-    @if (!isEventMissing) {
-      <app-event-timeline [events]="events" [currentDate]="currentDate" [isLoading]="isDataLoading"
-        (dateChange)="loadDate($event)" />
-    }
+    <app-event-timeline [events]="events" [currentDate]="currentDate" [isLoading]="isDataLoading || isInLoading"
+      [game]="game" (dateChange)="loadDate($event)" (gameChange)="selectGame($event)" />
     <div class="tournaments-panel p-3 rounded-4">
       <div class="mb-3">
         <app-search-form #searchForm [formFilters]="null" [isInLoading]="isInLoading"
@@ -21,6 +19,33 @@
       @if (isEventMissing && !isInLoading) {
         <p class="empty-state text-center my-5">{{ 'Aucun Grand Tournoi enregistré pour le moment' | translate }}</p>
       } @else {
+        @if (myAlliance; as mine) {
+          <app-my-standing class="mb-3" nameId="tournament-my-alliance-name" [label]="'home.my-alliance' | translate"
+            [name]="mine.allianceName" [figures]="[
+              { label: 'Sous-division' | translate, value: '' + mine.standing.subdivision },
+              { label: 'Rang' | translate, value: '#' + mine.standing.rank },
+              { label: 'Points' | translate, value: (mine.standing.score | number) ?? '' }
+            ]">
+            <img standingBadge [src]="'/assets/gt/division' + mine.standing.division + '.png'" width="42" height="42"
+              [alt]="('Division' | translate) + ' ' + (divisionNames[mine.standing.division - 1] | translate)"
+              [title]="('Division' | translate) + ' ' + (divisionNames[mine.standing.division - 1] | translate)">
+            <ng-container standingActions>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="showMyAllianceSubdivision(mine)"
+                [title]="('Filtrer' | translate) + ' (' + ('Sous-division' | translate) + ' ' + mine.standing.subdivision + ')'">
+                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                {{ 'Sous-division' | translate }} {{ mine.standing.subdivision }}
+              </button>
+              <button type="button" class="action-icon button-reset" [class.analyzing]="analyzingAllianceId === mine.allianceId"
+                [disabled]="analyzingAllianceId !== null" [attr.aria-busy]="analyzingAllianceId === mine.allianceId"
+                (click)="analyzeMyAlliance(mine)" [title]="'Score' | translate" [attr.aria-label]="'Score' | translate">
+                <img src="/assets/icon_points.png" alt="" height="24" class="btn-icon">
+                @if (analyzingAllianceId === mine.allianceId) {
+                  <span class="analyze-spinner" aria-hidden="true"></span>
+                }
+              </button>
+            </ng-container>
+          </app-my-standing>
+        }
         <div class="division-row text-center mb-3">
           <div class="d-flex justify-content-center gap-3 flex-wrap">
             @for (i of [1,2,3,4,5]; track i) {
@@ -32,6 +57,29 @@
               </button>
             }
           </div>
+          @if (divisionRule; as rule) {
+            <p class="division-rule">
+              @if (rule.type === 'qualification') {
+                <span class="division-rule-mode">{{ 'Phase de qualification' | translate }}</span>
+              } @else {
+                @if (rule.type === 'adjustment') {
+                  <span class="division-rule-mode">{{ 'Phase ajustement' | translate }}</span>
+                }
+                @if (rule.promotes > 0) {
+                  <span class="division-rule-up">
+                    <i class="fas fa-caret-up" aria-hidden="true"></i>
+                    {{ 'Montent en - 0' | translate: { count: rule.promotes, division: (divisionNames[division.current_division] | translate) } }}
+                  </span>
+                }
+                @if (rule.demotes > 0) {
+                  <span class="division-rule-down">
+                    <i class="fas fa-caret-down" aria-hidden="true"></i>
+                    {{ 'Descendent en - 0' | translate: { count: rule.demotes, division: (divisionNames[division.current_division - 2] | translate) } }}
+                  </span>
+                }
+              }
+            </p>
+          }
         </div>
         <div class="mt-2">
           <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
@@ -50,7 +98,7 @@
               </tr>
             }
             @for (alliance of alliances; track alliance; let i = $index) {
-              <tr>
+              <tr [class.division-row-up]="movementOf(alliance) === 'up'" [class.division-row-down]="movementOf(alliance) === 'down'">
                 <td class="col-rank full-width">
                   <span class="mobile-only">#</span>
                   {{ (pagination.current_page-1) * 10 + i + 1 }}
@@ -85,7 +133,24 @@
                   }
                 </td>
                 <td>
-                  <span class="cell-label">{{ 'Classement dans la sous-division' | translate }}</span>{{ alliance.rank }}</td>
+                  <span class="cell-label">{{ 'Classement dans la sous-division' | translate }}</span>{{ alliance.rank }}
+                  @switch (movementOf(alliance)) {
+                    @case ('up') {
+                      <span class="division-move up"
+                        [title]="'Monte en - 0' | translate: { division: (divisionNames[alliance.projected_division! - 1] | translate) }">
+                        <i class="fas fa-caret-up" aria-hidden="true"></i>
+                        <img [src]="'/assets/gt/division' + alliance.projected_division + '.png'" width="22" height="22" alt="">
+                      </span>
+                    }
+                    @case ('down') {
+                      <span class="division-move down"
+                        [title]="'Descend en - 0' | translate: { division: (divisionNames[alliance.projected_division! - 1] | translate) }">
+                        <i class="fas fa-caret-down" aria-hidden="true"></i>
+                        <img [src]="'/assets/gt/division' + alliance.projected_division + '.png'" width="22" height="22" alt="">
+                      </span>
+                    }
+                  }
+                </td>
                   <td class="col-actions">
                     <button type="button" class="action-icon button-reset" [class.disabled]="alliance.disabled"
                       [class.analyzing]="analyzingAllianceId === alliance.alliance_id"

@@ -3,6 +3,7 @@ import * as pg from 'pg';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
 import { DEFAULT_LOOT_RESET, lootWeekEnd } from '../helper/loot-reset';
+import { qNumber } from '../helper/parse-query';
 import { NodeClickHouseClient } from '@clickhouse/client/dist/client';
 
 interface PlayerStatisticsOptions {
@@ -31,9 +32,13 @@ interface PlayerStatisticsOptions {
  */
 export abstract class ApiStatistics implements ApiHelper {
   /**
-   * The two histories that are sampled continuously rather than run as events
+   * The histories that are sampled continuously rather than run as events
    */
-  private static readonly CONTINUOUS_TABLES = new Set(['player_might_history', 'player_loot_history']);
+  private static readonly CONTINUOUS_TABLES = new Set([
+    'player_might_history',
+    'player_loot_history',
+    'player_glory_history',
+  ]);
 
   private static readonly WEEKLY_RESET_TABLES = new Set(['player_loot_history']);
 
@@ -76,8 +81,7 @@ export abstract class ApiStatistics implements ApiHelper {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidEventName });
         return;
       }
-      const parsedLimit = Number.parseInt(String(request.query.limit ?? ''), 10);
-      const rowLimit = Number.isInteger(parsedLimit) && parsedLimit >= 0 ? parsedLimit : null;
+      const rowLimit = qNumber({ min: 0 }).parse(request.query.limit) ?? null;
 
       /* ---------------------------------
        * Cache validation
@@ -103,6 +107,14 @@ export abstract class ApiStatistics implements ApiHelper {
        * --------------------------------- */
       try {
         const statistics = await this.getPlayersEventsStatisticsFromAllianceId(allianceId);
+        if (statistics.error === RouteErrorMessagesEnum.InvalidAllianceId) {
+          response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidAllianceId });
+          return;
+        }
+        if (statistics.error === RouteErrorMessagesEnum.AllianceNotFound) {
+          response.status(ApiHelper.HTTP_NOT_FOUND).send({ error: RouteErrorMessagesEnum.AllianceNotFound });
+          return;
+        }
         if (statistics.error) throw new Error(statistics.error);
         const data = {
           diffs: statistics.diffs,
@@ -390,7 +402,7 @@ export abstract class ApiStatistics implements ApiHelper {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidPlayerId });
         return;
       }
-      const eventName = request.params.eventName;
+      const eventName = ApiHelper.routeParam(request, 'eventName');
       const isWeeklyReset = this.WEEKLY_RESET_TABLES.has(eventName);
       if (
         !ApiHelper.ggeTrackerManager.getOlapEventTables().includes(eventName) ||
@@ -464,12 +476,12 @@ export abstract class ApiStatistics implements ApiHelper {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidPlayerId });
         return;
       }
-      const eventName = request.params.eventName;
+      const eventName = ApiHelper.routeParam(request, 'eventName');
       if (!ApiHelper.ggeTrackerManager.getOlapEventTables().includes(eventName)) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidEventName });
         return;
       }
-      const duration = Number.parseInt(request.params.duration);
+      const duration = Number.parseInt(ApiHelper.routeParam(request, 'duration'));
       if (Number.isNaN(duration) || duration < 0 || duration > 365) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidDuration });
         return;
@@ -855,31 +867,9 @@ export abstract class ApiStatistics implements ApiHelper {
           /* ---------------------------------
            * Build and execute query
            * --------------------------------- */
-          let limit = 0;
-          switch (table) {
-            case 'player_might_history': {
-              limit = 10;
-              break;
-            }
-            case 'player_loot_history': {
-              limit = 21;
-              break;
-            }
-            default: {
-              limit = 30;
-            }
-          }
-          const query = `
-            SELECT
-            player_id,
-            formatDateTime(created_at, '%Y-%m-%dT%H:%i:%S.000Z', 'UTC') AS date,
-            point
-            FROM ${database}.${table}
-            WHERE player_id IN (${ids.map((id) => `'${id}'`).join(',')})
-            AND created_at >= now() - INTERVAL ${limit} DAY
-            ORDER BY created_at DESC
-          `;
-          const clickhouseResult = await clickhouseClient.query({ query });
+          const clickhouseResult = await clickhouseClient.query({
+            query: this.buildAllianceHistoryQuery(database, table, ids),
+          });
           const result = await clickhouseResult.json();
           points[table] = result.data.map((row: any) => {
             return {
@@ -907,6 +897,34 @@ export abstract class ApiStatistics implements ApiHelper {
     } catch {
       return { error: RouteErrorMessagesEnum.GenericInternalServerError };
     }
+  }
+
+  private static buildAllianceHistoryQuery(database: string, table: string, ids: number[]): string {
+    const players = ids.map((id) => `'${id}'`).join(',');
+    if (table === 'player_glory_history') {
+      return `
+        SELECT
+          player_id,
+          formatDateTime(toStartOfDay(created_at), '%Y-%m-%dT%H:%i:%S.000Z', 'UTC') AS date,
+          argMax(point, created_at) AS point
+        FROM ${database}.${table}
+        WHERE player_id IN (${players})
+        AND created_at >= now() - INTERVAL 90 DAY
+        GROUP BY player_id, date
+        ORDER BY date ASC
+      `;
+    }
+    const daysByTable: Record<string, number> = { player_might_history: 10, player_loot_history: 21 };
+    return `
+      SELECT
+      player_id,
+      formatDateTime(created_at, '%Y-%m-%dT%H:%i:%S.000Z', 'UTC') AS date,
+      point
+      FROM ${database}.${table}
+      WHERE player_id IN (${players})
+      AND created_at >= now() - INTERVAL ${daysByTable[table] ?? 30} DAY
+      ORDER BY created_at DESC
+    `;
   }
 
   /**
@@ -976,8 +994,7 @@ export abstract class ApiStatistics implements ApiHelper {
     /* ---------------------------------
      * limit and dedup: presentation only
      * --------------------------------- */
-    const parsedLimit = Number.parseInt(String(request.query.limit ?? ''), 10);
-    const limit = Number.isInteger(parsedLimit) && parsedLimit >= 0 ? parsedLimit : null;
+    const limit = qNumber({ min: 0 }).parse(request.query.limit) ?? null;
     const rawDedup = ApiHelper.getParsedString(request.query.dedup);
     const dedup = rawDedup === '1' || rawDedup === 'true';
 
@@ -1574,7 +1591,7 @@ export abstract class ApiStatistics implements ApiHelper {
           if (!database) {
             throw new Error(RouteErrorMessagesEnum.GenericInternalServerError);
           }
-          if (table === 'player_might_history' || table === 'player_loot_history') {
+          if (this.CONTINUOUS_TABLES.has(table)) {
             // Special handling for tables without event_dates. They will return only actual entries
             const query = `
               SELECT

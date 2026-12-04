@@ -11,7 +11,7 @@
 #                                                                                    #
 ######################################################################################
 
-FROM node:24-alpine
+FROM node:26-alpine AS build
 
 WORKDIR /app
 
@@ -23,6 +23,18 @@ RUN npm ci --ignore-scripts
 COPY src/ ./src/
 
 RUN node_modules/.bin/tsc
+
+FROM node:26-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN apk upgrade --no-cache \
+    && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+    && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
+COPY --from=build /app/dist ./dist
 
 USER node
 

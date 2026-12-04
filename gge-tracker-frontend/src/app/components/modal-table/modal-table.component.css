@@ -3,6 +3,7 @@
   --accent-2: #059669;
   --accent-subtle: rgba(8, 145, 178, 0.08);
   --border: var(--gge-parchment-line);
+  --head-hover: #dcc89f;
   --muted: #64748b;
   --radius: 10px;
   --shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.05);
@@ -105,7 +106,7 @@
 }
 
 :host ::ng-deep .modern-table thead th:hover {
-  background: #dcc89f;
+  background: var(--head-hover);
   color: var(--accent);
 }
 
@@ -148,13 +149,12 @@
 .pagination-modern {
   border-top: 1px solid var(--border);
   padding: 9px 14px;
-  background: #f9f9f9;
-
+  background: var(--gge-parchment-deep);
 }
 
 .pagination-modern .btn {
   align-items: center;
-  background: #f8fafc;
+  background: var(--gge-parchment-light);
   border-radius: 999px;
   border: 1px solid var(--border);
   color: var(--text-secondary);
@@ -178,9 +178,9 @@
 }
 
 .pagination-modern .btn:disabled {
-  color: #cbd5e1;
+  color: var(--muted);
   cursor: not-allowed;
-  opacity: 1;
+  opacity: 0.4;
   pointer-events: none;
 }
 

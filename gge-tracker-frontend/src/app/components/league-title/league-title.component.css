@@ -1,0 +1,75 @@
+:host {
+  display: inline-flex;
+}
+
+.league-title {
+  --family-color: #c9b98f;
+  align-items: center;
+  color: var(--family-color);
+  display: inline-flex;
+  font-size: 0.82rem;
+  font-weight: 700;
+  gap: 0.5rem;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.league-title-art {
+  align-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 0.1rem;
+  width: 3.8rem;
+}
+
+.league-title-emblem {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+  height: 40px;
+  object-fit: contain;
+  width: 40px;
+}
+
+.league-title-level {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  height: 20px;
+  object-fit: contain;
+  width: 20px;
+}
+
+.compact .league-title-art {
+  width: auto;
+}
+
+.compact .league-title-emblem {
+  height: 32px;
+  width: 32px;
+}
+
+.compact .league-title-level {
+  height: 16px;
+  width: 16px;
+}
+
+.family-brawler {
+  --family-color: #c7b299;
+}
+
+.family-hunter {
+  --family-color: #a3c47a;
+}
+
+.family-guardian {
+  --family-color: #8fb8d8;
+}
+
+.family-warrior {
+  --family-color: #d8a25e;
+}
+
+.family-warlord {
+  --family-color: #e0b84a;
+}
+
+.family-annihilator {
+  --family-color: #f07a6a;
+}

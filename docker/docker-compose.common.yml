@@ -42,7 +42,7 @@ services:
       - ./../gge-tracker-frontend/dist/gge-tracker-frontend/browser/sitemaps:/usr/share/nginx/html/gge-tracker-frontend/browser/sitemaps:rw
 
   postgres:
-    image: postgres:18.6
+    image: postgres:18.7
     container_name: postgres-container
     command: ["postgres", "-c", "max_connections=300"]
     environment:
@@ -61,14 +61,14 @@ services:
       retries: 5
 
   clickhouse:
-    image: clickhouse/clickhouse-server:25.4.13.22
+    image: clickhouse/clickhouse-server:26.3.76.2
     container_name: clickhouse
     environment:
       - CLICKHOUSE_USER=${CLICKHOUSE_USER}
       - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD}
-      - CLICKHOUSE_S3_ENDPOINT=${CLICKHOUSE_S3_ENDPOINT}
-      - CLICKHOUSE_S3_ACCESS_KEY=${CLICKHOUSE_S3_ACCESS_KEY}
-      - CLICKHOUSE_S3_SECRET_KEY=${CLICKHOUSE_S3_SECRET_KEY}
+      - CLICKHOUSE_S3_ENDPOINT=${CLICKHOUSE_S3_ENDPOINT:-}
+      - CLICKHOUSE_S3_ACCESS_KEY=${CLICKHOUSE_S3_ACCESS_KEY:-}
+      - CLICKHOUSE_S3_SECRET_KEY=${CLICKHOUSE_S3_SECRET_KEY:-}
       - CLICKHOUSE_STORAGE=${CLICKHOUSE_STORAGE}
     volumes:
       - clickhouse_data:/var/lib/clickhouse
@@ -87,6 +87,46 @@ services:
     networks:
       - backend
 
+  db-backup:
+    build:
+      context: ./../database/backup
+    container_name: db-backup
+    restart: unless-stopped
+    init: true
+    environment:
+      - BACKUP_AT=${DB_BACKUP_AT:-03:15}
+      - BACKUP_OWNER=${DB_BACKUP_OWNER:-1000:1000}
+      - BACKUP_MIN_FREE_GB=${DB_BACKUP_MIN_FREE_GB:-80}
+      - PGHOST=postgres-container
+      - PGUSER=${SQL_USER}
+      - PGPASSWORD=${SQL_PASSWORD}
+      - PGDATABASE=${SQL_DATABASE}
+      - CLICKHOUSE_URL=http://clickhouse:8123
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD}
+      - CLICKHOUSE_BACKUP_BANDWIDTH_MB=${DB_BACKUP_CLICKHOUSE_BANDWIDTH_MB:-40}
+      - CLICKHOUSE_BACKUP_THREADS=${DB_BACKUP_CLICKHOUSE_THREADS:-2}
+      - COPY_BANDWIDTH_MB=${DB_BACKUP_COPY_BANDWIDTH_MB:-60}
+    volumes:
+      - ${DB_BACKUP_DIR:-./../backups/db}:/backups
+      - type: volume
+        source: clickhouse_data
+        target: /clickhouse-backups
+        volume:
+          subpath: backups
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   clickhouse-webui:
     image: spoonest/clickhouse-tabix-web-client@sha256:fd2b754a5d379e8bb9b0019e1c757ae02ab54c304f590ae2d0e856fbc05feae2
     cpu_quota: 20000
@@ -104,11 +144,13 @@ services:
     image: backend-express-rest-api:latest
     container_name: backend-container
     working_dir: /app
+    init: true
     networks:
       - backend
     restart: always
     volumes:
       - backend-assets:/app/dist/assets
+      - backend-datasets:/app/datasets
       - ./../gge-tracker-backend-api/config:/app/config:ro
     environment:
       - MYSQL_HOST=${MARIADB_HOST}
@@ -128,25 +170,40 @@ services:
       - INTERNAL_SECRET=${INTERNAL_SECRET}
       - GGE_API_URL=${GGE_API_URL}:${GGE_API_PORT}
       - GGE_API_URL_REALTIME=${GGE_API_URL_REALTIME}:${GGE_API_PORT_REALTIME}
-      - BACKEND_API_URI=${BACKEND_API_URI}
+      - BACKEND_API_URI=${BACKEND_API_URI:-}
       - SITE_URL=${SITE_URL:-}
       - ADMIN_API_TOKEN=${ADMIN_API_TOKEN:-}
-      - LOG_MAX_ENTRIES=${LOG_MAX_ENTRIES}
-      - LOG_MAX_BYTES=${LOG_MAX_BYTES}
-      - LOG_FLUSH_INTERVAL_MS=${LOG_FLUSH_INTERVAL_MS}
-      - LOKI_MAX_RETRIES=${LOKI_MAX_RETRIES}
-      - LOKI_RETRY_BASE_MS=${LOKI_RETRY_BASE_MS}
-      - IP_WINDOW_MS=${IP_WINDOW_MS}
-      - IP_THRESHOLD=${IP_THRESHOLD}
-      - DECAY_INTERVAL_MS=${DECAY_INTERVAL_MS}
-      - DECAY_FACTOR=${DECAY_FACTOR}
-      - RATE_LIMIT_POINTS=${RATE_LIMIT_POINTS}
-      - RATE_LIMIT_DURATION=${RATE_LIMIT_DURATION}
+      - LOG_MAX_ENTRIES=${LOG_MAX_ENTRIES:-}
+      - LOG_MAX_BYTES=${LOG_MAX_BYTES:-}
+      - LOG_FLUSH_INTERVAL_MS=${LOG_FLUSH_INTERVAL_MS:-}
+      - LOKI_MAX_RETRIES=${LOKI_MAX_RETRIES:-}
+      - LOKI_RETRY_BASE_MS=${LOKI_RETRY_BASE_MS:-}
+      - IP_WINDOW_MS=${IP_WINDOW_MS:-}
+      - IP_THRESHOLD=${IP_THRESHOLD:-}
+      - DECAY_INTERVAL_MS=${DECAY_INTERVAL_MS:-}
+      - DECAY_FACTOR=${DECAY_FACTOR:-}
+      - RATE_LIMIT_POINTS=${RATE_LIMIT_POINTS:-}
+      - RATE_LIMIT_DURATION=${RATE_LIMIT_DURATION:-}
+      - POSTGRES_POOL_IDLE_SECONDS=${POSTGRES_POOL_IDLE_SECONDS:-300}
+      - ANONYMOUS_DAILY_REQUESTS=${ANONYMOUS_DAILY_REQUESTS:-25000}
+      - GAME_COMMANDS_PER_MINUTE=${GAME_COMMANDS_PER_MINUTE:-60}
+      - GAME_COMMANDS_PER_DAY=${GAME_COMMANDS_PER_DAY:-600}
+      - PARTNER_GAME_COMMANDS_PER_MINUTE=${PARTNER_GAME_COMMANDS_PER_MINUTE:-240}
+      - PARTNER_GAME_COMMANDS_PER_DAY=${PARTNER_GAME_COMMANDS_PER_DAY:-10000}
+      - REALTIME_GAME_COMMANDS_PER_MINUTE=${REALTIME_GAME_COMMANDS_PER_MINUTE:-30}
+      - REALTIME_GAME_COMMANDS_PER_DAY=${REALTIME_GAME_COMMANDS_PER_DAY:-300}
+      - PARTNER_REALTIME_GAME_COMMANDS_PER_MINUTE=${PARTNER_REALTIME_GAME_COMMANDS_PER_MINUTE:-120}
+      - PARTNER_REALTIME_GAME_COMMANDS_PER_DAY=${PARTNER_REALTIME_GAME_COMMANDS_PER_DAY:-5000}
+      - CHRONICLE_RENDERS_PER_MINUTE=${CHRONICLE_RENDERS_PER_MINUTE:-10}
+      - PARTNER_CHRONICLE_RENDERS_PER_MINUTE=${PARTNER_CHRONICLE_RENDERS_PER_MINUTE:-30}
       - STORE_EGRESS_HOST=${STORE_EGRESS_HOST}
       - STORE_EGRESS_PORT=${STORE_EGRESS_PORT}
       - STORE_EGRESS_USER=${STORE_EGRESS_USER}
       - STORE_EGRESS_PASSWORD=${STORE_EGRESS_PASSWORD}
       - OFFERS_SNAPSHOT=${OFFERS_SNAPSHOT:-}
+      - DAILY_DATASETS=${DAILY_DATASETS:-}
+      - DATASETS_DIR=/app/datasets
+      - DATASETS_RETENTION_DAYS=${DATASETS_RETENTION_DAYS:-14}
     depends_on:
       redis-server:
         condition: service_healthy
@@ -154,9 +211,9 @@ services:
         condition: service_healthy
 
   redis-server:
-    image: redis:8.2
+    image: redis:8.8
     container_name: redis-container
-    command: redis-server --maxmemory 5120mb --maxmemory-policy allkeys-lru --lazyfree-lazy-eviction yes --lazyfree-lazy-expire yes --lazyfree-lazy-server-del yes --maxclients 1000
+    command: redis-server --maxmemory 8192mb --maxmemory-policy allkeys-lru --lazyfree-lazy-eviction yes --lazyfree-lazy-expire yes --lazyfree-lazy-server-del yes --maxclients 1000
     networks:
       - backend
     healthcheck:
@@ -179,6 +236,7 @@ services:
     command: ["dist/dungeon-update.worker.js"]
     environment:
       - INTERVAL_MS=${DUNGEON_UPDATE_INTERVAL_MS:-120000}
+      - DUNGEON_SINGLE_TILE_SCAN=${DUNGEON_SINGLE_TILE_SCAN:-true}
       - ALERT_AFTER_FAILED_RUNS=${ALERT_AFTER_FAILED_RUNS:-5}
       - SQL_USER=${SQL_USER}
       - SQL_PASSWORD=${SQL_PASSWORD}
@@ -289,12 +347,13 @@ services:
     restart: "no"
 
   grafana:
-    image: grafana/grafana:12.2
+    image: grafana/grafana:12.4
     mem_limit: 600m
     cpu_quota: 80000
     cpu_period: 200000
     container_name: grafana
     volumes:
+      - grafana_data:/var/lib/grafana
       - ./../monitoring/grafana/provisioning:/etc/grafana/provisioning
       - ./../monitoring/grafana/dashboards:/var/lib/grafana/dashboards
     depends_on:
@@ -311,8 +370,8 @@ services:
       - GF_SERVER_ROOT_URL=${GRAFANA_ROOT_URL:-http://localhost:3001}
       - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
       - CLICKHOUSE_HOST=${CLICKHOUSE_HOST}
-      - CLICKHOUSE_USER=${CLICKHOUSE_USER}
-      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD}
+      - GRAFANA_CLICKHOUSE_USER=${GRAFANA_CLICKHOUSE_USER:-${CLICKHOUSE_USER}}
+      - GRAFANA_CLICKHOUSE_PASSWORD=${GRAFANA_CLICKHOUSE_PASSWORD:-${CLICKHOUSE_PASSWORD}}
       - GF_INSTALL_PLUGINS=grafana-clickhouse-datasource
       - GF_RENDERING_SERVER_URL=http://grafana-image-renderer:8081/render
       - GF_RENDERING_CALLBACK_URL=http://grafana:3000
@@ -326,7 +385,7 @@ services:
     restart: "no"
 
   grafana-image-renderer:
-    image: grafana/grafana-image-renderer:v5.12.1
+    image: grafana/grafana-image-renderer:v5.12.12
     container_name: grafana-image-renderer
     mem_limit: 1500m
     cpu_quota: 100000
@@ -343,7 +402,7 @@ services:
     restart: always
 
   grafana-weekly-recap:
-    image: alpine:3.20
+    image: alpine:3.24
     container_name: grafana-weekly-recap
     mem_limit: 128m
     cpu_quota: 20000
@@ -380,7 +439,7 @@ services:
     restart: always
 
   grafana-provisioner:
-    image: alpine:3.20
+    image: alpine:3.24
     container_name: grafana-provisioner
     depends_on:
       grafana:
@@ -389,6 +448,7 @@ services:
       - backend
     volumes:
       - ./../monitoring/grafana/provisioning/scripts:/scripts:ro
+      - ./../monitoring/grafana/dashboards/partner:/partner-dashboards:ro
     environment:
       - GF_URL=http://grafana:3000
       - GF_USERNAME=${GF_USERNAME}
@@ -402,11 +462,15 @@ services:
       - GF_PARTNER_VIEWER_USER=${GF_PARTNER_VIEWER_USER:-}
       - GF_PARTNER_VIEWER_PASSWORD=${GF_PARTNER_VIEWER_PASSWORD:-}
       - GF_PARTNER_VIEWER_EMAIL=${GF_PARTNER_VIEWER_EMAIL:-}
-    entrypoint: ["sh", "-c", "apk add --no-cache curl jq >/dev/null && sh /scripts/provision-users.sh"]
+      - GF_PARTNER_ORG_NAME=${GF_PARTNER_ORG_NAME:-}
+      - CLICKHOUSE_HOST=${CLICKHOUSE_HOST}
+      - GRAFANA_PARTNER_CLICKHOUSE_USER=${GRAFANA_PARTNER_CLICKHOUSE_USER:-}
+      - GRAFANA_PARTNER_CLICKHOUSE_PASSWORD=${GRAFANA_PARTNER_CLICKHOUSE_PASSWORD:-}
+    entrypoint: ["sh", "-c", "apk upgrade --no-cache >/dev/null; apk add --no-cache curl jq >/dev/null && sh /scripts/provision-users.sh"]
     restart: "no"
 
   tempo:
-    image: grafana/tempo:2.8.0
+    image: grafana/tempo:2.10.10
     mem_limit: 500m
     cpu_quota: 50000
     cpu_period: 100000
@@ -419,7 +483,7 @@ services:
     restart: always
 
   prometheus:
-    image: prom/prometheus:v3.6.0
+    image: prom/prometheus:v3.16.0
     mem_limit: 300m
     cpu_quota: 30000
     cpu_period: 100000
@@ -434,7 +498,7 @@ services:
       - "--config.file=/etc/prometheus/prometheus.yml"
 
   node-exporter:
-    image: prom/node-exporter:v1.9.1
+    image: prom/node-exporter:v1.13.1
     mem_limit: 100m
     cpu_quota: 10000
     cpu_period: 100000
@@ -444,7 +508,7 @@ services:
     restart: always
 
   cloudflare-exporter:
-    image: ghcr.io/lablabs/cloudflare_exporter@sha256:6bf84a81725c6d75b14fb584135ccfe5f8aff89d23c36b04511d22b1c6cc10cb
+    image: docker.io/lablabs/cloudflare_exporter@sha256:c213cded2db6b49d3199d1cfa660fba5469ca66309596fbc87c24acd269834a7
     mem_limit: 128m
     cpu_quota: 10000
     cpu_period: 100000
@@ -461,12 +525,12 @@ services:
     restart: always
 
   cloudflare-zone-exporter:
-    image: python:3.13-alpine
+    image: python:3.15-alpine
     mem_limit: 128m
     cpu_quota: 10000
     cpu_period: 100000
     container_name: cloudflare-zone-exporter
-    command: ["python", "-u", "/app/exporter.py"]
+    command: ["sh", "-c", "apk upgrade --no-cache >/dev/null 2>&1; exec python -u /app/exporter.py"]
     volumes:
       - ./../monitoring/cloudflare-zone-exporter:/app:ro
     networks:
@@ -485,30 +549,32 @@ services:
       start_period: 15s
     restart: always
 
-  promtail:
-    image: grafana/promtail:2.9.2
+  alloy:
+    image: grafana/alloy:v1.22.0
     mem_limit: 200m
     cpu_quota: 30000
     cpu_period: 100000
-    container_name: promtail
+    container_name: alloy
     volumes:
-      - /var/log:/var/log
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - /etc/machine-id:/etc/machine-id
-      - ./../monitoring/promtail-config.yml:/etc/promtail/config.yml
-    command: -config.file=/etc/promtail/config.yml
+      - ./../monitoring/alloy-config.alloy:/etc/alloy/config.alloy:ro
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
     networks:
       - backend
     restart: always
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: ghcr.io/google/cadvisor:v0.61.1
     container_name: cadvisor
     mem_limit: 256m
     cpu_quota: 50000
     cpu_period: 100000
     command:
       - "--v=0"
+      - "--docker_only=true"
+      - "--housekeeping_interval=30s"
+      - "--store_container_labels=false"
+      - "--disable_metrics=advtcp,cpu_topology,cpuset,disk,diskIO,hugetlb,memory_numa,oom_event,percpu,perf_event,pressure,process,referenced_memory,resctrl,sched,tcp,udp"
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -518,44 +584,14 @@ services:
       - backend
     restart: unless-stopped
 
-  database-migrate:
-    container_name: database-migrate
-    hostname: database-migrate
-    image: database-migrate:latest
-    build:
-      context: ./../database
-      dockerfile: Dockerfile
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /etc/localtime:/etc/localtime:ro
-    working_dir: /scripts
-    command: ["bash", "./db_migrate.sh"]
-    environment:
-      - SQL_USER=${SQL_USER}
-      - SQL_PASSWORD=${SQL_PASSWORD}
-      - SQL_ROOT_PASSWORD=${SQL_ROOT_PASSWORD}
-      - SQL_DATABASE=${SQL_DATABASE}
-      - PG_HOST=${PG_HOST}
-      - MARIADB_HOST=${MARIADB_HOST}
-      - CLICKHOUSE_HOST=${CLICKHOUSE_HOST}
-      - CLICKHOUSE_USER=${CLICKHOUSE_USER}
-      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      clickhouse:
-        condition: service_healthy
-    networks:
-      - backend
-    restart: "no"
-
   loki:
-    image: grafana/loki:2.9.2
+    image: grafana/loki:3.7.11
     mem_limit: 1g
     cpu_quota: 200000
     cpu_period: 100000
     container_name: loki
     volumes:
+      - loki_data:/loki
       - ./../monitoring/loki-config.yml:/etc/loki/local-config.yaml
     command: -config.file=/etc/loki/local-config.yaml
     networks:

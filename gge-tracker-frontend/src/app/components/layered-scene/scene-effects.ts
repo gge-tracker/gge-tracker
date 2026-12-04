@@ -241,7 +241,9 @@ export class SceneEffects {
 
     if (description.glint) {
       this.glint = bitmap(glintStar('rgba(255, 236, 190, 1)'), this.near);
-      [this.glint.x, this.glint.y] = description.glint;
+      const [glintX, glintY] = description.glint;
+      this.glint.x = glintX;
+      this.glint.y = glintY;
     }
 
     if (season() === 'winter') {

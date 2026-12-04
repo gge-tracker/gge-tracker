@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NavigationProgressComponent } from '@ggetracker-components/navigation-progress/navigation-progress.component';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
@@ -10,12 +10,13 @@ const BETA_BANNER_HIDDEN_KEY = 'beta-banner-hidden';
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterOutlet, NavigationProgressComponent],
 })
 export class AppComponent implements AfterViewInit {
-  private readonly localStorage = inject(LocalStorageService);
+  public readonly betaBannerVisible = signal(inject(LocalStorageService).getItem(BETA_BANNER_HIDDEN_KEY) !== '1');
 
-  public readonly betaBannerVisible = signal(this.localStorage.getItem(BETA_BANNER_HIDDEN_KEY) !== '1');
+  private readonly localStorage = inject(LocalStorageService);
 
   public ngAfterViewInit(): void {
     const overlay: HTMLElement | null = document.querySelector('#startup-overlay');

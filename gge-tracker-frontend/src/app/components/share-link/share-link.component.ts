@@ -1,5 +1,5 @@
-import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { Component, ElementRef, inject, input, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { ToastService } from '@ggetracker-services/toast.service';
 
@@ -9,8 +9,9 @@ export type ShareSubject = 'player' | 'alliance';
   selector: 'app-share-link',
   exportAs: 'shareLink',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './share-link.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './share-link.component.css',
 })
 export class ShareLinkComponent {

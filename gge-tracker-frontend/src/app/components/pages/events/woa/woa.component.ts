@@ -8,12 +8,14 @@ import {
   ApiWoaPlayerDataResponse,
   WoaEvent,
 } from '@ggetracker-interfaces/empire-ranking';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { EventsHeaderComponent } from '../events-header/events-header.component';
 import { RouterModule } from '@angular/router';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
+import { WOA_DIFFICULTY_LABELS, WOA_DIFFICULTY_LEVELS, WoaCompetition } from './woa-competition';
+import { woaPeriodOf } from './woa-period';
 
 interface WoaEventData {
   rank: number;
@@ -33,7 +35,7 @@ interface WoaEventData {
   imports: [
     EventCardComponent,
     NgClass,
-    TranslateModule,
+    TranslatePipe,
     EventsHeaderComponent,
     RouterModule,
     SearchFormComponent,
@@ -60,6 +62,8 @@ export class WoaComponent extends GenericComponent implements OnInit {
   public tableLoading = false;
   public woaCardInLoading = false;
   public cdr = inject(ChangeDetectorRef);
+  public readonly difficultyLevels = WOA_DIFFICULTY_LEVELS;
+  public readonly difficultyLabels = WOA_DIFFICULTY_LABELS;
 
   public async ngOnInit(): Promise<void> {
     this.isInLoading = true;
@@ -193,10 +197,7 @@ export class WoaComponent extends GenericComponent implements OnInit {
     await this.loadGenericEvent(response, response.data.event_date);
   }
 
-  private async loadGenericEvent(
-    response: { data: ApiWoaEventDataResponse; response: number },
-    date: string,
-  ): Promise<void> {
+  private async loadGenericEvent(response: { data: ApiWoaEventDataResponse }, date: string): Promise<void> {
     try {
       this.currentEvent = {
         date,
@@ -220,15 +221,21 @@ export class WoaComponent extends GenericComponent implements OnInit {
   }
 
   private mapEvents(events: ApiWoaEventListResponse): WoaEvent[] {
-    return events.events.map((event) => ({
-      date: event.date,
-      playerCount: event.participants,
-      totalTickets: Number.parseInt(event.total_tickets, 10) || 0,
-      type: 'woa',
-      id: event.id,
-      to: this.utilitiesService.calculateWoaEventEndTime(new Date(event.date)),
-      from: this.utilitiesService.calculateWoaEventBeginTime(new Date(event.date)),
-    }));
+    return events.events.map((event) => {
+      const from = this.utilitiesService.calculateWoaEventBeginTime(new Date(event.date));
+      const to = this.utilitiesService.calculateWoaEventEndTime(new Date(event.date));
+      return {
+        date: event.date,
+        playerCount: event.participants,
+        totalTickets: Number.parseInt(event.total_tickets, 10) || 0,
+        competition: WoaCompetition.of(event, events.stats),
+        period: woaPeriodOf(from, to),
+        type: 'woa',
+        id: event.id,
+        to,
+        from,
+      };
+    });
   }
 
   private mapPlayerData(playerData: ApiWoaPlayerDataResponse, rank: number): WoaEventData {

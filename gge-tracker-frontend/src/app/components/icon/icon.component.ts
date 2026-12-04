@@ -1,38 +1,38 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
+import { LucideDynamicIcon } from '@lucide/angular';
 import {
-  ArrowDown01,
-  ArrowUpRight,
-  ChevronDown,
-  Clock,
-  CodeXml,
-  Globe,
-  Info,
-  LucideAngularModule,
-  Menu,
-  Search,
-  TrendingDown,
-  TriangleAlert,
-  Trophy,
-  X,
-  Zap,
-} from 'lucide-angular';
+  LucideArrowDown01,
+  LucideArrowUpRight,
+  LucideChevronDown,
+  LucideClock,
+  LucideCodeXml,
+  LucideGlobe,
+  LucideInfo,
+  LucideMenu,
+  LucideSearch,
+  LucideTrendingDown,
+  LucideTriangleExclamationPoint,
+  LucideTrophy,
+  LucideX,
+  LucideZap,
+} from './lucide-icons';
 
 export const myIcons = {
-  ChevronDown,
-  Menu,
-  Search,
-  Info,
-  Globe,
-  CodeXml,
-  ArrowDown01,
-  Clock,
-  TrendingDown,
-  Trophy,
-  Zap,
-  TriangleAlert,
-  ArrowUpRight,
-  X,
+  ChevronDown: LucideChevronDown,
+  Menu: LucideMenu,
+  Search: LucideSearch,
+  Info: LucideInfo,
+  Globe: LucideGlobe,
+  CodeXml: LucideCodeXml,
+  ArrowDown01: LucideArrowDown01,
+  Clock: LucideClock,
+  TrendingDown: LucideTrendingDown,
+  Trophy: LucideTrophy,
+  Zap: LucideZap,
+  TriangleAlert: LucideTriangleExclamationPoint,
+  ArrowUpRight: LucideArrowUpRight,
+  X: LucideX,
 };
 
 /**
@@ -41,11 +41,14 @@ export const myIcons = {
  */
 @Component({
   selector: 'app-icon',
-  imports: [LucideAngularModule],
-  template: ` <lucide-icon [name]="name" [size]="size" class="lucide d-flex"> </lucide-icon> `,
+  imports: [LucideDynamicIcon],
+  template: `<span class="lucide d-flex"><svg [lucideIcon]="icons[name]" [size]="size"></svg></span>`,
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class IconComponent {
   @Input() public name: keyof typeof myIcons = 'Info';
   @Input() public size: number = 24;
+
+  protected readonly icons = myIcons;
 }

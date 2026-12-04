@@ -1,0 +1,157 @@
+{
+  "width": 1920,
+  "height": 595,
+  "layers": [
+    {
+      "kind": "image",
+      "id": "moving-day",
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 595,
+      "depth": 0.5
+    },
+    {
+      "kind": "effects",
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-village",
+      "x": 270,
+      "y": 245,
+      "width": 220,
+      "height": 220,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-castle",
+      "x": 1340,
+      "y": 105,
+      "width": 320,
+      "height": 320,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-treadwheel-west",
+      "x": 1240,
+      "y": 125,
+      "width": 140,
+      "height": 140,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-treadwheel-east",
+      "x": 1770,
+      "y": 225,
+      "width": 120,
+      "height": 120,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-cart-1",
+      "x": 495,
+      "y": 388,
+      "width": 80,
+      "height": 80,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-cart-2",
+      "x": 676,
+      "y": 383,
+      "width": 80,
+      "height": 80,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-cart-3",
+      "x": 923,
+      "y": 360,
+      "width": 90,
+      "height": 90,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-cart-4",
+      "x": 1173,
+      "y": 407,
+      "width": 80,
+      "height": 80,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "motes-road",
+      "x": 440,
+      "y": 15,
+      "width": 920,
+      "height": 920,
+      "scale": 4,
+      "depth": 0.9
+    }
+  ],
+  "effects": {
+    "depth": 0.5,
+    "sky": [
+      [
+        0,
+        0
+      ],
+      [
+        1180,
+        0
+      ],
+      [
+        1180,
+        175
+      ],
+      [
+        0,
+        235
+      ]
+    ],
+    "stars": 44,
+    "patrol": [
+      [
+        865,
+        375
+      ],
+      [
+        820,
+        387
+      ],
+      [
+        760,
+        387
+      ],
+      [
+        700,
+        381
+      ],
+      [
+        640,
+        373
+      ],
+      [
+        600,
+        361
+      ]
+    ]
+  }
+}

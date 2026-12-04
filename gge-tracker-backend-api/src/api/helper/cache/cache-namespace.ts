@@ -1,3 +1,6 @@
+import { RESP_TYPES, RedisClientType } from 'redis';
+import type { CacheStore } from './cache-store';
+
 // Keys another service writes or reads, or that describe what both backends share (the assets volume, the store proxy budget)
 const SHARED_KEY_PREFIXES = [
   'fill-version:',
@@ -6,9 +9,11 @@ const SHARED_KEY_PREFIXES = [
   'global-ranking:version',
   'grand-tournament:event-dates:version',
   'rift-raid:event-dates:version',
+  'kingdoms-league-version:',
   'temporaryServerData',
   'outerRealms',
   'temp-server-settings',
+  'division-rounds:',
   'offers:',
   'gge_build_version',
   'ItemsVersion',
@@ -26,6 +31,7 @@ const KEYED_COMMANDS = new Set([
   'hGet',
   'hSet',
   'hmGet',
+  'mGet',
   'hGetAll',
   'sAdd',
   'sMembers',
@@ -39,23 +45,24 @@ export function namespacedKey(key: string, namespace: string): string {
   return isSharedKey(key) ? key : `${namespace}:${key}`;
 }
 
-export function withCacheNamespace<T extends object>(client: T, namespace: string | undefined): T {
-  if (!namespace) return client;
+export function createCacheStore(client: RedisClientType, namespace: string | undefined): CacheStore {
   const rename = (key: unknown): unknown => {
+    if (!namespace) return key;
     if (typeof key === 'string') return namespacedKey(key, namespace);
     if (Array.isArray(key)) return key.map((entry) => rename(entry));
     return key;
   };
+  const buffers = client.withTypeMapping({ [RESP_TYPES.BLOB_STRING]: Buffer });
   return new Proxy(client, {
     get(target, property): unknown {
+      if (property === 'getBuffer') return (key: string) => buffers.get(rename(key) as string);
       const value = Reflect.get(target, property, target);
       if (typeof value !== 'function' || property === 'constructor') return value;
       if (!KEYED_COMMANDS.has(String(property))) return value.bind(target);
       return (...parameters: unknown[]) => {
-        const keyIndex = typeof parameters[0] === 'object' && !Array.isArray(parameters[0]) ? 1 : 0;
-        parameters[keyIndex] = rename(parameters[keyIndex]);
+        parameters[0] = rename(parameters[0]);
         return value.apply(target, parameters);
       };
     },
-  });
+  }) as unknown as CacheStore;
 }

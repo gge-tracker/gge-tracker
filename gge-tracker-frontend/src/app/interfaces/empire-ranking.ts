@@ -1,3 +1,5 @@
+import { EventGame } from '@ggetracker-services/event-game.utilities';
+import type { ChronicleSlide } from '@ggetracker-pages/chronicle/chronicle.copy';
 import { ApiLootReset } from '@ggetracker-services/loot-reset.utilities';
 import {
   ApexAxisChartSeries,
@@ -165,6 +167,10 @@ export interface Movement {
   date: string;
   positionOld: (number | null)[];
   positionNew: (number | null)[];
+  previousOwner: string | null;
+  previousOwnerId: string | null;
+  previousOwnerAlliance: string | null;
+  previousOwnerAllianceId: string | null;
 }
 
 export interface Player {
@@ -332,6 +338,140 @@ export enum WatchModeStats {
 
 export type SearchType = 'alliance' | 'player';
 
+export interface ApiChronicleEvent {
+  runs: number;
+  bestRank: number;
+  podiums: number;
+}
+
+export interface ApiChronicleStanding {
+  rank: number;
+  of: number;
+  higherThanPct: number;
+}
+
+export interface ApiChronicleWorldEvent extends ApiChronicleStanding {
+  events: number;
+  bestRank: number;
+  bestPoint: number;
+  months: number[];
+  ranks: number[];
+}
+
+export interface ApiChronicleRival {
+  id: string;
+  name: string;
+  might: number;
+  loot: number;
+  events: number;
+  activeDays: number;
+  allianceName?: string | null;
+  monthly: (number | null)[];
+  monthsAhead: number;
+  monthsCompared: number;
+  monthsNear: number;
+}
+
+export interface ApiChronicleReign {
+  tier: number;
+  days: number;
+  longest: number;
+  comebacks: number;
+  trackedDays: number;
+  start: number;
+  end: number;
+  rows: { tier: number; days: number; segments: [number, number][] }[];
+  steady: boolean;
+  places: { best: number; usual: number; worst: number };
+}
+
+export interface ApiChronicleRanking {
+  monthly: (number | null)[];
+  first: number;
+  firstMonth: number;
+  last: number;
+  lastMonth: number;
+  best: number;
+  bestMonth: number;
+  places: number;
+  milestone: { top: number; month: number } | null;
+}
+
+export interface ApiChroniclePlayer {
+  id: string;
+  name: string;
+  tier: 'full' | 'short';
+  hours: number;
+  firstDay: string | null;
+  slides: ChronicleSlide[];
+  rival: ApiChronicleRival | null;
+  alliance: {
+    id: number | null;
+    name: string | null;
+    changes: number;
+    timeline: { name: string | null; from: string; to: string }[];
+    daysUnderCurrent: number;
+  };
+  might: ApiChronicleStanding & {
+    start: number;
+    end: number;
+    peak: number;
+    peakDay: string | null;
+    low: number;
+    gain: number;
+    bestDay: string | null;
+    bestDayGain: number;
+    months: number[];
+    monthly: (number | null)[];
+    rankStart: number | null;
+    rankEnd: number | null;
+    rankBest: number | null;
+    rankBestMonth: number | null;
+    rankedPlayers: number;
+    reign?: ApiChronicleReign | null;
+    ranking?: ApiChronicleRanking | null;
+  };
+  loot: ApiChronicleStanding & {
+    total: number;
+    bestWeek: number;
+    bestWeekStart: string | null;
+    weekly: number[];
+    weeksLooted: number;
+  };
+  rhythm: ApiChronicleStanding & {
+    activeDays: number;
+    longestStreak: number;
+    calendar: string;
+    hourly: number[];
+    peakHour: number | null;
+    nightShare: number;
+  };
+  events: ApiChronicleStanding & {
+    runs: number;
+    bestRank: number | null;
+    podiums: number;
+    favourite: string | null;
+    perEvent: Record<string, ApiChronicleEvent>;
+  };
+  glory: ApiChronicleStanding & { current: number; highest: number; best: ApiChronicleStanding };
+  world: { outerRealms: ApiChronicleWorldEvent | null; horizon: ApiChronicleWorldEvent | null; servers: number };
+  profile: { might: number; loot: number; events: number; glory: number; activity: number; loyalty: number };
+  persona: string | null;
+}
+
+export interface ApiChronicle {
+  year: number;
+  server: string;
+  serverLabel: string;
+  status: 'ready' | 'too-recent';
+  tier: 'full' | 'season' | 'too-recent';
+  trackedDays: number;
+  dataFrom: number;
+  dataUntil: number;
+  builtAt: number;
+  player: ApiChroniclePlayer | null;
+}
+
 export type ApiResponse<T> =
   { success: true; error?: string; data: T; headers?: Headers } | { success: false; error: string };
 
@@ -453,10 +593,17 @@ export interface LiveRankingFilters {
 
 export interface ApiWoaEventListResponse {
   pagination: ApiPagination;
+  stats?: {
+    prize_floors: number[];
+    top10_score_quartiles: [number, number, number] | null;
+  };
   events: {
     date: string;
     participants: number;
     total_tickets: string;
+    top1_score?: number;
+    top10_score?: number;
+    top_floor_players?: number;
     id: string;
   }[];
 }
@@ -579,6 +726,131 @@ export interface ApiBulkPlayersResponse {
 export interface ApiBulkAlliancesResponse {
   missing: string[];
   alliances: ApiBulkAlliance[];
+}
+
+export type ApiVicinityEventType =
+  | 'castle_founded'
+  | 'castle_captured'
+  | 'castle_relocated'
+  | 'castle_vanished'
+  | 'player_appeared'
+  | 'alliance_changed'
+  | 'player_renamed'
+  | 'protection_started'
+  | 'protection_ended'
+  | 'ruin_started'
+  | 'ruin_ended'
+  | 'might_spike';
+
+export interface ApiVicinityPoint {
+  x: number;
+  y: number;
+}
+
+export interface ApiVicinityOrigin extends ApiVicinityPoint {
+  origin: number;
+  castle_type: number;
+}
+
+export interface ApiVicinityCastle extends ApiVicinityPoint {
+  castle_type: number;
+  distance: number;
+  origin: number;
+}
+
+export interface ApiHonorActivity {
+  gained: number;
+  lost: number;
+  changes: number;
+}
+
+export interface ApiVicinityNeighbour {
+  player_id: string;
+  player_name: string;
+  alliance_id: string | null;
+  alliance_name: string | null;
+  is_ally: boolean;
+  level: number;
+  legendary_level: number;
+  might_current: number;
+  might_change_24h: number | null;
+  might_change_7d: number | null;
+  honor: number;
+  honor_24h: ApiHonorActivity;
+  honor_7d: ApiHonorActivity;
+  last_honor_change_at: string | null;
+  in_protection: boolean;
+  protected_until: string | null;
+  is_ruin: boolean;
+  first_seen_at: string | null;
+  distance: number;
+  origin: number;
+  castles: ApiVicinityCastle[];
+}
+
+export interface ApiVicinityPreviousOwner {
+  player_id: string | null;
+  player_name: string | null;
+  alliance_id: string | null;
+  alliance_name: string | null;
+  is_me: boolean;
+  is_ally: boolean;
+}
+
+export interface ApiVicinityEvent {
+  type: ApiVicinityEventType;
+  occurred_at: string;
+  player_id: string | null;
+  player_name: string | null;
+  alliance_id: string | null;
+  alliance_name: string | null;
+  is_ally: boolean;
+  level?: number | null;
+  legendary_level?: number | null;
+  might?: number | null;
+  castle_type?: number;
+  position?: ApiVicinityPoint | null;
+  distance: number | null;
+  origin: number | null;
+  previous_position?: ApiVicinityPoint | null;
+  previous_distance?: number | null;
+  previous_origin?: number | null;
+  previous_owner?: ApiVicinityPreviousOwner;
+  new_account?: boolean;
+  old_alliance_id?: string | null;
+  old_alliance_name?: string | null;
+  new_alliance_id?: string | null;
+  new_alliance_name?: string | null;
+  joined_my_alliance?: boolean;
+  left_my_alliance?: boolean;
+  old_name?: string;
+  new_name?: string;
+  protected_until?: string | null;
+  scheduled_end?: string | null;
+  ended_early?: boolean;
+  change?: number;
+  before?: number;
+  typical_hourly_change?: number;
+}
+
+export interface ApiVicinity {
+  server: string;
+  server_code: string;
+  generated_at: string;
+  since: string;
+  radius: number;
+  might_available: boolean;
+  player: {
+    player_id: string;
+    player_name: string;
+    alliance_id: string | null;
+    alliance_name: string | null;
+    level?: number;
+    legendary_level?: number;
+  };
+  origins: ApiVicinityOrigin[];
+  neighbours: ApiVicinityNeighbour[];
+  events: ApiVicinityEvent[];
 }
 
 export interface ApiPlayerProfileIdentity {
@@ -850,6 +1122,10 @@ export interface ApiMovement {
   position_y_new: number | null;
   position_y_old: number | null;
   castle_type: number;
+  previous_owner_id?: string | null;
+  previous_owner_name?: string | null;
+  previous_owner_alliance_id?: string | null;
+  previous_owner_alliance_name?: string | null;
 }
 
 export interface ApiRenames {
@@ -922,6 +1198,7 @@ export interface ApiLastUpdates {
 export enum ApiPlayerStatsType {
   might = 'player_might_history',
   loot = 'player_loot_history',
+  glory = 'player_glory_history',
   berimond_invasion = 'player_event_berimond_invasion_history',
   berimond_kingdom = 'player_event_berimond_kingdom_history',
   bloodcrow = 'player_event_bloodcrow_history',
@@ -1018,6 +1295,34 @@ export interface ApiOffersCatalog {
   pricedIn: string | null;
 }
 
+export interface ApiOfferHistoryEntry {
+  id: string;
+  first_seen_at: string;
+  last_seen_at: string;
+  run_started_at: string;
+  previous_run_ended_at: string | null;
+  last_completed_run_hours: number | null;
+  runs: number;
+}
+
+export interface ApiOfferHistory {
+  first_snapshot_at: string | null;
+  last_snapshot_at: string | null;
+  offers: ApiOfferHistoryEntry[];
+}
+
+export interface ApiPastOffer {
+  id: string;
+  category: string;
+  first_seen_at: string;
+  last_seen_at: string;
+  offer: ApiOffer;
+}
+
+export interface ApiPastOffers {
+  offers: ApiPastOffer[];
+}
+
 export interface ApiOfferCategory {
   data?: {
     offers?: ApiOffer[] | null;
@@ -1073,6 +1378,7 @@ export interface ApiEventlist {
     collect_date: string;
     player_count: number;
     type: 'outer_realms' | 'beyond_the_horizon';
+    variant?: string | null;
     winner?: ApiEventWinner | null;
   }[];
   pagination: ApiPagination;
@@ -1170,6 +1476,14 @@ export interface ApiGrandTournamentAlliance {
   rank: number;
   score: number;
   subdivision: number;
+  projected_division: number | null;
+}
+
+export interface ApiDivisionRound {
+  id: number;
+  type: 'qualification' | 'normal' | 'adjustment';
+  promotes: number[];
+  demotes: number[];
 }
 
 export interface ApiGrandTournamentSearchAlliances extends ApiGrandTournamentAlliance {
@@ -1180,6 +1494,7 @@ export interface ApiGrandTournamentSearchAlliances extends ApiGrandTournamentAll
 export interface ApiGrandTournamentAlliancesResponse {
   event: {
     alliances: ApiGrandTournamentAlliance[];
+    division_round: ApiDivisionRound | null;
     division: {
       current_division: number;
       max_division: number;
@@ -1233,11 +1548,13 @@ export interface ApiRiftRaidAlliance {
   score: number;
   division: number;
   subdivision: number;
+  projected_division: number | null;
 }
 
 export interface ApiRiftRaidAlliancesResponse {
   event: {
     alliances: ApiRiftRaidAlliance[];
+    division_round: ApiDivisionRound | null;
     division: {
       current_division: number;
       max_division: number;
@@ -1255,6 +1572,109 @@ export interface ApiRiftRaidAlliancesResponse {
 export interface ApiRiftRaidSearchResponse {
   alliances: ApiRiftRaidAlliance[];
   pagination: ApiPagination;
+}
+
+export interface ApiKingdomsLeagueMedals {
+  gold: number;
+  silver: number;
+  bronze: number;
+}
+
+export interface ApiKingdomsLeagueSeason {
+  season_id: number;
+  first_day: string | null;
+  last_day: string | null;
+  days: string[];
+  ranked_players: number;
+  ranked_alliances: number;
+}
+
+export interface ApiKingdomsLeagueSeasonsResponse {
+  seasons: ApiKingdomsLeagueSeason[];
+}
+
+interface ApiKingdomsLeagueDay {
+  day: string | null;
+  season_id: number | null;
+  previous_day: string | null;
+  pagination: ApiPagination;
+}
+
+export interface ApiKingdomsLeaguePlayer extends ApiKingdomsLeagueMedals {
+  rank: number;
+  previous_rank?: number | null;
+  player_id: number;
+  player_name: string;
+  alliance_id: number | null;
+  alliance_name: string | null;
+  title: number;
+}
+
+export interface ApiKingdomsLeagueAlliance extends ApiKingdomsLeagueMedals {
+  rank: number;
+  previous_rank?: number | null;
+  alliance_id: number;
+  alliance_name: string;
+}
+
+export interface ApiKingdomsLeagueGlobalRow {
+  server: string;
+  server_rank: number;
+  season_id: number;
+}
+
+export interface ApiKingdomsLeagueGlobalPlayersResponse {
+  day: string | null;
+  players: (ApiKingdomsLeaguePlayer & ApiKingdomsLeagueGlobalRow)[];
+  pagination: ApiPagination;
+}
+
+export interface ApiKingdomsLeagueGlobalAlliancesResponse {
+  day: string | null;
+  alliances: (ApiKingdomsLeagueAlliance & ApiKingdomsLeagueGlobalRow)[];
+  pagination: ApiPagination;
+}
+
+export interface ApiKingdomsLeaguePlayersResponse extends ApiKingdomsLeagueDay {
+  players: ApiKingdomsLeaguePlayer[];
+}
+
+export interface ApiKingdomsLeagueAlliancesResponse extends ApiKingdomsLeagueDay {
+  alliances: ApiKingdomsLeagueAlliance[];
+}
+
+export type KingdomsLeagueSubject = 'players' | 'alliances';
+
+export type KingdomsLeagueScope = 'server' | 'global';
+
+export type KingdomsLeagueGame = 'all' | 'ep' | 'e4k';
+
+export interface KingdomsLeagueQuery {
+  day?: string;
+  name?: string;
+  allianceName?: string;
+  allianceId?: number;
+  minTitle?: number;
+  maxTitle?: number;
+  minGold?: number;
+  maxGold?: number;
+  minSilver?: number;
+  maxSilver?: number;
+  minBronze?: number;
+  maxBronze?: number;
+}
+
+export interface ApiKingdomsLeagueHistoryDay extends ApiKingdomsLeagueMedals {
+  day: string;
+  rank: number;
+  title: number;
+}
+
+export interface ApiKingdomsLeaguePlayerHistoryResponse {
+  season_id: number | null;
+  player_id: number;
+  player_name: string | null;
+  history: ApiKingdomsLeagueHistoryDay[];
 }
 
 export interface ApiRiftRaidAllianceAnalysisResponse {
@@ -1282,6 +1702,7 @@ export interface ApiAllianceTournamentStandingsResponse {
 }
 
 export interface ApiEventsByPlayerIdResponse {
+  game?: EventGame;
   events: ApiSpecificEventByPlayerIdResponse[];
 }
 
@@ -1304,9 +1725,24 @@ export interface OuterEventData extends ApiSpecificEventByPlayerIdResponse {
   to: Date;
 }
 
+export type WoaDifficulty = 'calm' | 'normal' | 'contested' | 'fierce';
+
+export interface WoaEventCompetition {
+  top1Score: number;
+  top10Score: number;
+  top10Floor: number;
+  floorCount: number;
+  topFloorPlayers: number;
+  difficulty: WoaDifficulty | null;
+}
+
+export type WoaPeriod = 'day' | 'night';
+
 export interface WoaEvent {
   playerCount: number;
   totalTickets: number;
+  competition?: WoaEventCompetition;
+  period?: WoaPeriod;
   id: string;
   type: string;
   from: Date;
@@ -1402,6 +1838,8 @@ export interface ApiOuterRealmEvent {
   event_id: string;
   event_type: string;
   collect_date: string;
+  variant?: string | null;
+  previous_same_variant?: number | null;
   nb_in_top_100: {
     server: string;
     nb_in_top_100: string;
@@ -1633,6 +2071,7 @@ export interface ApiEventThresholdsResponse {
   typical: ApiEventThresholdRange | null;
   occurrences: ApiEventThresholdOccurrence[];
   pace: { started_at: string; running: boolean; points: { hour: number; thresholds: number[] }[] }[];
+  comparable_since?: string | null;
 }
 
 export type ApiReleaseItemKind = 'new' | 'improved' | 'servers' | 'translations' | 'fixed';

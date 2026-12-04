@@ -1,9 +1,9 @@
 import * as express from 'express';
-import { RedisClientType } from 'redis';
-import { GgeTrackerServersEnum } from '../enums/gge-tracker-servers.enums';
+import type { CacheStore } from '../helper/cache/cache-store';
 import { ApiHelper } from '../helper/api-helper';
 import { ApiGgeTrackerManager } from '../managers/api.manager';
 import { ApiAdminKeys } from '../routes/api-admin-keys';
+import { ApiAdminLimits } from '../routes/api-admin-limits';
 import { ApiAllianceTournaments } from '../routes/api-alliance-tournaments';
 import { ApiAlliances } from '../routes/api-alliances';
 import { ApiAssets } from '../routes/api-assets';
@@ -15,10 +15,13 @@ import { ApiDocumentation } from '../routes/api-documentation';
 import { ApiDungeons } from '../routes/api-dungeons';
 import { ApiEvents } from '../routes/api-events';
 import { ApiExport } from '../routes/api-export';
+import { ApiOfferHistory } from '../routes/api-offer-history';
 import { ApiOffers } from '../routes/api-offers';
 import { ApiPlayers } from '../routes/api-players';
 import { ApiProfiles } from '../routes/api-profiles';
+import { ApiVicinity } from '../routes/api-vicinity';
 import { ApiSeo } from '../routes/api-seo';
+import { ApiChronicle } from '../routes/api-chronicle';
 import { ApiSeoPages } from '../routes/api-seo-pages';
 import { ApiSeoReleaseNotes } from '../routes/api-seo-release-notes';
 import { ApiReleaseNotes } from '../routes/api-release-notes';
@@ -26,6 +29,8 @@ import { ApiEventPodium } from '../routes/api-event-podium';
 import { ApiEventThresholds } from '../routes/api-event-thresholds';
 import { ApiGlobalRanking } from '../routes/api-global-ranking';
 import { ApiGrandTournament } from '../routes/api-grand-tournament';
+import { ApiKingdomsLeague } from '../routes/api-kingdoms-league';
+import { ApiKingdomsLeagueGlobal } from '../routes/api-kingdoms-league-global';
 import { ApiRiftRaid } from '../routes/api-rift-raid';
 import { ApiServer } from '../routes/api-server';
 import { ApiStatistics } from '../routes/api-statistics';
@@ -34,6 +39,7 @@ import { ApiStorms } from '../routes/api-storms';
 import { ApiSuggestions } from '../routes/api-suggestions';
 import { ApiUpdates } from '../routes/api-updates';
 import { QueueService } from '../services/queue-service';
+import { ApiDatasets } from '../routes/api-datasets';
 import { ApiMiniGame } from '../routes/api-mini-game';
 
 /**
@@ -51,7 +57,7 @@ import { ApiMiniGame } from '../routes/api-mini-game';
  * - Some endpoints are temporarily disabled and will return a 404 status.
  *
  * @see ApiGgeTrackerManager
- * @see RedisClientType
+ * @see CacheStore
  * @see QueueService
  */
 export class ApiRoutingController {
@@ -76,7 +82,7 @@ export class ApiRoutingController {
    *
    * @private
    */
-  private readonly redisClient: RedisClientType<any>;
+  private readonly redisClient: CacheStore;
   /**
    * Service queue instance for managing castle-related asynchronous tasks.
    *
@@ -86,9 +92,9 @@ export class ApiRoutingController {
    *
    * @private
    */
-  private readonly castleQueue = new QueueService();
+  private readonly castleQueues = new Map<string, QueueService>();
 
-  constructor(apiGgeTrackerManager: ApiGgeTrackerManager, redisClient: RedisClientType<any>) {
+  constructor(apiGgeTrackerManager: ApiGgeTrackerManager, redisClient: CacheStore) {
     this.apiGgeTrackerManager = apiGgeTrackerManager;
     this.redisClient = redisClient;
     ApiHelper.setRedisClient(this.redisClient);
@@ -117,6 +123,10 @@ export class ApiRoutingController {
 
   public listApiKeys(request: express.Request, response: express.Response): void {
     void ApiAdminKeys.listKeys(request, response);
+  }
+
+  public getApiKeyLimits(request: express.Request, response: express.Response): void {
+    ApiAdminLimits.getLimits(request, response);
   }
 
   public createApiKey(request: express.Request, response: express.Response): void {
@@ -199,13 +209,48 @@ export class ApiRoutingController {
     void ApiRiftRaid.getAllianceAnalysis(request, response);
   }
 
+  public getKingdomsLeagueSeasons(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeague.getSeasons(request, response);
+  }
+
+  public getKingdomsLeaguePlayers(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeague.getPlayers(request, response);
+  }
+
+  public getKingdomsLeagueAlliances(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeague.getAlliances(request, response);
+  }
+
+  public getKingdomsLeaguePlayersExport(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeague.getPlayersExport(request, response);
+  }
+
+  public getKingdomsLeagueAlliancesExport(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeague.getAlliancesExport(request, response);
+  }
+
+  public getKingdomsLeagueGlobalDays(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeagueGlobal.getDays(request, response);
+  }
+
+  public getKingdomsLeagueGlobalPlayers(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeagueGlobal.getPlayers(request, response);
+  }
+
+  public getKingdomsLeagueGlobalAlliances(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeagueGlobal.getAlliances(request, response);
+  }
+
+  public getKingdomsLeaguePlayerHistory(request: express.Request, response: express.Response): void {
+    void ApiKingdomsLeague.getPlayerHistory(request, response);
+  }
+
   public getAllianceTournamentStandings(request: express.Request, response: express.Response): void {
     void ApiAllianceTournaments.getLatestStandings(request, response);
   }
 
   public getEvents(request: express.Request, response: express.Response): void {
-    // Events are stored only on FR1 database (centralized database)
-    void ApiEvents.getEvents(request, response, this.apiGgeTrackerManager.getPgSqlPool(GgeTrackerServersEnum.FR1));
+    void ApiEvents.getEvents(request, response);
   }
 
   public getLiveOuterRealmsRanking(request: express.Request, response: express.Response): void {
@@ -225,12 +270,7 @@ export class ApiRoutingController {
   }
 
   public getEventPlayers(request: express.Request, response: express.Response): void {
-    // Events are stored only on FR1 database (centralized database)
-    void ApiEvents.getEventPlayers(
-      request,
-      response,
-      this.apiGgeTrackerManager.getPgSqlPool(GgeTrackerServersEnum.FR1),
-    );
+    void ApiEvents.getEventPlayers(request, response);
   }
 
   public getWoaEventDataByEvent(request: express.Request, response: express.Response): void {
@@ -262,16 +302,19 @@ export class ApiRoutingController {
   }
 
   public getDataEventType(request: express.Request, response: express.Response): void {
-    // Events are stored only on FR1 database (centralized database)
-    void ApiEvents.getDataEventType(
-      request,
-      response,
-      this.apiGgeTrackerManager.getPgSqlPool(GgeTrackerServersEnum.FR1),
-    );
+    void ApiEvents.getDataEventType(request, response);
   }
 
   public getOffers(request: express.Request, response: express.Response): void {
     void ApiOffers.getOffers(request, response);
+  }
+
+  public getOfferHistory(request: express.Request, response: express.Response): void {
+    void ApiOfferHistory.getOfferHistory(request, response);
+  }
+
+  public getPastOffers(request: express.Request, response: express.Response): void {
+    void ApiOfferHistory.getPastOffers(request, response);
   }
 
   public getPlayersUpdatesByAlliance(request: express.Request, response: express.Response): void {
@@ -332,15 +375,15 @@ export class ApiRoutingController {
 
   public getCastleById(request: express.Request, response: express.Response): void {
     // Queue the castle requests to avoid overloading the server with multiple requests at the same time
-    this.castleQueue.enqueue(request, response, ApiCastle.getCastleById);
+    this.castleQueueOf(String(request.params.castleId)).enqueue(request, response, ApiCastle.getCastleById);
   }
 
   public getCastleByPlayerName(request: express.Request, response: express.Response): void {
-    this.castleQueue.enqueue(request, response, ApiCastle.getCastleByPlayerName);
+    this.castleQueueOf(String(request['code'] ?? '')).enqueue(request, response, ApiCastle.getCastleByPlayerName);
   }
 
   public getCastleByPlayerId(request: express.Request, response: express.Response): void {
-    this.castleQueue.enqueue(request, response, ApiCastle.getCastleByPlayerId);
+    this.castleQueueOf(String(request.params.playerId)).enqueue(request, response, ApiCastle.getCastleByPlayerId);
   }
 
   public getRandomCastle(request: express.Request, response: express.Response): void {
@@ -436,6 +479,10 @@ export class ApiRoutingController {
     void ApiProfiles.getPlayerProfile(request, response);
   }
 
+  public getPlayerVicinity(request: express.Request, response: express.Response): void {
+    void ApiVicinity.getPlayerVicinity(request, response);
+  }
+
   public getAllianceProfile(request: express.Request, response: express.Response): void {
     void ApiProfiles.getAllianceProfile(request, response);
   }
@@ -460,6 +507,26 @@ export class ApiRoutingController {
     void ApiSeo.getAllianceCard(request, response);
   }
 
+  public getChronicle(request: express.Request, response: express.Response): void {
+    void ApiChronicle.getChronicle(request, response);
+  }
+
+  public getChronicleShareCard(request: express.Request, response: express.Response): void {
+    void ApiChronicle.getCard(request, response);
+  }
+
+  public getChronicleSeoHead(request: express.Request, response: express.Response): void {
+    void ApiChronicle.getHead(request, response);
+  }
+
+  public getDatasetsIndex(request: express.Request, response: express.Response): void {
+    void ApiDatasets.getIndex(request, response);
+  }
+
+  public getDatasetFile(request: express.Request, response: express.Response): void {
+    void ApiDatasets.getFile(request, response);
+  }
+
   public getReleaseNotes(request: express.Request, response: express.Response): void {
     ApiReleaseNotes.getReleaseNotes(request, response);
   }
@@ -473,7 +540,7 @@ export class ApiRoutingController {
   }
 
   public getEventPodiumCard(request: express.Request, response: express.Response): void {
-    void ApiEventPodium.getCard(request, response, this.apiGgeTrackerManager.getPgSqlPool(GgeTrackerServersEnum.FR1));
+    void ApiEventPodium.getCard(request, response);
   }
 
   public getPlayersBulk(request: express.Request, response: express.Response): void {
@@ -482,5 +549,15 @@ export class ApiRoutingController {
 
   public getAlliancesBulk(request: express.Request, response: express.Response): void {
     void ApiBulk.getAlliancesBulk(request, response);
+  }
+
+  private castleQueueOf(idOrCode: string): QueueService {
+    const lane = /^\d{3,}$/.test(idOrCode) ? idOrCode.slice(-3) : 'unknown';
+    let queue = this.castleQueues.get(lane);
+    if (!queue) {
+      queue = new QueueService();
+      this.castleQueues.set(lane, queue);
+    }
+    return queue;
   }
 }

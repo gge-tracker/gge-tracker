@@ -5,6 +5,7 @@ set -eu
 
 SCHEDULE="${RECAP_SCHEDULE:-0 9 * * 1}"
 
+apk upgrade --no-cache >/dev/null
 apk add --no-cache curl jq tzdata >/dev/null
 
 mkdir -p /etc/crontabs

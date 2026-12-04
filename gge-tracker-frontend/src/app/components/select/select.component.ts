@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, effect, input, output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, effect, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 export interface ISelectItem {
@@ -15,6 +15,7 @@ export interface ISelectItem {
   standalone: true,
   templateUrl: './select.component.html',
   styleUrls: ['./select.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SelectComponent {

@@ -525,7 +525,7 @@ export abstract class ApiAlliances implements ApiHelper {
    */
   private static getAllianceByAllianceIdSQLQuery(kingdomId: number): string {
     let parameterIndex = 1;
-    const distanceExpr = `
+    const distanceExpression = `
         (
           POWER(
             LEAST(
@@ -581,7 +581,7 @@ export abstract class ApiAlliances implements ApiHelper {
         P.alliance_rank,
         P.legendary_level,
         D.history AS description_history,
-        ${distanceExpr} AS calculated_distance
+        ${distanceExpression} AS calculated_distance
       FROM
         alliances A
       LEFT JOIN

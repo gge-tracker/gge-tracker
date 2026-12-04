@@ -2,11 +2,13 @@ import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
 import { SelectComponent } from '@ggetracker-components/select/select.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { RealmMapLocateRequest } from '@ggetracker-components/realm-map/realm-map.models';
+import { ServerUnavailableNoticeComponent } from '@ggetracker-components/server-unavailable-notice/server-unavailable-notice.component';
 import { TrackerView, ViewSwitchComponent } from '@ggetracker-components/view-switch/view-switch.component';
 import {
   ApiStormFort,
@@ -37,9 +39,11 @@ import { CooldownPipe } from '@ggetracker-pipes/cooldown.pipe';
 import { DurationPipe } from '@ggetracker-pipes/duration.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
-import { TranslateModule } from '@ngx-translate/core';
-import { LucideAngularModule, MessageCircleQuestion, Search, X } from 'lucide-angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideMessageCircleQuestionMark, LucideSearch, LucideX } from '@ggetracker-components/icon/lucide-icons';
 import { StormMapComponent, StormMapFocus } from './storm-map/storm-map.component';
+import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
 /** A fort row joined with its in-game configuration */
 interface StormFortRow extends StormFort {
@@ -56,12 +60,14 @@ interface StormIsleRow extends StormIsle {
 @Component({
   selector: 'app-storm-tracker',
   imports: [
+    ServerUnavailableNoticeComponent,
+    PunctuationPipe,
     NgClass,
     TableComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
     SearchbarComponent,
     SelectComponent,
-    TranslateModule,
+    TranslatePipe,
     CooldownPipe,
     DurationPipe,
     FormsModule,
@@ -70,17 +76,18 @@ interface StormIsleRow extends StormIsle {
     ModalFormGroupComponent,
     StormMapComponent,
     ViewSwitchComponent,
+    LayeredSceneComponent,
   ],
   standalone: true,
   templateUrl: './storm-tracker.component.html',
   styleUrl: './storm-tracker.component.css',
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class StormTrackerComponent extends GenericComponent implements OnInit {
   public serverService = inject(ServerService);
-  public readonly Search = Search;
-  public readonly X = X;
-  public readonly MessageCircleQuestionMark = MessageCircleQuestion;
+  public readonly Search = LucideSearch;
+  public readonly X = LucideX;
+  public readonly MessageCircleQuestionMark = LucideMessageCircleQuestionMark;
   public readonly StormIsleState = StormIsleState;
   public readonly stormFortImage = STORM_FORT_IMAGE;
   public readonly getStormIsleImage = getStormIsleImage;

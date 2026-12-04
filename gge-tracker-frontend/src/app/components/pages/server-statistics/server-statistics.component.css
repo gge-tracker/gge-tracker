@@ -538,3 +538,18 @@
     display: none;
   }
 }
+
+.stats-status {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+.stats-status-text {
+  align-items: center;
+  color: rgba(255, 255, 255, 0.7);
+  display: inline-flex;
+  gap: 0.5rem;
+  margin: 0;
+}

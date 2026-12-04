@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,8 +14,9 @@ import { GenericComponent } from '@ggetracker-components/generic/generic.compone
 import { BrandWordmarkComponent } from '@ggetracker-components/brand-wordmark/brand-wordmark.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ApiAllianceProfile, ApiPlayerProfile } from '@ggetracker-interfaces/empire-ranking';
-import { TranslateModule } from '@ngx-translate/core';
-import { ArrowLeftRight, LucideAngularModule } from 'lucide-angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideArrowLeftRight } from '@ggetracker-components/icon/lucide-icons';
 import { combineLatest } from 'rxjs';
 
 import {
@@ -53,8 +53,8 @@ const SCALE_MAX_TILT = 14;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    TranslateModule,
-    LucideAngularModule,
+    TranslatePipe,
+    LucideDynamicIcon,
     CompareContenderComponent,
     CompareTapeComponent,
     CompareMightComponent,
@@ -68,7 +68,7 @@ const SCALE_MAX_TILT = 14;
   styleUrl: './compare.component.css',
 })
 export class CompareComponent extends GenericComponent implements OnInit {
-  public readonly ArrowLeftRight = ArrowLeftRight;
+  public readonly ArrowLeftRight = LucideArrowLeftRight;
   public readonly subjectTabs: { key: CompareSubject; label: string; icon: string }[] = [
     { key: 'players', label: 'Joueurs', icon: '/assets/tools/players.webp' },
     { key: 'alliances', label: 'Alliances', icon: '/assets/tools/alliances.webp' },

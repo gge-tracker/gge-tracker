@@ -11,7 +11,7 @@
 #                                                                                    #
 ######################################################################################
 
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 
 WORKDIR /app
 COPY ./package*.json ./
@@ -26,14 +26,17 @@ RUN if [ "$BUILD_ENV" = "beta" ]; then \
     sed -i "3s/\"version\": \".*\"/\"version\": \"${NEW_VERSION}\"/" package.json; \
     cp src/environments/environment.production-beta.ts src/environments/environment.production.ts; \
     fi
-RUN npm run build --output-path=dist --configuration=production
+RUN if [ "$BUILD_ENV" = "local" ]; then \
+    cp src/environments/environment.production-local.ts src/environments/environment.production.ts; \
+    fi
+RUN npm run build
 RUN node scripts/inject-resource-hints.mjs \
     && npx ngsw-config dist/gge-tracker-frontend/browser ngsw-config.json \
     && node scripts/precompress.mjs
 
-FROM node:24-slim AS production
+FROM debian:trixie-slim AS production
 
-RUN apt-get update \
+RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends nginx libnginx-mod-http-brotli-static \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/dist /usr/share/nginx/html

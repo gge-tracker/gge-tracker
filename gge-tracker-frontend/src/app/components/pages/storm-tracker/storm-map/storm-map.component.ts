@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping */
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -37,7 +36,7 @@ import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { RealmCastleLocatorService } from '@ggetracker-services/realm-castle-locator.service';
 import { ToastService } from '@ggetracker-services/toast.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   getStormFortDefinition,
   getStormIsleDefinition,
@@ -116,7 +115,7 @@ const RESOURCE_COLORS: Record<StormResource, string> = {
 @Component({
   selector: 'app-storm-map',
   standalone: true,
-  imports: [RealmMapShellComponent, TranslateModule, DecimalPipe, CooldownPipe],
+  imports: [RealmMapShellComponent, TranslatePipe, DecimalPipe, CooldownPipe],
   templateUrl: './storm-map.component.html',
   styleUrls: ['../../../realm-map/realm-map-detail.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -148,7 +147,7 @@ export class StormMapComponent implements OnInit {
   public readonly originQuery = computed(() => {
     const x = this.originX();
     const y = this.originY();
-    return this.originPlayerName() ?? (x !== null && y !== null ? `${x}:${y}` : '');
+    return this.originPlayerName() ?? (x === null || y === null ? '' : `${x}:${y}`);
   });
   public readonly colorModes = computed<RealmMapColorMode[]>(() => {
     this.languageTick();
@@ -313,7 +312,7 @@ export class StormMapComponent implements OnInit {
       return;
     }
     this.ownerId.set(null);
-    this.origin.set(x !== null && y !== null ? { x, y, label: `${x} : ${y}` } : null);
+    this.origin.set(x === null || y === null ? null : { x, y, label: `${x} : ${y}` });
   }
 
   private buildPoints(): RealmMapPoint[] {
@@ -546,7 +545,7 @@ export class StormMapComponent implements OnInit {
   }
 
   private clockTime(timestamp: number): string {
-    return new Date(timestamp).toLocaleTimeString(this.translateService.currentLang || undefined, {
+    return new Date(timestamp).toLocaleTimeString(this.translateService.currentLang() ?? undefined, {
       hour: '2-digit',
       minute: '2-digit',
     });

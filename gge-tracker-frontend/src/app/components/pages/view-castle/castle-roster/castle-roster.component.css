@@ -291,11 +291,11 @@
   color: var(--roster-text);
 }
 
-.roster-shuffle:hover:not(:disabled) lucide-icon {
+.roster-shuffle:hover:not(:disabled) .lucide {
   transform: rotate(-20deg);
 }
 
-.roster-shuffle lucide-icon {
+.roster-shuffle .lucide {
   display: inline-flex;
   transition: transform 0.25s ease;
 }
@@ -581,12 +581,12 @@
   padding: 0.55rem 1rem;
 }
 
-.keep-cta lucide-icon {
+.keep-cta .lucide {
   display: inline-flex;
   transition: transform 0.25s ease;
 }
 
-.keep-card:hover .keep-cta lucide-icon {
+.keep-card:hover .keep-cta .lucide {
   display: inline-flex;
   transform: translateX(4px);
 }
@@ -730,7 +730,7 @@
   .keep-card,
   .keep-image,
   .keep-stage::before,
-  .keep-cta lucide-icon {
+  .keep-cta .lucide {
   display: inline-flex;
     transition: none;
   }

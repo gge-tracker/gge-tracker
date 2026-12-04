@@ -1,4 +1,4 @@
-import { DecimalPipe, NgClass, NgStyle } from '@angular/common';
+import { DecimalPipe, NgStyle } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -30,7 +30,8 @@ import { IMappedBuildingWithGround } from '@ggetracker-interfaces/view-castle';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { ServerService } from '@ggetracker-services/server.service';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Castle, LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideCastle } from '@ggetracker-components/icon/lucide-icons';
 import { BuildingImgComponent } from './app-building-img/building-img.component';
 import { CastleRosterComponent, RosterCastle, RosterPlayerPick } from './castle-roster/castle-roster.component';
 import { CastleGround } from './castle-iso/castle-defence-layout';
@@ -49,8 +50,9 @@ import {
   ProducedResource,
   ResourceEstimate,
 } from './castle-production-estimator';
-import { formatThousands } from '@ggetracker-services/text-format.utilities';
-import Modal from 'bootstrap/js/dist/modal';
+import { formatThousands, punctuate } from '@ggetracker-services/text-format.utilities';
+import Modal from 'bootstrap/js/src/modal.js';
+import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
 type CastleFilterValue = number | string | null;
 
@@ -90,11 +92,11 @@ interface ConstructionEffect {
 @Component({
   selector: 'app-view-castle',
   imports: [
+    PunctuationPipe,
     CastleRosterComponent,
     TranslatePipe,
-    NgClass,
     DecimalPipe,
-    LucideAngularModule,
+    LucideDynamicIcon,
     LoadingComponent,
     FormsModule,
     BuildingImgComponent,
@@ -225,7 +227,7 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     publicOrderMin: null,
     publicOrderMax: null,
   };
-  public readonly Castle = Castle;
+  public readonly Castle = LucideCastle;
   public cid: number | null = null;
   public equipments: { [key: string]: any }[] | null = null;
   public tooltip: { x: number; y: number; text: string } | null = null;
@@ -1926,7 +1928,8 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
 
     const sign = Number(value) > 0 ? '+' : '-';
     const isFlatAmount = String(effect['name']).includes('Unboosted') || String(effect['name']).includes('Amount');
-    return String(template) + ' : ' + sign + value + (isFlatAmount ? '' : '%');
+    const label = punctuate(String(template), ':', this.langageService.getCurrentLang());
+    return label + ' ' + sign + value + (isFlatAmount ? '' : '%');
   }
 
   private resolveCompositeEffectLabel(effect: Record<string, any>, value: string): EffectLabel | null {

@@ -56,6 +56,7 @@ export abstract class AssetFileCache {
     return path.join(this.ROOT, this.safeSegment(version), this.safeFileName(name));
   }
 
+  // eslint-disable-next-line unicorn/prefer-default-parameters -- a missing cache version arrives as null, which a default parameter would keep
   private static safeSegment(value: string): string {
     const cleaned = String(value ?? '')
       .toLowerCase()
@@ -63,6 +64,7 @@ export abstract class AssetFileCache {
     return cleaned || '0';
   }
 
+  // eslint-disable-next-line unicorn/prefer-default-parameters -- null must become an empty name, which a default parameter would not do
   private static safeFileName(name: string): string {
     const cleaned = String(name ?? '')
       .toLowerCase()

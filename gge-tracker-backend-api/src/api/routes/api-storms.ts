@@ -526,17 +526,17 @@ export abstract class ApiStorms implements ApiHelper {
      * Declared first because it appears in SELECT, which fixes the $N offsets
      * --------------------------------- */
     let distanceSelectSql = '';
-    let distanceExpr: string | null = null;
+    let distanceExpression: string | null = null;
     if (isSorted) {
       const px = parameter(Number.parseInt(sortByPositionX));
       const py = parameter(Number.parseInt(sortByPositionY));
-      distanceExpr = this.getDistanceSql(px, py);
-      distanceSelectSql = `, ${distanceExpr} AS calculated_distance`;
+      distanceExpression = this.getDistanceSql(px, py);
+      distanceSelectSql = `, ${distanceExpression} AS calculated_distance`;
     }
 
     const conditions = this.buildFortConditions(filterByAvailability, minAttacksLeft, isleIds)(parameter);
-    if (isSorted && maxDistance !== null && distanceExpr) {
-      conditions.push(`${distanceExpr} <= ${parameter(Number(maxDistance) ** 2)}`);
+    if (isSorted && maxDistance !== null && distanceExpression) {
+      conditions.push(`${distanceExpression} <= ${parameter(Number(maxDistance) ** 2)}`);
     }
 
     let query = `
@@ -603,17 +603,17 @@ export abstract class ApiStorms implements ApiHelper {
     };
 
     let distanceSelectSql = '';
-    let distanceExpr: string | null = null;
+    let distanceExpression: string | null = null;
     if (isSorted) {
       const px = parameter(Number.parseInt(sortByPositionX));
       const py = parameter(Number.parseInt(sortByPositionY));
-      distanceExpr = this.getDistanceSql(px, py);
-      distanceSelectSql = `, ${distanceExpr} AS calculated_distance`;
+      distanceExpression = this.getDistanceSql(px, py);
+      distanceSelectSql = `, ${distanceExpression} AS calculated_distance`;
     }
 
     const conditions = this.buildIsleConditions(filterByState, occupierId, occupierNotFound, isleIds)(parameter);
-    if (isSorted && maxDistance !== null && distanceExpr) {
-      conditions.push(`${distanceExpr} <= ${parameter(Number(maxDistance) ** 2)}`);
+    if (isSorted && maxDistance !== null && distanceExpression) {
+      conditions.push(`${distanceExpression} <= ${parameter(Number(maxDistance) ** 2)}`);
     }
 
     let page_ = `

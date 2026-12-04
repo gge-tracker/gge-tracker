@@ -6,17 +6,50 @@
           @for (event of events; track event.date; let i = $index) {
             <div class="col-12 col-lg-6">
               <app-event-card
+                class="woa-card"
+                [attr.data-period]="event.period"
                 [event]="event"
                 [loading]="woaCardInLoading"
                 [options]="{ displayMode: 'player-count', dateFormat: 'Date_1' }"
                 (eventClick)="onEventClick($event)"
               >
-              <div event-footer class="col-auto">
-                <div class="event-badge-header woa-tickets ms-1">
-                  <img src="/assets/woa_points.png" class="woa-icon" alt="WOA Icon">
-                  &nbsp;
-                  {{ event.totalTickets | formatNumber }}
+              @if (event.competition; as competition) {
+                <div event-body class="woa-competition">
+                  <div class="woa-threshold">
+                    <span class="woa-threshold-label">{{ 'Seuil du top 10' | translate }}</span>
+                    <span class="woa-threshold-value">
+                      {{ competition.top10Score | formatNumber }}
+                      <img src="/assets/woa_points.png" class="woa-threshold-icon" alt="">
+                    </span>
+                  </div>
+                  @if (competition.difficulty; as difficulty) {
+                    <div class="woa-difficulty" [attr.data-difficulty]="difficulty"
+                      [title]="'Comparé aux autres roues de ce serveur' | translate">
+                      <span class="woa-meter" aria-hidden="true">
+                        @for (level of difficultyLevels; track level; let index = $index) {
+                          <span class="woa-meter-step" [class.lit]="index <= difficultyLevels.indexOf(difficulty)"></span>
+                        }
+                      </span>
+                      {{ difficultyLabels[difficulty] | translate }}
+                    </div>
+                  }
                 </div>
+              }
+              <div event-footer class="woa-facts">
+                <span class="woa-fact" [title]="'Tickets dépensés' | translate">
+                  <img src="/assets/woa_points.png" class="woa-fact-icon" alt="">
+                  {{ event.totalTickets | formatNumber }}
+                </span>
+                @if (event.competition; as competition) {
+                  <span class="woa-fact" [title]="'Score du 1er' | translate">
+                    <i class="fa-solid fa-crown" aria-hidden="true"></i>
+                    {{ competition.top1Score | formatNumber }}
+                  </span>
+                  <span class="woa-fact" [title]="'Joueurs au dernier palier' | translate">
+                    <i class="fa-solid fa-stairs" aria-hidden="true"></i>
+                    {{ competition.topFloorPlayers | formatNumber }}
+                  </span>
+                }
               </div>
             </app-event-card>
             </div>
@@ -45,13 +78,14 @@
           ></app-events-header>
           <div class="row g-2 mb-3" [ngClass]="{'table-loading': tableLoading}">
             <div class="col-auto">
-              <a class="back-btn" [routerLink]="['/woa']">
-                <i class="fa-solid fa-arrow-left"></i>
+              <a class="back-btn" [routerLink]="['/woa']" [attr.aria-label]="'Retour' | translate">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 <span class="d-none d-sm-inline-block">{{ 'Retour' | translate }}</span>
               </a>
             </div>
             <div class="col">
               <app-search-form
+                [suggestionsEnabled]="true"
                 [isInLoading]="isInLoading"
                 [formFilters]="null"
                 [inputTip]="'Rechercher un joueur ou une alliance' | translate"

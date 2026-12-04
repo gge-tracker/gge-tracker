@@ -1,12 +1,13 @@
-import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiAllianceSuggestion, ApiPlayerSuggestion, ApiSuggestion } from '@ggetracker-interfaces/empire-ranking';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { TranslateModule } from '@ngx-translate/core';
-import { LucideAngularModule, Search, SquareArrowOutUpRight, X } from 'lucide-angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideSearch, LucideSquareArrowUpRightExit, LucideX } from '@ggetracker-components/icon/lucide-icons';
 import { debounceTime, distinctUntilChanged, Subject, switchMap } from 'rxjs';
 
 import { CompareSide } from '../compare-metrics';
@@ -30,9 +31,10 @@ const SUGGESTION_DEBOUNCE_MS = 200;
 @Component({
   selector: 'app-compare-contender',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslateModule, LucideAngularModule, FormatNumberPipe],
+  imports: [FormsModule, RouterLink, TranslatePipe, LucideDynamicIcon, FormatNumberPipe],
   templateUrl: './compare-contender.component.html',
   styleUrl: './compare-contender.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.side-a]': 'side() === 0',
     '[class.side-b]': 'side() === 1',
@@ -49,9 +51,9 @@ export class CompareContenderComponent {
   public readonly pickId = output<string>();
   public readonly clear = output<void>();
 
-  public readonly Search = Search;
-  public readonly X = X;
-  public readonly OpenProfile = SquareArrowOutUpRight;
+  public readonly Search = LucideSearch;
+  public readonly X = LucideX;
+  public readonly OpenProfile = LucideSquareArrowUpRightExit;
 
   public readonly suggestions = signal<ApiSuggestion[]>([]);
   public readonly activeIndex = signal(-1);

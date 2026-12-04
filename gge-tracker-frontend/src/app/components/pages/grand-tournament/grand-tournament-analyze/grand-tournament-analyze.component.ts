@@ -1,13 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, input, OnInit, output } from '@angular/core';
+import { Component, inject, input, OnInit, output, ChangeDetectionStrategy } from '@angular/core';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { DivisionBadgeComponent } from '@ggetracker-components/division-badge/division-badge.component';
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { LanguageService } from '@ggetracker-services/language.service';
-import { TranslateModule } from '@ngx-translate/core';
-import { LucideAngularModule, XCircle } from 'lucide-angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideCircleX } from '@ggetracker-components/icon/lucide-icons';
 import { ApexAxisChartSeries, ApexChart, ApexNonAxisChartSeries, ApexOptions, ApexPlotOptions } from 'ng-apexcharts';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
+import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 interface GenericChartConfig {
   type: ApexChart['type'];
@@ -24,8 +26,9 @@ interface GenericChartConfig {
 @Component({
   standalone: true,
   selector: 'app-grand-tournament-analyze',
-  imports: [CommonModule, TranslateModule, LucideAngularModule, ChartsWrapperComponent, DivisionBadgeComponent],
+  imports: [CommonModule, TranslatePipe, LucideDynamicIcon, ChartsWrapperComponent, DivisionBadgeComponent],
   templateUrl: './grand-tournament-analyze.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./grand-tournament-analyze.component.css'],
 })
 export class GrandTournamentAnalyzeComponent extends GenericComponent implements OnInit {
@@ -33,7 +36,7 @@ export class GrandTournamentAnalyzeComponent extends GenericComponent implements
   public divisionNames = input.required<string[]>();
   public tournamentAllianceData = input.required<{ alliance_id: number; alliance_name: string; server: string }>();
   public exitEmitter = output<void>();
-  public readonly XCircle = XCircle;
+  public readonly XCircle = LucideCircleX;
   public charts: Record<string, any> = {};
   public languageService = inject(LanguageService);
 
@@ -102,7 +105,7 @@ export class GrandTournamentAnalyzeComponent extends GenericComponent implements
         background: 'transparent',
         foreColor: '#c8d0c8',
         animations: { enabled: false },
-        locales: this.rankingService.CHART_LOCALES,
+        locales: CHART_LOCALES,
         defaultLocale: this.languageService.getCurrentLang(),
         toolbar: { show: false },
         zoom: { enabled: false },

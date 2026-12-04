@@ -96,7 +96,10 @@
 
 .home-card {
   backdrop-filter: blur(16px);
-  background: var(--home-surface);
+  background:
+    linear-gradient(160deg, rgba(16, 18, 26, 0.3), rgba(9, 10, 15, 0.6)),
+    url("/assets/home/card-surface.webp") center / cover,
+    var(--home-surface);
   border: 1px solid var(--home-line);
   border-radius: 12px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
@@ -209,8 +212,10 @@
 }
 
 .home-banner-actions {
+  align-items: center;
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -266,6 +271,10 @@
   display: grid;
   gap: 20px;
   grid-template-columns: minmax(0, 1fr);
+}
+
+.home-vicinity-placeholder {
+  min-height: 420px;
 }
 
 .home-kpi-body {
@@ -1035,6 +1044,14 @@
   color: var(--home-down);
 }
 
+.home-me-chronicle {
+  color: var(--home-amber);
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin: 8px 0 0;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
 .home-suggestions {
   background: #15161e;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1326,6 +1343,15 @@
 
   .home-banner-actions .home-action {
     flex: 1 1 0;
+  }
+
+  .home-banner-actions app-chronicle-cta {
+    display: block;
+    flex: 1 0 100%;
+  }
+
+  .home-banner-actions app-chronicle-cta ::ng-deep .cta {
+    display: flex;
   }
 }
 

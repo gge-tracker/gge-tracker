@@ -66,7 +66,7 @@ export interface MembershipMoves {
 
 export const MS_PER_DAY = 24 * MS_PER_HOUR;
 export const MS_PER_WEEK = HOURS_PER_WEEK * MS_PER_HOUR;
-const MINUS = '\u2212';
+const MINUS = '\u{2212}';
 const compactNumber = new FormatNumberPipe();
 const SPARKLINE_WIDTH = 100;
 const SPARKLINE_HEIGHT = 32;

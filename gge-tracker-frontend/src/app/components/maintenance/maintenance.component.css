@@ -48,11 +48,6 @@ p.lead {
   z-index: 10;
 }
 
-.maintenance-icon-overlay {
-  color: #ffc107;
-  filter: drop-shadow(0 0 6px #ffc107);
-}
-
 .maintenance-overlay {
   background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.45));
   inset: 0;

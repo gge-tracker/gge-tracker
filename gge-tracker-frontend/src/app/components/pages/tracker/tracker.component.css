@@ -1,3 +1,55 @@
+:host {
+  --dungeon-scene-height: max(320px, 31cqw);
+  container-type: inline-size;
+  display: block;
+  position: relative;
+}
+
+.dungeon-scene {
+  --scene-focus-x: 0.62;
+  --scene-focus-y: 0.45;
+  background: #070d18;
+  height: var(--dungeon-scene-height);
+  left: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 0;
+}
+
+.dungeons {
+  position: relative;
+}
+
+.dungeon-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-bottom: 1.25rem;
+  min-height: calc(var(--dungeon-scene-height) * 0.62);
+}
+
+.dungeon-hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 4cqw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.05;
+  margin: 0;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.75);
+}
+
+@media (max-width: 767.98px) {
+  .dungeon-scene {
+    --scene-focus-x: 0.7;
+  }
+
+  .dungeon-hero {
+    min-height: 190px;
+  }
+}
+
 :host ::ng-deep .dungeon-1 {
   color: #d57026;
   font-weight: bold;
@@ -17,11 +69,6 @@
   font-size: 1.2rem;
   color: #3e9212;
   margin-right: 0.3rem;
-}
-
-:host ::ng-deep .modal-body .table-wrapper img {
-  width: 32px;
-  height: 32px;
 }
 
 td, th {
@@ -49,12 +96,6 @@ td, th {
   gap: 0.45rem;
   margin-top: 0.5rem;
   padding-top: 0.5rem;
-}
-
-.special-bg {
-  background: #ff8500b5;
-  border-radius: 7px;
-  border: 2px black solid;
 }
 
 .dungeon-avail-progress {
@@ -85,30 +126,6 @@ td, th {
 @keyframes dungeon-avail-grow {
   from { width: 0%; }
   to { width: 100%; }
-}
-
-.attack-stat-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  padding: 14px 10px;
-  text-align: center;
-}
-
-.attack-stat-value {
-  color: #0891b2;
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.attack-stat-label {
-  color: #64748b;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  margin-top: 5px;
-  text-transform: uppercase;
 }
 
 .dungeon-header-row {

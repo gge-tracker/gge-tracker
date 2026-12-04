@@ -383,7 +383,7 @@ class BaseSocket extends Log implements GgeMetricsSocket {
     void this.restart();
   }
 
-  public handleCloseState(code: number, reason: Buffer): void {
+  public handleCloseState(code: number | boolean, reason?: Buffer): void {
     if (this.socketState === SocketState.KILLED) {
       this.warn('[onClose] Socket is killed. No action will be taken on close event.');
       return;
@@ -516,7 +516,7 @@ class BaseSocket extends Log implements GgeMetricsSocket {
     if (
       !this.connected.isSet ||
       this.socketState !== SocketState.CONNECTED ||
-      (!this.socket && (this.ws?.readyState !== WebSocket.OPEN)) ||
+      (!this.socket && this.ws?.readyState !== WebSocket.OPEN) ||
       this.socket?.destroyed
     ) {
       this.warn(

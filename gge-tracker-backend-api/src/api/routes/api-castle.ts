@@ -75,8 +75,13 @@ export abstract class ApiCastle implements ApiHelper {
       /* ---------------------------------
        * Cache check
        * --------------------------------- */
+      const zone = ApiHelper.ggeTrackerManager.getZoneFromRequestId(castleId);
+      if (!zone) {
+        response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidCastleId });
+        return;
+      }
       const globalCastleId = ApiHelper.removeCountryCode(castleId);
-      const cachedKey = '/castle/analysis/' + globalCastleId + '/' + kingdomId;
+      const cachedKey = `castle:analysis:${castleId}:${kingdomId}`;
       const cachedData = await ApiHelper.redisClient.get(cachedKey);
       if (cachedData) {
         response.status(ApiHelper.HTTP_OK).send(JSON.parse(cachedData));
@@ -87,7 +92,6 @@ export abstract class ApiCastle implements ApiHelper {
        * Fetch from GGE API
        * --------------------------------- */
       const basePath = kingdomId === 0 ? process.env.GGE_API_URL : process.env.GGE_API_URL_REALTIME;
-      const zone = ApiHelper.ggeTrackerManager.getZoneFromRequestId(castleId);
       const answer = await readBridgeAnswer(
         await fetchFromBridge(`${basePath}/${zone}/jca/"CID":${globalCastleId},"KID":${kingdomId}`),
       );
@@ -371,7 +375,9 @@ export abstract class ApiCastle implements ApiHelper {
     const shuffled = [...items];
     for (let index = shuffled.length - 1; index > 0; index--) {
       const other = Math.floor(Math.random() * (index + 1));
-      [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+      const picked = shuffled[other];
+      shuffled[other] = shuffled[index];
+      shuffled[index] = picked;
     }
     return shuffled.slice(0, count);
   }
@@ -408,7 +414,7 @@ export abstract class ApiCastle implements ApiHelper {
     const hasAdvancedCastle = ApiHelper.ggeTrackerManager.hasFeature(serverName, 'advancedCastle');
     return castlesAI.map((castle: any) => ({
       kingdomId: castle.KID,
-      isAvailable: castle.KID === 0 ? true : hasAdvancedCastle,
+      isAvailable: castle.KID === 0 || hasAdvancedCastle,
       id: Number(ApiHelper.addCountryCode(castle.AI[3], code)),
       positionX: castle.AI[1],
       positionY: castle.AI[2],

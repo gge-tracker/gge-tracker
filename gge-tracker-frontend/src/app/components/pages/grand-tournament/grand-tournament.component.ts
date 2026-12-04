@@ -1,21 +1,33 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Params, RouterModule } from '@angular/router';
 import { EventTimelineComponent } from '@ggetracker-components/event-timeline/event-timeline.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { MyStandingComponent } from '@ggetracker-components/my-standing/my-standing.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import {
   ApiGrandTournamenAllianceAnalysisResponse,
+  ApiDivisionRound,
   ApiGrandTournamentAlliance,
   ApiGrandTournamentSearchAlliances,
   ErrorType,
 } from '@ggetracker-interfaces/empire-ranking';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { GrandTournamentAnalyzeComponent } from './grand-tournament-analyze/grand-tournament-analyze.component';
 import { ServerService } from '@ggetracker-services/server.service';
+import { EventGame, resolveEventGame } from '@ggetracker-services/event-game.utilities';
+import { MyAllianceStanding, MyStandingService } from '@ggetracker-services/my-standing.service';
+import {
+  DivisionMovement,
+  divisionMovement,
+  DivisionRule,
+  divisionRule,
+} from '@ggetracker-services/division-movement.utilities';
+
+const MY_ALLIANCE_GRACE_MS = 800;
 
 interface IGrandTournamentAlliances extends ApiGrandTournamentAlliance {
   disabled?: boolean;
@@ -33,13 +45,15 @@ interface IGrandTournamentSearchAlliances extends ApiGrandTournamentSearchAllian
     FormsModule,
     RouterModule,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     TableComponent,
     GrandTournamentAnalyzeComponent,
     EventTimelineComponent,
     LayeredSceneComponent,
+    MyStandingComponent,
   ],
   templateUrl: './grand-tournament.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './grand-tournament.component.css',
 })
 export class GrandTournamentComponent extends GenericComponent implements OnInit {
@@ -70,6 +84,7 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
     total_items_count: 0,
   };
 
+  public divisionRound: ApiDivisionRound | null = null;
   public divisionNames = [
     'ame_division_name_1',
     'ame_division_name_2',
@@ -78,6 +93,9 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
     'ame_division_name_5',
   ];
   public serverService = inject(ServerService);
+  public game: EventGame = 'ep';
+  public myAlliance: MyAllianceStanding | null = null;
+  private readonly myStanding = inject(MyStandingService);
 
   constructor() {
     super();
@@ -86,6 +104,15 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
 
   public isWithDivision(object: unknown): object is { division: number } {
     return typeof object === 'object' && object !== null && 'division' in object;
+  }
+
+  public movementOf(alliance: ApiGrandTournamentAlliance): DivisionMovement | null {
+    const current = this.isWithDivision(alliance) ? alliance.division : this.division.current_division;
+    return divisionMovement(alliance.projected_division, current);
+  }
+
+  public get divisionRule(): DivisionRule | null {
+    return divisionRule(this.divisionRound, this.division.current_division);
   }
 
   public async analyzeAlliance(allianceId: number): Promise<void> {
@@ -103,6 +130,7 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
       return;
     }
     this.selectedAllianceInAnalyzer = response.data;
+    this.utilitiesService.scrollToPageTop();
   }
 
   public async loadAlliances(
@@ -112,10 +140,16 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
     subdivision?: number,
   ): Promise<void> {
     this.isDataLoading = true;
-    const response = await this.apiRestService.getGrandTournamentAlliances(date, division, page, subdivision);
+    const response = await this.apiRestService.getGrandTournamentAlliances(
+      date,
+      division,
+      page,
+      subdivision,
+      this.game,
+    );
     void this.updateGenericParamsInUrl(
-      { page: page, date: date, subdivision: subdivision, division: division },
-      { page: 1, date: this.defaultDate, subdivision: 0, division: 5 },
+      { page: page, date: date, subdivision: subdivision, division: division, game: this.game },
+      { page: 1, date: this.defaultDate, subdivision: 0, division: 5, game: this.serverGame() },
     );
     if (!response.success) {
       this.isDataLoading = false;
@@ -130,6 +164,7 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
       };
     });
     this.division = responseContent.event.division;
+    this.divisionRound = responseContent.event.division_round ?? null;
     this.subdivision = responseContent.event.subdivision;
     this.pagination = responseContent.pagination;
     this.isDataLoading = false;
@@ -206,33 +241,40 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
   }
 
   public async ngOnInit(): Promise<void> {
-    const response = await this.apiRestService.getGrandTournamentDates();
-    if (!response.success) {
-      this.toastService.add(ErrorType.ERROR_OCCURRED, 5000, 'error');
-      return;
-    }
-    this.events = response.data.events;
-    const latestEvent = this.events.at(-1);
-    // A universe with no recorded tournament is an empty page, not a failure
-    this.isEventMissing = !latestEvent || latestEvent.dates.length === 0;
-    if (this.isEventMissing) {
-      this.isInLoading = false;
-      return;
-    }
-    this.defaultDate = latestEvent?.dates.at(-1) ?? '';
     const urlParameters = this.route.snapshot.queryParams;
-    const page = urlParameters['page'] ? Number(urlParameters['page']) : 1;
-    const subdivision = urlParameters['subdivision'] ? Number(urlParameters['subdivision']) : 0;
-    const division = this.parseDivision(urlParameters['division']);
-    const requestedEvent = this.eventOfDate(urlParameters['date']);
-    this.currentDate = requestedEvent ? urlParameters['date'] : this.defaultDate;
-    this.division.current_division = division;
-    this.subdivision.current_subdivision = subdivision;
-    if (subdivision > 0) {
-      this.isSubDivisionFilterActivated = true;
-    }
-    await this.loadAlliances(division, page, this.currentDate, subdivision > 0 ? subdivision : undefined);
+    this.game = resolveEventGame(urlParameters['game'], this.serverService.isE4kServer());
+    await this.openTournamentWithMyAlliance(urlParameters);
     this.isInLoading = false;
+  }
+
+  public async selectGame(game: EventGame): Promise<void> {
+    if (game === this.game || this.isDataLoading) return;
+    this.game = game;
+    this.search = '';
+    this.isSubDivisionFilterActivated = false;
+    this.subdivision.current_subdivision = 0;
+    this.alliances = [];
+    this.myAlliance = null;
+    this.isInLoading = true;
+    await this.openTournamentWithMyAlliance({});
+    if (this.isEventMissing) {
+      void this.updateGenericParamsInUrl(
+        { game: this.game, page: null, date: null, subdivision: null, division: null },
+        { game: this.serverGame() },
+      );
+    }
+    this.isInLoading = false;
+  }
+
+  public async showMyAllianceSubdivision(mine: MyAllianceStanding): Promise<void> {
+    this.currentDate = mine.standing.date;
+    this.division.current_division = mine.standing.division;
+    await this.filterBySubDivision(mine.standing.division, mine.standing.subdivision);
+  }
+
+  public async analyzeMyAlliance(mine: MyAllianceStanding): Promise<void> {
+    this.currentDate = mine.standing.date;
+    await this.analyzeAlliance(mine.allianceId);
   }
 
   public isDisabledLink(allianceId: string): boolean {
@@ -248,15 +290,21 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
       return;
     }
     this.division.current_division = 0;
-    const response = await this.apiRestService.getGrandTournamentSearchAlliance(this.currentDate, this.search, page);
+    const response = await this.apiRestService.getGrandTournamentSearchAlliance(
+      this.currentDate,
+      this.search,
+      page,
+      this.game,
+    );
     void this.updateGenericParamsInUrl(
       {
         page: page,
         date: this.currentDate,
         subdivision: this.subdivision.current_subdivision,
         division: this.division.current_division,
+        game: this.game,
       },
-      { page: 1, date: this.defaultDate, subdivision: 0, division: 5 },
+      { page: 1, date: this.defaultDate, subdivision: 0, division: 5, game: this.serverGame() },
     );
     if (!response.success) {
       this.toastService.add(ErrorType.NO_ALLIANCE_FOUND, 5000, 'error');
@@ -269,6 +317,45 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
       };
     });
     this.pagination = response.data.pagination;
+  }
+
+  private async openTournamentWithMyAlliance(urlParameters: Params): Promise<void> {
+    const myAlliance = this.loadMyAlliance();
+    await Promise.race([myAlliance, new Promise((resolve) => setTimeout(resolve, MY_ALLIANCE_GRACE_MS))]);
+    await this.openTournament(urlParameters);
+  }
+
+  private async loadMyAlliance(): Promise<void> {
+    const game = this.game;
+    const mine = await this.myStanding.allianceStanding('grand_tournament', game);
+    if (mine && game === this.game) this.myAlliance = mine;
+  }
+
+  private async openTournament(urlParameters: Params): Promise<void> {
+    const response = await this.apiRestService.getGrandTournamentDates(this.game);
+    if (!response.success) {
+      this.toastService.add(ErrorType.ERROR_OCCURRED, 5000, 'error');
+      return;
+    }
+    this.events = response.data.events;
+    const latestEvent = this.events.at(-1);
+    // A universe with no recorded tournament is an empty page, not a failure
+    this.isEventMissing = !latestEvent || latestEvent.dates.length === 0;
+    if (this.isEventMissing) return;
+    this.defaultDate = latestEvent?.dates.at(-1) ?? '';
+    const page = urlParameters['page'] ? Number(urlParameters['page']) : 1;
+    const subdivision = urlParameters['subdivision'] ? Number(urlParameters['subdivision']) : 0;
+    const division = this.parseDivision(urlParameters['division']);
+    const requestedEvent = this.eventOfDate(urlParameters['date']);
+    this.currentDate = requestedEvent ? urlParameters['date'] : this.defaultDate;
+    this.division.current_division = division;
+    this.subdivision.current_subdivision = subdivision;
+    this.isSubDivisionFilterActivated = subdivision > 0;
+    await this.loadAlliances(division, page, this.currentDate, subdivision > 0 ? subdivision : undefined);
+  }
+
+  private serverGame(): EventGame {
+    return resolveEventGame(undefined, this.serverService.isE4kServer());
   }
 
   private parseDivision(value: unknown): number {

@@ -1,5 +1,5 @@
-import { Component, input } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const EMBLEM_DIVISIONS = new Set([1, 2, 3, 4, 5, 6]);
 
@@ -9,8 +9,9 @@ const emblemUrlOf = (division: number): string | null =>
 @Component({
   selector: 'app-division-badge',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './division-badge.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './division-badge.component.css',
 })
 export class DivisionBadgeComponent {

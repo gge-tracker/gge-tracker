@@ -1,0 +1,203 @@
+{
+  "width": 1920,
+  "height": 720,
+  "layers": [
+    {
+      "kind": "image",
+      "id": "fortresses",
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 720,
+      "depth": 0.5
+    },
+    {
+      "kind": "effects",
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "moonglow-glacier",
+      "x": -70,
+      "y": 120,
+      "width": 640,
+      "height": 640,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "lavaglow-crater",
+      "x": 1482,
+      "y": 5,
+      "width": 460,
+      "height": 460,
+      "scale": 4,
+      "depth": 0.45
+    },
+    {
+      "kind": "light",
+      "id": "lavaglow-slope",
+      "x": 1600,
+      "y": 230,
+      "width": 340,
+      "height": 340,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "lavaglow-foot",
+      "x": 1510,
+      "y": 355,
+      "width": 380,
+      "height": 380,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-keep",
+      "x": 1277,
+      "y": 190,
+      "width": 80,
+      "height": 80,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-gate",
+      "x": 1275,
+      "y": 248,
+      "width": 140,
+      "height": 140,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "fireglow-west",
+      "x": 1145,
+      "y": 195,
+      "width": 180,
+      "height": 180,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "fireglow-east",
+      "x": 1342,
+      "y": 205,
+      "width": 160,
+      "height": 160,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "flame",
+      "x": 1235,
+      "y": 298,
+      "scale": 0.22,
+      "alpha": 0.45,
+      "depth": 0.5
+    },
+    {
+      "kind": "flame",
+      "x": 1422,
+      "y": 297,
+      "scale": 0.2,
+      "alpha": 0.42,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "motes-glacier",
+      "x": -50,
+      "y": 90,
+      "width": 760,
+      "height": 760,
+      "scale": 4,
+      "depth": 0.9
+    },
+    {
+      "kind": "light",
+      "id": "motes-ash",
+      "x": 1460,
+      "y": 70,
+      "width": 520,
+      "height": 520,
+      "scale": 4,
+      "depth": 0.8
+    }
+  ],
+  "effects": {
+    "depth": 0.5,
+    "sky": [
+      [
+        0,
+        0
+      ],
+      [
+        1180,
+        0
+      ],
+      [
+        1180,
+        300
+      ],
+      [
+        700,
+        380
+      ],
+      [
+        0,
+        360
+      ]
+    ],
+    "stars": 40,
+    "patrol": [
+      [
+        1090,
+        600
+      ],
+      [
+        1150,
+        548
+      ],
+      [
+        1213,
+        507
+      ],
+      [
+        1240,
+        482
+      ],
+      [
+        1264,
+        460
+      ],
+      [
+        1295,
+        432
+      ],
+      [
+        1310,
+        410
+      ],
+      [
+        1297,
+        387
+      ],
+      [
+        1318,
+        362
+      ],
+      [
+        1340,
+        345
+      ]
+    ]
+  }
+}

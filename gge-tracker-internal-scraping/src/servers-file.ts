@@ -16,6 +16,7 @@ export const SERVERS_FILE = process.env.SERVERS_FILE || '/app/config/servers.xml
 export interface ScrapingServer {
   name: string;
   server: string;
+  outerName: string;
   zone: string;
   sql: string;
   olap: string;
@@ -51,6 +52,7 @@ function toServer(row: Record<string, unknown>): ScrapingServer | null {
   return {
     name: text(scraping.section),
     server: text(row.name),
+    outerName: text(row['outer-name']),
     zone: text(row.zone),
     sql: text(databases.sql),
     olap: text(databases.olap),
@@ -99,4 +101,47 @@ export function readPublicPlayerIdCodes(file: string = SERVERS_FILE): Map<string
     if (outerName && code && apiEnabled(row, 'public')) codes.set(outerName, code);
   }
   return codes;
+}
+
+export interface EventServer {
+  database: string;
+  code: string | null;
+}
+
+export function readE4kEventServers(file: string = process.env.SERVERS_FILE || SERVERS_FILE): Map<string, EventServer> {
+  const rows = readServerRows(file);
+  const epOuterNames = new Map(
+    rows.filter((row) => text(row.kind) === 'ep').map((row) => [text(row.name), text(row['outer-name']).toUpperCase()]),
+  );
+  const servers = new Map<string, EventServer>();
+  for (const row of rows.filter((candidate) => text(candidate.kind) === 'e4k')) {
+    const baseName = text(row.name).replace(/^E4K_/, '');
+    const suffix = epOuterNames.get(baseName) || baseName.toUpperCase();
+    const databases = (row.databases || {}) as Record<string, unknown>;
+    servers.set(suffix, {
+      database: text(databases.sql),
+      code: apiEnabled(row, 'public') ? text(row.code) || null : null,
+    });
+  }
+  return servers;
+}
+
+export function readUniverseServerNames(
+  game: 'ep' | 'e4k',
+  file: string = process.env.SERVERS_FILE || SERVERS_FILE,
+): Map<number, string> {
+  const servers = readServerRows(file)
+    .filter((row) => text(row.kind) === game)
+    .map((row) => ({ name: text(row.name).replace(/^E4K_/, ''), ...splitZone(text(row.zone)) }));
+  const family = servers.find((server) => server.serverId === 1)?.family;
+  const names = new Map<number, string>();
+  for (const server of servers) {
+    if (server.family === family) names.set(server.serverId, server.name);
+  }
+  return names;
+}
+
+function splitZone(zone: string): { family: string; serverId: number } {
+  const match = /^(.*?)(?:_(\d+))?$/.exec(zone);
+  return { family: match?.[1] ?? zone, serverId: match?.[2] ? Number(match[2]) : 1 };
 }

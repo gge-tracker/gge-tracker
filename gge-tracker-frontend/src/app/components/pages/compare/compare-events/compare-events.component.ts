@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import {
   ApiPlayerEventOccurrence,
   ApiPlayerStatsSummaryEvent,
@@ -9,7 +9,7 @@ import {
 } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { CompareSide } from '../compare-metrics';
 import { CompareRequests } from '../compare-requests';
@@ -53,15 +53,16 @@ const RECENT_RUNS = 5;
 @Component({
   selector: 'app-compare-events',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './compare-events.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compare-events.component.css',
 })
 export class CompareEventsComponent {
   public readonly ids = input.required<[string, string]>();
 
   public readonly state = signal<EventsState>('loading');
-  // eslint-disable-next-line unicorn/consistent-function-scoping
+
   public readonly tiles = computed(() => {
     const pair = this.events();
     return pair === null ? [] : this.buildTiles(pair);

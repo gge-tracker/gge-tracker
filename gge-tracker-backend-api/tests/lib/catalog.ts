@@ -86,6 +86,17 @@ const OUTER_REALMS_FILTER_PARAMS = [
   'min_rank', 'max_rank', 'active', 'movement', 'near', 'radius', 'order_by', 'order_dir',
 ];
 
+const KINGDOMS_LEAGUE_MEDAL_PARAMS = ['min_gold', 'max_gold', 'min_silver', 'max_silver', 'min_bronze', 'max_bronze'];
+const KINGDOMS_LEAGUE_ALLIANCE_PARAMS = ['day', 'alliance_name', ...KINGDOMS_LEAGUE_MEDAL_PARAMS];
+const KINGDOMS_LEAGUE_PLAYER_PARAMS = [
+  ...KINGDOMS_LEAGUE_ALLIANCE_PARAMS, 'player_name', 'alliance_id', 'min_title', 'max_title',
+];
+
+const KINGDOMS_LEAGUE_GLOBAL_ALLIANCE_PARAMS = KINGDOMS_LEAGUE_ALLIANCE_PARAMS.concat('game', 'size');
+const KINGDOMS_LEAGUE_GLOBAL_PLAYER_PARAMS = KINGDOMS_LEAGUE_GLOBAL_ALLIANCE_PARAMS.concat(
+  'player_name', 'min_title', 'max_title',
+);
+
 /** Rejected by the storms routes: bad coordinates, out-of-range filters and malformed isle lists */
 const stormRejectedCases = (base: '/storms/forts' | '/storms/isles'): EndpointCase[] => [
   { label: 'positionX out of map', path: () => base + q({ page: 1, positionX: 99_999, positionY: 640 }), expect: [400] },
@@ -157,7 +168,7 @@ export const CATALOG: Endpoint[] = [
   // Mini-games (protected)
   { id: 'minigame-daily', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/mini-games/daily', okStatuses: [200, 404], needs: ['server'] },
   { id: 'minigame-autocomplete', method: 'GET', scope: 'protected', path: () => '/mini-games/guesses/autocomplete' + q({ query: 'a' }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['query'] },
-  { id: 'minigame-guess', method: 'POST', scope: 'protected', path: () => '/mini-games/guess', body: () => ({ guess: 'SomePlayer', requestGameId: 1 }), okStatuses: [200, 400, 404], needs: ['server'] },
+  { id: 'minigame-guess', method: 'POST', scope: 'protected', path: () => '/mini-games/guess', body: (s) => ({ guess: 'SomePlayer', requestGameId: s.miniGameId ?? 1 }), okStatuses: [200, 400, 404], needs: ['server'] },
 
   // Events (public)
   {
@@ -166,7 +177,11 @@ export const CATALOG: Endpoint[] = [
     scope: 'public',
     path: () => '/events/list' + q({ page: 1 }),
     okStatuses: [200],
-    fuzzQuery: ['type'],
+    fuzzQuery: ['type', 'game'],
+    cases: [
+      { label: 'the E4K list answers on its own', path: () => '/events/list' + q({ page: 1, game: 'e4k' }), expect: [200] },
+      { label: 'an unknown game is refused', path: () => '/events/list' + q({ page: 1, game: 'gge' }), expect: [400] },
+    ],
     semantic: {
       collection: 'events',
       idField: 'event_num',
@@ -191,7 +206,11 @@ export const CATALOG: Endpoint[] = [
     scope: 'public',
     path: () => '/events/outer-realms/1/players' + q({ page: 1 }),
     okStatuses: [200, 400, 404],
-    fuzzQuery: ['player_name', 'server'],
+    fuzzQuery: ['player_name', 'server', 'game'],
+    cases: [
+      { label: 'an E4K event is read from the E4K store', path: () => '/events/outer-realms/1/players' + q({ page: 1, game: 'e4k' }), expect: [200] },
+      { label: 'an unknown game is refused', path: () => '/events/outer-realms/1/players' + q({ page: 1, game: 'gge' }), expect: [400] },
+    ],
     semantic: {
       collection: 'players',
       idField: 'player_id',
@@ -205,22 +224,177 @@ export const CATALOG: Endpoint[] = [
     },
   },
   { id: 'events-type-players-filtered', method: 'GET', scope: 'public', path: (s) => '/events/outer-realms/1/players' + q({ page: 1, player_name: s.eventPlayerName ?? s.playerName ?? 'a', server: s.server }), okStatuses: [200, 400, 404], needs: ['server', 'player'] },
-  { id: 'events-type-data', method: 'GET', scope: 'public', path: () => '/events/outer-realms/1/data', okStatuses: [200, 400, 404] },
+  {
+    id: 'events-type-data',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/events/outer-realms/1/data',
+    okStatuses: [200, 400, 404],
+    cases: [
+      { label: 'an E4K event is read from the E4K store', path: () => '/events/outer-realms/1/data' + q({ game: 'e4k' }), expect: [200, 404] },
+      { label: 'an unknown game is refused', path: () => '/events/outer-realms/1/data' + q({ game: 'gge' }), expect: [400] },
+    ],
+  },
   { id: 'events-player', method: 'GET', scope: 'public', path: (s) => `/events/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['player'] },
 
   // Grand Tournament (protected)
   { id: 'gt-dates', method: 'GET', scope: 'protected', path: () => '/grand-tournament/dates', okStatuses: [200], needs: ['server'] },
+  { id: 'gt-dates-other-game', method: 'GET', scope: 'protected', path: () => '/grand-tournament/dates' + q({ game: 'e4k' }), okStatuses: [200], needs: ['server'], fuzzQuery: ['game'] },
   { id: 'gt-alliances', method: 'GET', scope: 'protected', path: () => '/grand-tournament/alliances' + q({ date: '2026-01-01T00:00:00.000Z', division_id: 5, page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['date', 'division_id', 'subdivision_id'] },
-  { id: 'gt-alliances-subdivision', method: 'GET', scope: 'protected', path: () => '/grand-tournament/alliances' + q({ date: '2026-01-01T00:00:00.000Z', division_id: 5, subdivision_id: 1, page: 1 }), okStatuses: [200, 400], needs: ['server'] },
+  { id: 'gt-alliances-subdivision', method: 'GET', scope: 'protected', path: () => '/grand-tournament/alliances' + q({ date: '2026-01-01T00:00:00.000Z', division_id: 5, subdivision_id: 1, page: 1, game: 'ep' }), okStatuses: [200, 400], needs: ['server'] },
   { id: 'gt-alliance-analysis', method: 'GET', scope: 'protected', path: (s) => `/grand-tournament/alliance/${s.allianceId ?? '1'}/1`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
-  { id: 'gt-search', method: 'GET', scope: 'protected', path: () => '/grand-tournament/search' + q({ date: '2026-01-01T00:00:00.000Z', alliance_name: 'a', page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['alliance_name', 'date'] },
+  { id: 'gt-search', method: 'GET', scope: 'protected', path: () => '/grand-tournament/search' + q({ date: '2026-01-01T00:00:00.000Z', alliance_name: 'a', page: 1, game: 'ep' }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['alliance_name', 'date'] },
 
   // Rift Tournament (protected)
   { id: 'rift-raid-dates', method: 'GET', scope: 'protected', path: () => '/rift-raid/dates', okStatuses: [200], needs: ['server'] },
+  { id: 'rift-raid-dates-other-game', method: 'GET', scope: 'protected', path: () => '/rift-raid/dates' + q({ game: 'e4k' }), okStatuses: [200], needs: ['server'], fuzzQuery: ['game'] },
   { id: 'rift-raid-alliances', method: 'GET', scope: 'protected', path: () => '/rift-raid/alliances' + q({ date: '2026-09-19T17:00:00.000Z', division_id: 6, page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['date', 'division_id', 'subdivision_id'] },
-  { id: 'rift-raid-alliances-subdivision', method: 'GET', scope: 'protected', path: () => '/rift-raid/alliances' + q({ date: '2026-09-19T17:00:00.000Z', division_id: 1, subdivision_id: 1, page: 1 }), okStatuses: [200, 400], needs: ['server'] },
-  { id: 'rift-raid-search', method: 'GET', scope: 'protected', path: () => '/rift-raid/search' + q({ date: '2026-09-19T17:00:00.000Z', alliance_name: 'a', page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['alliance_name', 'date'] },
+  { id: 'rift-raid-alliances-subdivision', method: 'GET', scope: 'protected', path: () => '/rift-raid/alliances' + q({ date: '2026-09-19T17:00:00.000Z', division_id: 1, subdivision_id: 1, page: 1, game: 'ep' }), okStatuses: [200, 400], needs: ['server'] },
+  { id: 'rift-raid-search', method: 'GET', scope: 'protected', path: () => '/rift-raid/search' + q({ date: '2026-09-19T17:00:00.000Z', alliance_name: 'a', page: 1, game: 'ep' }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['alliance_name', 'date'] },
   { id: 'rift-raid-alliance-analysis', method: 'GET', scope: 'protected', path: (s) => `/rift-raid/alliance/${s.allianceId ?? '1'}/1`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
+  { id: 'kingdoms-league-seasons', method: 'GET', scope: 'protected', path: () => '/kingdoms-league/seasons', okStatuses: [200], needs: ['server'] },
+  {
+    id: 'kingdoms-league-players',
+    method: 'GET',
+    scope: 'protected',
+    path: () => '/kingdoms-league/players' + q({ page: 1, size: 12 }),
+    okStatuses: [200, 400],
+    needs: ['server'],
+    fuzzQuery: KINGDOMS_LEAGUE_PLAYER_PARAMS.concat('size'),
+    semantic: {
+      collection: 'players',
+      idField: 'player_id',
+      paginated: true,
+      filters: [
+        { param: 'player_name', field: 'player_name', kind: 'contains' },
+        { param: 'alliance_name', field: 'alliance_name', kind: 'contains' },
+        { param: 'alliance_id', field: 'alliance_id', kind: 'eq', probeValue: (row) => row.alliance_id ?? undefined },
+        { param: 'min_title', field: 'title', kind: 'min', noUnmatchableValue: true },
+        { param: 'max_title', field: 'title', kind: 'max', noUnmatchableValue: true },
+        { param: 'min_gold', field: 'gold', kind: 'min', impossible: 65_535 },
+        { param: 'max_gold', field: 'gold', kind: 'max', impossible: 0 },
+        { param: 'min_silver', field: 'silver', kind: 'min', impossible: 65_535 },
+        { param: 'max_silver', field: 'silver', kind: 'max', noUnmatchableValue: true },
+        { param: 'min_bronze', field: 'bronze', kind: 'min', impossible: 65_535 },
+        { param: 'max_bronze', field: 'bronze', kind: 'max', noUnmatchableValue: true },
+      ],
+      filtersCompose: true,
+    },
+  },
+  {
+    id: 'kingdoms-league-alliances',
+    method: 'GET',
+    scope: 'protected',
+    path: () => '/kingdoms-league/alliances' + q({ page: 1, size: 12 }),
+    okStatuses: [200, 400],
+    needs: ['server'],
+    fuzzQuery: KINGDOMS_LEAGUE_ALLIANCE_PARAMS.concat('size'),
+    semantic: {
+      collection: 'alliances',
+      idField: 'alliance_id',
+      paginated: true,
+      filters: [
+        { param: 'alliance_name', field: 'alliance_name', kind: 'contains' },
+        { param: 'min_gold', field: 'gold', kind: 'min', impossible: 65_535 },
+        { param: 'max_gold', field: 'gold', kind: 'max', impossible: 0 },
+        { param: 'min_silver', field: 'silver', kind: 'min', impossible: 65_535 },
+        { param: 'max_silver', field: 'silver', kind: 'max', noUnmatchableValue: true },
+        { param: 'min_bronze', field: 'bronze', kind: 'min', impossible: 65_535 },
+        { param: 'max_bronze', field: 'bronze', kind: 'max', noUnmatchableValue: true },
+      ],
+    },
+  },
+  {
+    id: 'kingdoms-league-players-export',
+    method: 'GET',
+    scope: 'protected',
+    path: () => '/kingdoms-league/players/export',
+    okStatuses: [200, 400],
+    needs: ['server'],
+    fuzzQuery: KINGDOMS_LEAGUE_PLAYER_PARAMS.concat('format'),
+    cases: [
+      { label: 'ndjson is served', path: () => '/kingdoms-league/players/export' + q({ format: 'ndjson' }), expect: [200] },
+      { label: 'csv is served', path: () => '/kingdoms-league/players/export' + q({ format: 'csv' }), expect: [200] },
+      { label: 'filters apply', path: () => '/kingdoms-league/players/export' + q({ min_title: 5, min_gold: 2 }), expect: [200] },
+      { label: 'an unknown format is refused', path: () => '/kingdoms-league/players/export' + q({ format: 'xml' }), expect: [400] },
+      { label: 'a title out of range is refused', path: () => '/kingdoms-league/players/export' + q({ min_title: 22 }), expect: [400] },
+    ],
+  },
+  {
+    id: 'kingdoms-league-alliances-export',
+    method: 'GET',
+    scope: 'protected',
+    path: () => '/kingdoms-league/alliances/export',
+    okStatuses: [200, 400],
+    needs: ['server'],
+    fuzzQuery: KINGDOMS_LEAGUE_ALLIANCE_PARAMS.concat('format'),
+    cases: [
+      { label: 'csv is served', path: () => '/kingdoms-league/alliances/export' + q({ format: 'csv' }), expect: [200] },
+      { label: 'a negative medal count is refused', path: () => '/kingdoms-league/alliances/export' + q({ min_gold: -1 }), expect: [400] },
+    ],
+  },
+  {
+    id: 'kingdoms-league-global-days',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/kingdoms-league/global/days',
+    okStatuses: [200, 400],
+    fuzzQuery: ['game'],
+    cases: [{ label: 'an unknown game is refused', path: () => '/kingdoms-league/global/days' + q({ game: 'gge' }), expect: [400] }],
+  },
+  {
+    id: 'kingdoms-league-global-players',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/kingdoms-league/global/players' + q({ page: 1, size: 12 }),
+    okStatuses: [200, 400],
+    fuzzQuery: KINGDOMS_LEAGUE_GLOBAL_PLAYER_PARAMS,
+    cases: [
+      { label: 'one universe is served', path: () => '/kingdoms-league/global/players' + q({ game: 'ep' }), expect: [200] },
+      { label: 'an unknown game is refused', path: () => '/kingdoms-league/global/players' + q({ game: 'gge' }), expect: [400] },
+    ],
+    semantic: {
+      collection: 'players',
+      idField: 'player_id',
+      paginated: true,
+      filters: [
+        { param: 'player_name', field: 'player_name', kind: 'contains' },
+        { param: 'alliance_name', field: 'alliance_name', kind: 'contains' },
+        { param: 'min_title', field: 'title', kind: 'min', noUnmatchableValue: true },
+        { param: 'max_title', field: 'title', kind: 'max', noUnmatchableValue: true },
+        { param: 'min_gold', field: 'gold', kind: 'min', impossible: 65_535 },
+        { param: 'max_gold', field: 'gold', kind: 'max', impossible: 0 },
+        { param: 'min_silver', field: 'silver', kind: 'min', impossible: 65_535 },
+        { param: 'max_silver', field: 'silver', kind: 'max', noUnmatchableValue: true },
+        { param: 'min_bronze', field: 'bronze', kind: 'min', impossible: 65_535 },
+        { param: 'max_bronze', field: 'bronze', kind: 'max', noUnmatchableValue: true },
+      ],
+      filtersCompose: true,
+    },
+  },
+  {
+    id: 'kingdoms-league-global-alliances',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/kingdoms-league/global/alliances' + q({ page: 1, size: 12 }),
+    okStatuses: [200, 400],
+    fuzzQuery: KINGDOMS_LEAGUE_GLOBAL_ALLIANCE_PARAMS,
+    semantic: {
+      collection: 'alliances',
+      idField: 'alliance_id',
+      paginated: true,
+      filters: [
+        { param: 'alliance_name', field: 'alliance_name', kind: 'contains' },
+        { param: 'min_gold', field: 'gold', kind: 'min', impossible: 65_535 },
+        { param: 'max_gold', field: 'gold', kind: 'max', impossible: 0 },
+        { param: 'min_silver', field: 'silver', kind: 'min', impossible: 65_535 },
+        { param: 'max_silver', field: 'silver', kind: 'max', noUnmatchableValue: true },
+        { param: 'min_bronze', field: 'bronze', kind: 'min', impossible: 65_535 },
+        { param: 'max_bronze', field: 'bronze', kind: 'max', noUnmatchableValue: true },
+      ],
+    },
+  },
+  { id: 'kingdoms-league-player', method: 'GET', scope: 'protected', path: (s) => `/kingdoms-league/player/${s.playerId ?? '1'}`, okStatuses: [200, 400], needs: ['server', 'player'], fuzzQuery: ['season_id'] },
   {
     id: 'alliance-tournaments',
     method: 'GET',
@@ -360,6 +534,9 @@ export const CATALOG: Endpoint[] = [
   // Offers (protected)
   { id: 'offers-catalog', snapshot: 'none', method: 'GET', scope: 'protected', path: () => '/offers' + q({ locale: 'en', currency: 'EUR', level: 70, legendaryLevel: 950 }), okStatuses: [200, 400, 503], needs: ['server'], fuzzQuery: ['locale', 'currency', 'level', 'legendaryLevel'], upstream: { status: 503, what: 'the official Goodgame Empire store' } },
 
+  { id: 'offers-history', snapshot: 'none', method: 'GET', scope: 'protected', path: () => '/offers/history' + q({ level: 70, legendaryLevel: 950 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['level', 'legendaryLevel'] },
+  { id: 'offers-past', snapshot: 'none', method: 'GET', scope: 'protected', path: () => '/offers/past' + q({ level: 70, legendaryLevel: 950 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['level', 'legendaryLevel'] },
+
   // Alliances (mixed)
   {
     id: 'alliances-list',
@@ -410,7 +587,11 @@ export const CATALOG: Endpoint[] = [
     path: () => '/players' + q({ page: 1 }),
     okStatuses: [200],
     needs: ['server'],
-    fuzzQuery: ['orderBy', 'orderType', 'alliance', 'playerNameForDistance', 'allianceRankFilter'],
+    fuzzQuery: ['orderBy', 'orderType', 'alliance', 'playerNameForDistance', 'allianceRankFilter', 'leftAllianceDays'],
+    cases: [
+      { label: 'a recent alliance departure filter answers', path: () => '/players' + q({ page: 1, leftAllianceDays: 7 }), expect: [200] },
+      { label: 'a departure window past 30 days is ignored', path: () => '/players' + q({ page: 1, leftAllianceDays: 365 }), expect: [200] },
+    ],
     semantic: {
       collection: 'players',
       idField: 'player_id',
@@ -679,6 +860,8 @@ export const CATALOG: Endpoint[] = [
       { label: 'unknown sort field refused', path: () => '/live-ranking/outer-realms' + q({ page: 1, order_by: 'castle_position' }), expect: [400] },
       { label: 'unknown sort direction refused', path: () => '/live-ranking/outer-realms' + q({ page: 1, order_dir: 'up' }), expect: [400] },
       { label: 'page size above the cap refused', path: () => '/live-ranking/outer-realms' + q({ page: 1, size: 101 }), expect: [400] },
+      { label: 'the E4K ranking answers on its own', path: () => '/live-ranking/outer-realms' + q({ page: 1, game: 'e4k' }), expect: [200, 403] },
+      { label: 'an unknown game is refused', path: () => '/live-ranking/outer-realms' + q({ page: 1, game: 'gge' }), expect: [400] },
     ],
   },
   {
@@ -694,10 +877,23 @@ export const CATALOG: Endpoint[] = [
       { label: 'filters and sort apply', path: () => '/live-ranking/outer-realms/export' + q({ server: 'FR1', min_level: 70, order_by: 'score' }), expect: [200, 403] },
       { label: 'an unknown format is refused', path: () => '/live-ranking/outer-realms/export' + q({ format: 'xml' }), expect: [400] },
       { label: 'an invalid filter is refused', path: () => '/live-ranking/outer-realms/export' + q({ movement: 'sideways' }), expect: [400] },
+      { label: 'the E4K ranking is exported on its own', path: () => '/live-ranking/outer-realms/export' + q({ game: 'e4k' }), expect: [200, 403] },
+      { label: 'an unknown game is refused', path: () => '/live-ranking/outer-realms/export' + q({ game: 'gge' }), expect: [400] },
     ],
   },
   { id: 'live-outer-realms-search', method: 'GET', scope: 'public', path: (s) => '/live-ranking/outer-realms' + q({ page: 1, player_name: s.playerName ?? 'a' }), okStatuses: [200, 400, 403], needs: ['player'] },
-  { id: 'live-outer-realms-player', method: 'GET', scope: 'public', path: (s) => `/live-ranking/outer-realms/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['player'] },
+  {
+    id: 'live-outer-realms-player',
+    method: 'GET',
+    scope: 'public',
+    path: (s) => `/live-ranking/outer-realms/player/${s.playerId ?? '1'}`,
+    okStatuses: [200, 400, 404],
+    needs: ['player'],
+    cases: [
+      { label: 'an E4K history is read on its own', path: (s) => `/live-ranking/outer-realms/player/${s.playerId ?? '1'}` + q({ game: 'e4k' }), expect: [200, 404] },
+      { label: 'an unknown game is refused', path: (s) => `/live-ranking/outer-realms/player/${s.playerId ?? '1'}` + q({ game: 'gge' }), expect: [400] },
+    ],
+  },
 
   // WoA (protected + public player)
   {
@@ -942,7 +1138,7 @@ export const CATALOG: Endpoint[] = [
         { param: 'min_alliance_might', field: 'alliance_might', kind: 'min', impossible: 999_999_999_999 },
         { param: 'max_alliance_might', field: 'alliance_might', kind: 'max', noUnmatchableValue: true },
         { param: 'min_alliance_players', field: 'alliance_player_count', kind: 'min', impossible: 10_000 },
-        { param: 'max_alliance_players', field: 'alliance_player_count', kind: 'max', impossible: 0 },
+        { param: 'max_alliance_players', field: 'alliance_player_count', kind: 'max', noUnmatchableValue: true },
       ],
       sorts: [
         { param: 'order_by', value: 'might_current', field: 'might_current', directionParam: 'order_dir', ascending: 'ASC', descending: 'DESC' },
@@ -1105,6 +1301,25 @@ export const CATALOG: Endpoint[] = [
     ],
   },
   {
+    id: 'player-vicinity',
+    method: 'GET',
+    scope: 'public',
+    snapshot: 'fields',
+    path: (s) => `/players/${s.castlePlayerId ?? s.playerId ?? '1'}/vicinity`,
+    okStatuses: [200, 400, 404],
+    shapeKeys: ['server', 'radius', 'origins', 'neighbours', 'events'],
+    needs: ['server', 'player'],
+    fuzzQuery: ['radius'],
+    cases: [
+      { label: 'the widest radius', path: (s) => `/players/${s.castlePlayerId ?? s.playerId ?? '1'}/vicinity` + q({ radius: 50 }), expect: [200, 404] },
+      { label: 'a radius below 5 is refused', path: (s) => `/players/${s.playerId ?? '1'}/vicinity` + q({ radius: 4 }), expect: [400] },
+      { label: 'a radius above 50 is refused', path: (s) => `/players/${s.playerId ?? '1'}/vicinity` + q({ radius: 51 }), expect: [400] },
+      { label: 'a fractional radius is refused', path: (s) => `/players/${s.playerId ?? '1'}/vicinity` + q({ radius: '12.5' }), expect: [400] },
+      { label: 'an unparseable id is refused', path: () => '/players/not-an-id/vicinity', expect: [400] },
+      { label: 'If-None-Match * is answered 304', path: (s) => `/players/${s.castlePlayerId ?? s.playerId ?? '1'}/vicinity`, expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
     id: 'alliance-profile',
     method: 'GET',
     scope: 'public',
@@ -1121,9 +1336,55 @@ export const CATALOG: Endpoint[] = [
     ],
   },
   { id: 'admin-keys-list', snapshot: 'none', method: 'GET', scope: 'public', token: true, path: () => '/admin/api-keys', okStatuses: [401, 404] },
+  { id: 'admin-keys-limits', snapshot: 'none', method: 'GET', scope: 'public', token: true, path: () => '/admin/api-keys/limits', okStatuses: [401, 404] },
   { id: 'admin-keys-create', snapshot: 'none', method: 'POST', scope: 'public', token: true, path: () => '/admin/api-keys', body: () => ({ partner: 'harness' }), okStatuses: [401, 404] },
   { id: 'admin-keys-update', snapshot: 'none', method: 'PATCH', scope: 'public', token: true, path: () => '/admin/api-keys/1', body: () => ({ note: 'harness' }), okStatuses: [401, 404] },
   { id: 'admin-keys-revoke', snapshot: 'none', method: 'POST', scope: 'public', token: true, path: () => '/admin/api-keys/1/revoke', okStatuses: [401, 404] },
+  {
+    id: 'chronicle',
+    snapshot: 'none',
+    method: 'GET',
+    scope: 'public',
+    path: (s) => `/chronicle/2026/${s.playerId ?? '1'}`,
+    okStatuses: [200, 404],
+    needs: ['server', 'player'],
+    cases: [
+      { label: 'an unparseable id is refused', path: () => '/chronicle/2026/not-an-id', expect: [400] },
+      { label: 'a year before the first Chronicle is refused', path: (s) => `/chronicle/1999/${s.playerId ?? '1'}`, expect: [400] },
+      { label: 'an unknown player has no Chronicle', path: () => '/chronicle/2026/99999999020', expect: [404] },
+    ],
+  },
+  {
+    id: 'seo-chronicle-head',
+    snapshot: 'none',
+    method: 'GET',
+    scope: 'public',
+    path: (s) => `/seo/chronicle/2026/${s.playerId ?? '1'}`,
+    okStatuses: [200],
+    kind: 'any',
+    needs: ['server', 'player'],
+    cases: [
+      { label: 'an unparseable id answers the generic preview', path: () => '/seo/chronicle/2026/not-an-id', expect: [200] },
+      { label: 'the preview in a language', path: (s) => `/seo/chronicle/2026/${s.playerId ?? '1'}` + q({ lang: 'fr' }), expect: [200] },
+      { label: 'an unknown language falls back to English', path: (s) => `/seo/chronicle/2026/${s.playerId ?? '1'}` + q({ lang: 'xx' }), expect: [200] },
+    ],
+  },
+  {
+    id: 'og-chronicle-card',
+    snapshot: 'none',
+    method: 'GET',
+    scope: 'public',
+    bypass: true,
+    path: (s) => `/assets/og/chronicle/2026/${s.playerId ?? '1'}.jpg`,
+    okStatuses: [200, 404],
+    kind: 'binary',
+    needs: ['server', 'player'],
+    cases: [
+      { label: 'an unparseable id has no card', path: () => '/assets/og/chronicle/2026/not-an-id.jpg', expect: [404] },
+      { label: 'the vertical story image', path: (s) => `/assets/og/chronicle/2026/${s.playerId ?? '1'}.jpg` + q({ format: 'story' }), expect: [200, 404] },
+      { label: 'the card in a language', path: (s) => `/assets/og/chronicle/2026/${s.playerId ?? '1'}.jpg` + q({ lang: 'fr' }), expect: [200, 404] },
+    ],
+  },
   {
     id: 'seo-player-head',
     snapshot: 'shape',
@@ -1215,6 +1476,9 @@ export const CATALOG: Endpoint[] = [
       { label: 'an unknown event type is refused', path: () => '/assets/og/event/grand-tournament/1.jpg', expect: [400] },
       { label: 'a non-numeric event number is refused', path: () => '/assets/og/event/outer-realms/1e3.jpg', expect: [400] },
       { label: 'an event never collected answers 404', path: () => '/assets/og/event/beyond-the-horizon/999999.jpg', expect: [404] },
+      { label: 'a link code is read like the number it carries', path: () => '/assets/og/event/outer-realms/00cqply.jpg', expect: [200, 404] },
+      { label: 'an E4K card is read from the E4K store', path: () => '/assets/og/event/outer-realms/1.jpg' + q({ game: 'e4k' }), expect: [200, 404] },
+      { label: 'an unknown game is refused', path: () => '/assets/og/event/outer-realms/1.jpg' + q({ game: 'gge' }), expect: [400] },
       { label: 'If-None-Match * is answered 304', path: (s) => `/assets/og/event/outer-realms/${s.outerRealmsEventNumber ?? 1}.jpg`, expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
     ],
   },
@@ -1227,6 +1491,34 @@ export const CATALOG: Endpoint[] = [
     shapeKeys: ['releases'],
     cases: [
       { label: 'If-None-Match * is answered 304', path: () => '/release-notes', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'datasets',
+    snapshot: 'shape',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/datasets',
+    okStatuses: [200],
+    shapeKeys: ['retention_days', 'servers'],
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/datasets', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'datasets-file',
+    snapshot: 'none',
+    method: 'GET',
+    scope: 'public',
+    path: (s) => `/datasets/${s.server ?? 'FR1'}/2026-07-29/players.ndjson.gz`,
+    okStatuses: [200, 404],
+    kind: 'any',
+    fuzzPathParamIndex: 2,
+    cases: [
+      { label: 'a malformed date is refused', path: (s) => `/datasets/${s.server ?? 'FR1'}/2026-7-29/players.ndjson.gz`, expect: [400] },
+      { label: 'a file outside the set is refused', path: (s) => `/datasets/${s.server ?? 'FR1'}/2026-07-29/manifest.json`, expect: [400] },
+      { label: 'a day never written answers 404', path: (s) => `/datasets/${s.server ?? 'FR1'}/2000-01-01/players.ndjson.gz`, expect: [404] },
+      { label: 'a path escaping the folder answers 404', path: () => '/datasets/..%2F..%2Fetc/2026-07-29/players.ndjson.gz', expect: [404] },
     ],
   },
   {

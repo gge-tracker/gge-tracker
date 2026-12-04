@@ -119,7 +119,7 @@ export abstract class ApiMiniGame implements ApiHelper {
 
   public static async submitMiniGameGuess(request: express.Request, response: express.Response): Promise<void> {
     try {
-      const { guess, requestGameId } = request.body;
+      const { guess, requestGameId } = request.body ?? {};
       if (typeof guess !== 'string' || guess.trim() === '' || guess.length > 50) {
         response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: 'Invalid guess input' });
         return;
@@ -292,7 +292,7 @@ export abstract class ApiMiniGame implements ApiHelper {
     serverName: string,
   ): Promise<void> {
     const table = 'mini_games';
-    const apiSearchCastleUrl = 'https://api.gge-tracker.com/api/v1/castle/search';
+    const apiSearchCastleUrl = `${(process.env.BACKEND_API_URI || 'https://api.gge-tracker.com').replace(/\/+$/, '')}/api/v1/castle/search`;
 
     // Step 1 : Select a random player from the database
     const playerQuery = `

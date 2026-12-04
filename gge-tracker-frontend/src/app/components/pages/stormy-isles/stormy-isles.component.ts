@@ -2,6 +2,7 @@ import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
@@ -13,7 +14,7 @@ import {
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { IconToggleComponent } from '../players/icon-toggle/icon-toggle.component';
 import { StormyIslesTableContentComponent } from './stormy-isles-table-content/stormy-isles-table-content.component';
 
@@ -86,10 +87,11 @@ interface FormFilters {
     FormsModule,
     TableComponent,
     SearchFormComponent,
-    TranslateModule,
+    TranslatePipe,
     ModalFormGroupComponent,
     IconToggleComponent,
     StormyIslesTableContentComponent,
+    LayeredSceneComponent,
   ],
   templateUrl: './stormy-isles.component.html',
   styleUrls: ['./stormy-isles.component.css'],

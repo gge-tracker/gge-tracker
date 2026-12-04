@@ -11,7 +11,7 @@ import { TableComponent } from '@ggetracker-components/table/table.component';
 import { ApiGlobalAlliance, ErrorType } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { ServerService } from '@ggetracker-services/server.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type GlobalGame = 'all' | 'ep' | 'e4k';
 
@@ -23,7 +23,7 @@ type GlobalGame = 'all' | 'ep' | 'e4k';
     NgClass,
     DecimalPipe,
     RouterLink,
-    TranslateModule,
+    TranslatePipe,
     FormatNumberPipe,
     SearchFormComponent,
     TableComponent,

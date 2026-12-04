@@ -927,7 +927,7 @@ async function isolateCache(section: Section, server: string): Promise<{ cache: 
     cache: isolated,
     close: async () => {
       await isolated.restore();
-      await cache.quit();
+      await cache.close();
     },
   };
 }

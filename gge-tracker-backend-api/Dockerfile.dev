@@ -11,22 +11,41 @@
 #                                                                                    #
 ######################################################################################
 
-FROM node:24
+FROM node:26-slim
 
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
+    fonts-dejavu-core \
     fonts-freefont-ttf \
-    libasound2 \
-    libfreetype6 \
-    libgconf-2-4 \
-    libgdk-pixbuf2.0-dev \
-    libgtk-3-dev \
-    libharfbuzz0b \
-    libnotify-dev \
+    fonts-noto-cjk \
+    fonts-noto-color-emoji \
+    fonts-noto-core \
+    libasound2t64 \
+    libatk-bridge2.0-0t64 \
+    libatk1.0-0t64 \
+    libcairo2 \
+    libcups2t64 \
+    libdbus-1-3 \
+    libdrm2 \
+    libexpat1 \
+    libgbm1 \
+    libglib2.0-0t64 \
+    libnspr4 \
     libnss3 \
-    libxss-dev \
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
+    libx11-6 \
+    libxcb1 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxext6 \
+    libxfixes3 \
+    libxkbcommon0 \
+    libxrandr2 \
+    procps \
+    unzip \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PUPPETEER_CACHE_DIR=/opt/puppeteer
@@ -42,8 +61,8 @@ ENV HEADER="[DEV]"
 
 
 RUN rm -rf /app/src/api/assets/cache && \
-    mkdir -p /app/src/api/assets/cache && \
-    chown -R node:node /app/src/api/assets
+    mkdir -p /app/src/api/assets/cache /app/datasets && \
+    chown -R node:node /app/src/api/assets /app/datasets
 
 USER node
 

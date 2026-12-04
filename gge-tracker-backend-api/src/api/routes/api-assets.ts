@@ -1,12 +1,16 @@
 import axios from 'axios';
 import * as express from 'express';
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
+import { RenderBusyError } from '../managers/puperteer.manager';
 import { PrecompressedJson } from '../helper/cache/precompressed-json';
 import { HttpCache } from '../helper/http-cache';
 import { TemporaryServerSettings } from '../helper/temporary-server-settings';
+import { EventVariants } from '../helper/event-variants';
+import { DivisionRounds } from '../helper/division-rounds';
 import { AssetFileCache } from '../services/asset-file-cache';
 import { AssetImageVariant, AssetImageRenderer } from '../services/asset-image-renderer';
 import { AssetSymbolResolver } from '../services/asset-symbol-resolver';
@@ -25,6 +29,7 @@ const PUBLIC_ITEM_KEYS = new Set([
   'equipments',
 ]);
 const MISSING_ASSET_TTL_SECONDS = 60 * 60;
+const FAILED_FETCH_TTL_SECONDS = 10 * 60;
 const WARM_CONCURRENCY = Number(process.env.ASSET_WARM_CONCURRENCY) || 3;
 
 /**
@@ -65,8 +70,8 @@ export abstract class ApiAssets implements ApiHelper {
         response.status(ApiHelper.HTTP_FORBIDDEN).send({ error: 'Forbidden' });
         return;
       }
-      const token = request.params.token;
-      if (!token || token !== process.env.INTERNAL_SECRET) {
+      const token = ApiHelper.routeParam(request, 'token');
+      if (!ApiAssets.isInternalSecret(token)) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
         response.status(ApiHelper.HTTP_FORBIDDEN).send({ error: 'Forbidden' });
         return;
@@ -79,9 +84,12 @@ export abstract class ApiAssets implements ApiHelper {
       /* ---------------------------------
        * Update cache version and drop the previous build's cached files
        * --------------------------------- */
-      const version = Date.now().toString();
-      await ApiHelper.setGgeBuildVersion(version);
-      await AssetFileCache.pruneOtherVersions(version);
+      const version = await this.contentVersion();
+      const changed = version !== (await ApiHelper.getGgeBuildVersion());
+      if (changed) {
+        await ApiHelper.setGgeBuildVersion(version);
+        await AssetFileCache.pruneOtherVersions(version);
+      }
       /* ---------------------------------
        * Re-render the image corpus in the background
        * --------------------------------- */
@@ -90,7 +98,9 @@ export abstract class ApiAssets implements ApiHelper {
       /* ---------------------------------
        * Send success response
        * --------------------------------- */
-      response.status(ApiHelper.HTTP_OK).json({ message: 'Assets updated successfully', success: true, warming });
+      response
+        .status(ApiHelper.HTTP_OK)
+        .json({ message: 'Assets updated successfully', success: true, changed, warming });
     } catch (error) {
       const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);
       response.status(code).send({ error: message });
@@ -220,7 +230,7 @@ export abstract class ApiAssets implements ApiHelper {
         return;
       }
       const assetWithoutExtension = asset.replace(/\.[^./]+$/, '');
-      const url = mapping[assetWithoutExtension];
+      const url = Object.hasOwn(mapping, assetWithoutExtension) ? mapping[assetWithoutExtension] : undefined;
       const version = await ApiHelper.getGgeBuildVersion();
       /* ---------------------------------
        * Serve the upstream file from the on-disk cache when it is already there
@@ -238,8 +248,12 @@ export abstract class ApiAssets implements ApiHelper {
       /* ---------------------------------
        * Fetch asset from remote source, cache it and serve it
        * --------------------------------- */
-      const fetched = await this.fetchCommonAsset(extension, url);
+      const missingKey = `assets_common_missing_${version}_${asset}`;
+      const fetched = (await ApiHelper.redisClient.get(missingKey))
+        ? null
+        : await this.fetchCommonAsset(extension, url);
       if (!fetched) {
+        await ApiHelper.updateCache(missingKey, '1', FAILED_FETCH_TTL_SECONDS, true);
         response.status(ApiHelper.HTTP_NOT_FOUND).send({ error: RouteErrorMessagesEnum.AssetNotFound });
         return;
       }
@@ -305,7 +319,7 @@ export abstract class ApiAssets implements ApiHelper {
       /* ---------------------------------
        * Render, cache and serve
        * --------------------------------- */
-      const rendered = await this.renderAndCache(version, asset, symbol);
+      const rendered = await this.renderOnce(version, asset, symbol);
       if (!rendered) {
         response.status(ApiHelper.HTTP_NOT_FOUND).send({ error: RouteErrorMessagesEnum.AssetNotFound });
         return;
@@ -316,6 +330,13 @@ export abstract class ApiAssets implements ApiHelper {
       response.setHeader('Vary', 'Accept');
       response.status(ApiHelper.HTTP_OK).send(useWebp ? rendered.webp : rendered.png);
     } catch (error) {
+      if (error instanceof RenderBusyError) {
+        response.setHeader('Retry-After', '30');
+        response
+          .status(ApiHelper.HTTP_SERVICE_UNAVAILABLE)
+          .send({ error: RouteErrorMessagesEnum.GenericServiceUnavailable });
+        return;
+      }
       const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);
       response.status(code).send({ error: message });
       ApiHelper.logError(error, 'getGeneratedImage', request);
@@ -404,7 +425,7 @@ export abstract class ApiAssets implements ApiHelper {
       try {
         await this.updateGameAssets();
         await this.updateItems();
-        await ApiHelper.setGgeBuildVersion(Date.now().toString());
+        await ApiHelper.setGgeBuildVersion(await this.contentVersion());
         const refreshed = await ApiHelper.getAssets();
         return JSON.parse(refreshed.toString());
       } catch {
@@ -446,7 +467,7 @@ export abstract class ApiAssets implements ApiHelper {
     variant: AssetImageVariant,
   ): Promise<string | null> {
     const mapping = await this.readAssetMapping();
-    if (!mapping?.[asset]) return null;
+    if (!mapping || !Object.hasOwn(mapping, asset)) return null;
     const script = await this.readAssetScript(version, asset);
     return script ? AssetSymbolResolver.resolve(`${version}:${asset}`, script, variant) : null;
   }
@@ -481,6 +502,22 @@ export abstract class ApiAssets implements ApiHelper {
       return true;
     }
     return false;
+  }
+
+  private static async renderOnce(
+    version: string,
+    asset: string,
+    symbol: string,
+  ): Promise<{ webp: Buffer | null; png: Buffer } | null> {
+    const failedKey = `assets_render_failed_${version}_${this.symbolCacheName(asset, symbol)}`;
+    if (await ApiHelper.redisClient.get(failedKey)) return null;
+    const rendered = await this.renderAndCache(version, asset, symbol).catch((error: unknown) => {
+      if (error instanceof RenderBusyError) throw error;
+      ApiHelper.logError(error, 'renderAndCache');
+      return null;
+    });
+    if (!rendered) await ApiHelper.updateCache(failedKey, '1', FAILED_FETCH_TTL_SECONDS, true);
+    return rendered;
   }
 
   private static async renderAndCache(
@@ -636,6 +673,19 @@ export abstract class ApiAssets implements ApiHelper {
    * @throws {Error} If fetching the version or items JSON files fails
    * @returns {Promise<void>} A promise that resolves when the update is complete
    */
+  private static async contentVersion(): Promise<string> {
+    const assetsDirectory = path.join(__dirname, './../assets/');
+    const languages = await axios
+      .get(`${ApiHelper.CONFIG_BASE_URL}/languages/version.json`, { responseType: 'text' })
+      .then(({ data }) => String(data))
+      .catch(() => String(Date.now()));
+    const hash = crypto.createHash('sha256');
+    hash.update(await fs.promises.readFile(path.join(assetsDirectory, 'assets.json')));
+    hash.update(await fs.promises.readFile(path.join(assetsDirectory, 'items.json')));
+    hash.update(languages);
+    return hash.digest('hex').slice(0, 16);
+  }
+
   private static async updateItems(): Promise<void> {
     const itemsVersionUri = `${ApiHelper.ASSETS_BASE_URL}/items/ItemsVersion.properties`;
     const itemsVersionResource = await ApiHelper.fetchWithFallback(itemsVersionUri);
@@ -650,9 +700,14 @@ export abstract class ApiAssets implements ApiHelper {
     if (!itemsJsonResource.ok) throw new Error('Failed to fetch items JSON: ' + itemsJsonResource.status);
     const itemsJsonText = await itemsJsonResource.text();
     await fs.promises.writeFile(path.join(__dirname, './../assets/items.json'), itemsJsonText);
-    await TemporaryServerSettings.publishFromItems(JSON.parse(itemsJsonText)).catch((error) =>
+    const items = JSON.parse(itemsJsonText);
+    await TemporaryServerSettings.publishFromItems(items).catch((error) =>
       ApiHelper.logError(error, 'updateItems.tempServerSettings', null),
     );
+    await DivisionRounds.publishFromItems(items).catch((error) =>
+      ApiHelper.logError(error, 'updateItems.divisionRounds', null),
+    );
+    EventVariants.publishFromItems(items);
   }
 
   private static async readThroughCache(cacheKey: string, build: () => Promise<unknown>): Promise<string> {
@@ -684,5 +739,12 @@ export abstract class ApiAssets implements ApiHelper {
       etag: HttpCache.etagFromCacheKey(cacheKey),
       maxAgeSeconds: ASSET_CATALOGUE_MAX_AGE_SECONDS,
     });
+  }
+
+  private static isInternalSecret(token: string | undefined): boolean {
+    const expected = process.env.INTERNAL_SECRET;
+    if (!token || !expected) return false;
+    const digest = (value: string): Buffer => crypto.createHash('sha256').update(value).digest();
+    return crypto.timingSafeEqual(digest(token), digest(expected));
   }
 }

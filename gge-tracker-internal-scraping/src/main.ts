@@ -14,7 +14,7 @@ import pLimit from 'p-limit';
 import * as pg from 'pg';
 import { randomInt } from 'node:crypto';
 import * as readline from 'node:readline';
-import { createClient } from 'redis';
+import { createClient, RedisClientType } from 'redis';
 import { HIGHSCORES_CONFIG } from './definitions/highest_scores.config';
 import { SWAP_RANK_POINTS_TABLE } from './definitions/swap-rank-points.config';
 import {
@@ -36,8 +36,61 @@ import Utils from './utils';
 import { isSocketDown, readBridgeStatus, reportDisconnectedAccount, zoneOf } from './bridge-status';
 import { LootReading, LootReadingKind, lootCounterValue, unwrapLootRun } from './loot-counter';
 import { LootReset, lootWeekStart } from './loot-reset';
-import { findScrapingServer, readPublicPlayerIdCodes } from './servers-file';
+import { isInMonthlyReset, UNCAPTURABLE_CASTLE_TYPES } from './monthly-resets';
+import { PRUNE_PLAYER_STATE_HISTORY, RECORD_PLAYER_STATE_CHANGES } from './player-state-history';
+import {
+  KINGDOMS_LEAGUE_ALLIANCE_LT,
+  KINGDOMS_LEAGUE_PLAYER_LT,
+  KINGDOMS_LEAGUE_VERSION_KEY,
+  LeagueAlliance,
+  LeagueClock,
+  LeagueHead,
+  LeaguePlayer,
+  StoredLeagueDay,
+  decideLeagueDay,
+  hasPackedScore,
+  headOf,
+  isInCollectionWindow,
+  isLastCollectionHour,
+  leagueClock,
+  pageValues,
+  parseAllianceEntry,
+  parsePlayerEntry,
+} from './kingdoms-league';
+import {
+  EventServer,
+  findScrapingServer,
+  readE4kEventServers,
+  readPublicPlayerIdCodes,
+  readScrapingServers,
+} from './servers-file';
+import {
+  DIVISION_ROUND_EVENT_IDS,
+  DivisionRoundSighting,
+  DivisionRoundTournament,
+  findDivisionRound,
+  isKnownDivisionRound,
+  KNOWN_DIVISION_ROUNDS_KEY,
+} from './division-round';
+import { CustomEventName, PREVIOUS_RUN_COMMAND, readPreviousRunSettingId } from './event-variant';
 import { findTempServerSetting } from './temp-server-settings';
+import { scheduleDiscordPost } from './discord-schedule';
+import { fromDiscord, maskedLink } from './discord-link';
+import { encodeEventLinkCode } from './event-link-code';
+import {
+  announceTournamentResults,
+  announceTournamentStart,
+  endedJustNow,
+  resultsChannel,
+  tournamentAlertsEnabled,
+  TournamentEventSpan,
+  TournamentKind,
+  TournamentResults,
+  TournamentStanding,
+} from './tournament-alerts';
+import { readUniverseServerNames } from './servers-file';
+import { OuterRealmsGame, OuterRealmsUniverse, outerRealmsGameOf, outerRealmsUniverse } from './outer-realms-universe';
+import { RankingCursor, ReverseRankingCursor } from './ranking-cursor';
 
 interface LootMove {
   player: number;
@@ -79,6 +132,14 @@ interface OuterRealmsSweep {
 }
 
 type GameUniverse = 'ep' | 'e4k';
+// ClickHouse 25.8 stopped quoting 64-bit integers in JSON by default; the readers expect the old strings.
+const JSON_INTEGER_FORMAT = { output_format_json_quote_64bit_integers: '1' };
+type RedisClient = RedisClientType<{}, {}, {}, 3, {}>;
+
+interface ResolvedEvent {
+  eventId: number;
+  opened: boolean;
+}
 
 interface GrandTournamentSnapshot {
   game: GameUniverse;
@@ -92,11 +153,48 @@ interface RiftRaidSnapshot {
   createdAt: string;
 }
 
+interface StandingRow {
+  division_id: number;
+  alliance_name: string;
+  server_id: number;
+  score: number | string;
+  read_at: string | Date;
+}
+
+interface RiftRaidHoursRow {
+  event_id: number;
+  last_seen: number;
+  last_hour: string;
+}
+
 interface RiftRaidReport {
   subdivisions: number;
   partialSubdivisions: number;
   missingEntries: number;
   unreadableDivisions: number;
+}
+
+type KingdomsLeagueOutcome = 'collected' | 'unchanged' | 'empty' | 'failed' | 'missed';
+
+interface KingdomsLeagueReport {
+  server: string;
+  day: string;
+  outcome: KingdomsLeagueOutcome;
+  seasonId: number | null;
+  newSeason: boolean;
+  rankedPlayers: number;
+  rankedAlliances: number;
+  playersStored: number;
+  alliancesStored: number;
+  missingRanks: number;
+  scoreMismatches: number;
+  requests: number;
+  failureReason?: string;
+}
+
+interface LeaguePage {
+  total: number;
+  entries: unknown[];
 }
 
 interface RiftRaidRow extends Record<string, unknown> {
@@ -125,6 +223,7 @@ interface DungeonCooldownUpdate {
   global_available_at: Date;
   player_available_at: Date;
   player_id: number;
+  attacked_at: Date;
 }
 
 interface MapPosition {
@@ -230,6 +329,8 @@ export interface DiscordApiMessageBody {
  * This file contains a lot of legacy code that needs to be refactored and cleaned up.
  * Comments and logs should be standardized to English.
  */
+const GLORY_HISTORY_MIN_LEVEL = 70;
+
 export class GenericFetchAndSaveBackend {
   private static readonly GLOBAL_REGION_PATTERN = /^[a-z0-9_]+$/;
   private static readonly PG_TRANSIENT_ERRORS = [
@@ -282,7 +383,6 @@ export class GenericFetchAndSaveBackend {
   private pgSqlPoolEnded: boolean = false;
   private readonly WEBHOOK_URL: string = process.env.WEBHOOK_URL || '';
   private readonly CURRENT_ENV: string = process.env.ENVIRONMENT || 'development';
-  private readonly DISCORD_OR_CHANNEL_ID: string = process.env.DISCORD_OR_CHANNEL_ID || '';
   private readonly DISCORD_OR_API_URL: string = process.env.DISCORD_OR_API_URL || '';
   private readonly SITE_URL: string = 'https://gge-tracker.com';
   private readonly EVENT_THUMBNAILS: Record<'Beyond the Horizon' | 'Outer Realms', string> = {
@@ -304,6 +404,9 @@ export class GenericFetchAndSaveBackend {
   private readonly DUNGEON_DISCOVERY_PARAMETER = 'dungeons_discovery';
   private readonly DUNGEON_SCAN_PARAMETER = 'dungeons_scan';
   private readonly DUNGEON_LOCK_KEY = 4242001;
+  private readonly DUNGEON_GLOBAL_COOLDOWN_SECONDS = 24 * 60 * 60;
+  private readonly DUNGEON_TIMER_TOLERANCE_MS = 5000;
+  private readonly DUNGEON_SINGLE_TILE_SCAN = process.env.DUNGEON_SINGLE_TILE_SCAN !== 'false';
   private readonly STORM_KID = 4;
   private readonly GDI_PLAYER_NOT_FOUND = 21;
   private readonly STORM_CENTER_X = 644;
@@ -337,6 +440,10 @@ export class GenericFetchAndSaveBackend {
   private readonly RIFT_RAID_FETCH_ATTEMPTS = 3;
   private readonly RIFT_RAID_RETRY_DELAY_MS = 2000;
   private readonly RIFT_RAID_NEW_EVENT_AFTER_HOURS = 24;
+  private readonly KINGDOMS_LEAGUE_FETCH_ATTEMPTS = 3;
+  private readonly KINGDOMS_LEAGUE_RETRY_DELAY_MS = 2000;
+  private readonly KINGDOMS_LEAGUE_PAUSE_EVERY_PAGES = 50;
+  private kingdomsLeagueRequests = 0;
   private readonly BASE_API_URL: string;
   private readonly CLICKHOUSE_CONFIG: { [key: string]: string | number | undefined } | undefined;
   private readonly PGSQL_CONFIG: pg.PoolConfig | undefined;
@@ -347,8 +454,12 @@ export class GenericFetchAndSaveBackend {
   private playerEventPointHistoryList: { [key: string]: { [key: string]: number | null } } = {};
   private customPlayersAttributesList: { [key: string]: any } = {};
   private currentPlayers: PlayerDatabase[] = [];
+  private castleOwners = new Map<string, number>();
+  private castleOwnersSource: PlayerDatabase[] | null = null;
+  private movementsHavePreviousOwner = true;
   private currentAlliances: AllianceDatabase[] = [];
   private readonly isE4KServer: boolean = false;
+  private e4kEventServers: Map<string, EventServer> | null = null;
   private readonly ENV_LT = {
     war_realms: 44,
     samurai: 51,
@@ -402,6 +513,14 @@ export class GenericFetchAndSaveBackend {
 
   private static isMissingAllianceError(error: any): boolean {
     return error?.code === 'ER_NO_REFERENCED_ROW_2' || error?.code == '23503';
+  }
+
+  private static e4kEventPlayerIdCodes(): Map<string, string> {
+    const codes = new Map<string, string>();
+    for (const [suffix, server] of readE4kEventServers()) {
+      if (server.code) codes.set(suffix, server.code);
+    }
+    return codes;
   }
 
   private static eventServerDatabaseName(server: string): string {
@@ -461,8 +580,8 @@ export class GenericFetchAndSaveBackend {
     process.stdout.write(bar);
   }
 
-  private static async abortOuterRealmsFetch(redisClient: ReturnType<typeof createClient>): Promise<void> {
-    await redisClient.set(`outerRealmsDataFetchError`, 'No active event found with known LT codes');
+  private static async abortOuterRealmsFetch(redisClient: RedisClient, universe: OuterRealmsUniverse): Promise<void> {
+    await redisClient.set(universe.fetchErrorKey, 'No active event found with known LT codes');
     await redisClient.quit();
   }
 
@@ -627,6 +746,7 @@ export class GenericFetchAndSaveBackend {
     let eventId = 0;
     let recordsInserted = 0;
     let subdivisions = 0;
+    let divisionRoundId: number | null = null;
     try {
       Utils.logMessage('=====================================');
       Utils.logMessage(' Starting global rankings refresh');
@@ -634,28 +754,31 @@ export class GenericFetchAndSaveBackend {
       Utils.logMessage('=====================================');
       Utils.logMessage('Refreshing Grand Tournament results...');
 
-      const currentEventId = await this.resolveGrandTournamentEventId(game);
+      const { eventId: currentEventId, opened } = await this.resolveGrandTournamentEventId(game);
+      let answeredEmpty = true;
       eventId = currentEventId;
       Utils.logMessage('Current eventId: ', currentEventId);
       const maxLevelCategory = 5;
       const alliances: { [key: string]: any } = {};
-      const dateStr = format(new Date(), 'yyyy-MM-dd HH:mm:ss');
+      const runAt = new Date();
+      const dateStr = format(runAt, 'yyyy-MM-dd HH:mm:ss');
       for (let lc = 1; lc <= maxLevelCategory; lc++) {
         Utils.logMessage(' Processing level category:', lc);
-        const subDivisionCount = await this.collectGrandTournamentDivision(
-          lc,
-          { game, currentEventId, dateStr },
-          alliances,
-        );
+        const division = await this.collectGrandTournamentDivision(lc, { game, currentEventId, dateStr }, alliances);
+        const subDivisionCount = division.subdivisions;
+        answeredEmpty = answeredEmpty && division.answeredEmpty;
         subdivisions += subDivisionCount;
         Utils.logMessage(' Total subdivisions processed for level category', lc + ':', subDivisionCount);
       }
       const insertValues: any[] = Object.values(alliances);
       recordsInserted = insertValues.length;
       Utils.logMessage('Inserting ', insertValues.length, 'records into the database...');
+      const errorsBeforeInsert = this.DB_UPDATES.criticalErrors;
       if (insertValues.length > 0) {
         await this.insertGrandTournamentRows(insertValues);
       }
+      const stored = insertValues.length > 0 && this.DB_UPDATES.criticalErrors === errorsBeforeInsert;
+      if (stored) divisionRoundId = await this.recordGrandTournamentDivisionRound(game, eventId);
       Utils.logMessage('Grand Tournament results updated successfully');
       // If there is more that 1 record inserted, we increment the redis-fill version
       if (insertValues.length > 1) {
@@ -666,6 +789,12 @@ export class GenericFetchAndSaveBackend {
         await redisClient.incr(`grand-tournament:event-dates:version`);
         const refreshQuery = 'REFRESH MATERIALIZED VIEW CONCURRENTLY grand_tournament_hours_mv';
         await this.pgSqlQuery(refreshQuery);
+      }
+      if (tournamentAlertsEnabled(game)) {
+        const runHour = this.hourOf(runAt);
+        if (stored) await this.alertTournamentStart('grand-tournament', game, { eventId, opened });
+        else if (insertValues.length === 0 && answeredEmpty)
+          await this.alertTournamentEnd('grand-tournament', game, runHour);
       }
       const end = new Date();
       const duration = end.getTime() - start.getTime();
@@ -691,6 +820,7 @@ export class GenericFetchAndSaveBackend {
         game,
         eventId,
         subdivisions,
+        divisionRoundId,
         grandTournamentRecordsInserted: recordsInserted,
         criticalErrors: this.DB_UPDATES.criticalErrors,
         durationMs: Date.now() - start.getTime(),
@@ -703,6 +833,7 @@ export class GenericFetchAndSaveBackend {
     const start = new Date();
     let eventId = 0;
     let recordsInserted = 0;
+    let divisionRoundId: number | null = null;
     const report: RiftRaidReport = {
       subdivisions: 0,
       partialSubdivisions: 0,
@@ -715,7 +846,8 @@ export class GenericFetchAndSaveBackend {
       Utils.logMessage(' Current environment:', this.CURRENT_ENV);
       Utils.logMessage('=====================================');
 
-      eventId = await this.resolveRiftRaidEventId(game);
+      const resolved = await this.resolveRiftRaidEventId(game);
+      eventId = resolved.eventId;
       Utils.logMessage('Current eventId: ', eventId);
       const runAt = new Date();
       const createdAt = format(runAt, 'yyyy-MM-dd HH:mm:ss');
@@ -734,10 +866,17 @@ export class GenericFetchAndSaveBackend {
         await this.insertRowsClickHouse('rift_raid_hours', [
           { game, event_id: eventId, hour: format(runAt, 'yyyy-MM-dd HH:00:00') },
         ]);
+        divisionRoundId = await this.recordRiftRaidDivisionRound(game, eventId);
         await this.bumpScanVersion('rift-raid:event-dates:version');
         Utils.logMessage('Rift Raid results updated successfully');
+        if (tournamentAlertsEnabled(game)) {
+          await this.alertTournamentStart('rift-raid', game, { eventId, opened: resolved.opened });
+        }
       } else {
         Utils.logMessage('Rift Raid is not running, nothing was stored');
+        if (tournamentAlertsEnabled(game) && report.unreadableDivisions === 0) {
+          await this.alertTournamentEnd('rift-raid', game, this.hourOf(runAt));
+        }
       }
 
       const durationInSeconds = Math.floor((Date.now() - start.getTime()) / 1000);
@@ -762,11 +901,54 @@ export class GenericFetchAndSaveBackend {
         game,
         eventId,
         ...report,
+        divisionRoundId,
         riftRaidRecordsInserted: recordsInserted,
         criticalErrors: this.DB_UPDATES.criticalErrors,
         durationMs: Date.now() - start.getTime(),
         ...this.jobFailure,
       },
+    });
+  }
+
+  /**
+   * Stores the Kingdoms League season ranking once a day, between the medal payout and the end of the league event
+   *
+   * @param server The servers.xml name of the server
+   */
+  public async fillKingdomsLeague(server: string): Promise<void> {
+    const clock = leagueClock(new Date());
+    if (!isInCollectionWindow(clock)) return;
+    if (!/^\w+$/.test(server)) throw new Error(`Invalid server name for the Kingdoms League: ${server}`);
+    const start = Date.now();
+    this.kingdomsLeagueRequests = 0;
+    const report: KingdomsLeagueReport = {
+      server,
+      day: clock.day,
+      outcome: 'failed',
+      seasonId: null,
+      newSeason: false,
+      rankedPlayers: 0,
+      rankedAlliances: 0,
+      playersStored: 0,
+      alliancesStored: 0,
+      missingRanks: 0,
+      scoreMismatches: 0,
+      requests: 0,
+    };
+    try {
+      const previous = await this.readLastLeagueDay(server);
+      if (previous?.day === clock.day) return;
+      report.outcome = await this.collectKingdomsLeague(clock, previous, report);
+    } catch (error) {
+      report.outcome = isLastCollectionHour(clock) ? 'missed' : 'failed';
+      report.failureReason = Utils.describeError(error).slice(0, 300) || 'no reason reported';
+      Utils.logTolerated('413', error, `Kingdoms League collection ${report.outcome} on ${server}`);
+    }
+    report.requests = this.kingdomsLeagueRequests;
+    await this.logToLoki({
+      job: 'kingdoms-league',
+      level: report.outcome === 'missed' ? 'error' : report.outcome === 'failed' ? 'warn' : 'info',
+      data: { ...report, durationMs: Date.now() - start },
     });
   }
 
@@ -1056,6 +1238,7 @@ export class GenericFetchAndSaveBackend {
       Utils.logMessage('* Processing Might points (8/9)');
       await this.fillMightPointsHistory();
       await this.updateParameter('might', 1);
+      await this.fillGloryHistory();
       await new Promise((resolve) => setTimeout(resolve, 1000));
       Utils.logMessage('* Updating player might and loot current/total (9/9)');
       await this.updatePlayersMightAndLoot();
@@ -1266,7 +1449,10 @@ export class GenericFetchAndSaveBackend {
     }
   }
 
-  public async startOuterRealmsDataFetch(): Promise<'collector' | 'might' | 'rankSwap' | null> {
+  public async startOuterRealmsDataFetch(
+    game: OuterRealmsGame = 'ep',
+  ): Promise<'collector' | 'might' | 'rankSwap' | null> {
+    const universe = outerRealmsUniverse(game);
     const start = new Date();
     let LT: number | null = null;
     let scoringSystemType: 'collector' | 'might' | 'rankSwap' | null = null;
@@ -1274,17 +1460,17 @@ export class GenericFetchAndSaveBackend {
     let stored = false;
     try {
       Utils.logMessage('=====================================');
-      Utils.logMessage(' Starting Outer Realms data fetch');
+      Utils.logMessage(' Starting Outer Realms data fetch for', game);
       Utils.logMessage(' Current environment:', this.CURRENT_ENV);
       Utils.logMessage('=====================================');
       const redisClient = createClient({
         url: 'redis://redis-server:6379',
       });
       await redisClient.connect();
-      const temporaryServerData = await redisClient.get(`temporaryServerData`);
+      const temporaryServerData = await redisClient.get(universe.temporaryServerIdKey);
       if (!temporaryServerData) {
         Utils.logMessage(' No temporary server setting found in Redis. Exiting temporary server LT check.');
-        await GenericFetchAndSaveBackend.abortOuterRealmsFetch(redisClient);
+        await GenericFetchAndSaveBackend.abortOuterRealmsFetch(redisClient, universe);
         throw new Error('No temporary server setting found in Redis');
       }
 
@@ -1299,21 +1485,21 @@ export class GenericFetchAndSaveBackend {
         Utils.logMessage(
           ` No active Outer Realms event found with last known LT=${LT}. Exiting temporary server LT check.`,
         );
-        await GenericFetchAndSaveBackend.abortOuterRealmsFetch(redisClient);
+        await GenericFetchAndSaveBackend.abortOuterRealmsFetch(redisClient, universe);
         throw new Error(`No active Outer Realms event found with last known LT=${LT}`);
       }
       if (!LT) {
         Utils.logMessage(' No active Outer Realms event found with any known LT code. Aborting data fetch.');
-        await GenericFetchAndSaveBackend.abortOuterRealmsFetch(redisClient);
+        await GenericFetchAndSaveBackend.abortOuterRealmsFetch(redisClient, universe);
         throw new Error('No active Outer Realms event found with known LT codes');
       }
-      await redisClient.del(`outerRealmsDataFetchError`);
+      await redisClient.del(universe.fetchErrorKey);
       await redisClient.quit();
 
       sweep = await this.collectOuterRealmsEntries(LT, initialResponse);
       Utils.logMessage(' Total unique player entries fetched:', sweep.entries.size);
       if (GenericFetchAndSaveBackend.isOuterRealmsSweepComplete(sweep)) {
-        await this.storeOuterRealmsEntries(sweep.entries);
+        await this.storeOuterRealmsEntries(sweep.entries, game);
         stored = true;
       } else {
         Utils.logWarning(
@@ -1336,6 +1522,7 @@ export class GenericFetchAndSaveBackend {
         level: this.DB_UPDATES.criticalErrors > 0 ? 'error' : 'info',
         data: {
           server: this.server,
+          game,
           criticalErrors: this.DB_UPDATES.criticalErrors,
           playersCreated: this.DB_UPDATES.playersCreated,
           playersCollected: sweep?.entries.size ?? 0,
@@ -1356,12 +1543,7 @@ export class GenericFetchAndSaveBackend {
       console.error('Missing Discord API URL or Channel ID environment variables');
       throw new Error('Missing Discord API URL or Channel ID environment variables');
     }
-    try {
-      await this.fetchUrl(this.DISCORD_OR_API_URL, 'POST', messageBody);
-      Utils.logMessage(' [info] Discord notification sent successfully');
-    } catch (error) {
-      Utils.logMessage(error);
-    }
+    void scheduleDiscordPost(this.DISCORD_OR_API_URL, messageBody, 'Event ranking');
   }
 
   public getDiscordApiMessageBody(
@@ -1380,12 +1562,14 @@ export class GenericFetchAndSaveBackend {
     }[],
     playerIdCodes: Map<string, string> = new Map(),
   ): DiscordApiMessageBody {
-    if (!this.DISCORD_OR_CHANNEL_ID) {
+    const channelId = outerRealmsUniverse(this.eventGame).resultsChannelId();
+    if (!channelId) {
       console.error('Missing Discord Channel ID environment variable');
       throw new Error('Missing Discord Channel ID environment variable');
     }
     const eventSlug = eventType.toLowerCase().replace(/\s/g, '-');
-    const eventUrl = `${this.SITE_URL}/events/${eventSlug}/${eventNum}`;
+    const eventCode = encodeEventLinkCode(this.eventGame, eventNum);
+    const eventUrl = fromDiscord(`${this.SITE_URL}/events/${eventSlug}/${eventCode}`);
     const ranking = players
       .slice(0, 10)
       .map(
@@ -1394,7 +1578,7 @@ export class GenericFetchAndSaveBackend {
       )
       .join('\n');
     return {
-      channelId: this.DISCORD_OR_CHANNEL_ID,
+      channelId,
       embeds: [
         {
           title: `${eventType} Leaderboard Update`,
@@ -1404,7 +1588,7 @@ export class GenericFetchAndSaveBackend {
           fields: [
             {
               name: 'Full ranking',
-              value: `:arrow_right: ${eventUrl}`,
+              value: `:arrow_right: ${maskedLink('See the full ranking', eventUrl)}`,
               inline: false,
             },
           ],
@@ -1412,7 +1596,7 @@ export class GenericFetchAndSaveBackend {
             url: this.EVENT_THUMBNAILS[eventType],
           },
           image: {
-            url: `${this.GGE_TRACKER_API_URL}/assets/og/event/${eventSlug}/${eventNum}.jpg`,
+            url: `${this.GGE_TRACKER_API_URL}/assets/og/event/${eventSlug}/${eventCode}.jpg`,
           },
           footer: {
             text: 'gge-tracker.com - ' + playersAdded + ' players',
@@ -1488,7 +1672,98 @@ export class GenericFetchAndSaveBackend {
     }
   }
 
-  private async resolveGrandTournamentEventId(game: GameUniverse): Promise<number> {
+  private async recordGrandTournamentDivisionRound(game: GameUniverse, eventId: number): Promise<number | null> {
+    try {
+      const sighting = await this.readDivisionRound('grand-tournament', game, eventId);
+      if (!sighting) return null;
+      await this.pgSqlQuery(
+        `INSERT INTO grand_tournament_division_rounds (game, event_id, division_round_id, server, seen_at)
+         VALUES ($1, $2, $3, $4, NOW())
+         ON CONFLICT (game, event_id)
+         DO UPDATE SET division_round_id = EXCLUDED.division_round_id, server = EXCLUDED.server, seen_at = NOW()`,
+        [game, eventId, sighting.divisionRoundId, sighting.server],
+      );
+      return sighting.divisionRoundId;
+    } catch (error) {
+      Utils.logMessage(' [WARN] Grand Tournament division round not recorded:', (error as Error)?.message ?? error);
+      return null;
+    }
+  }
+
+  private async recordRiftRaidDivisionRound(game: GameUniverse, eventId: number): Promise<number | null> {
+    try {
+      const sighting = await this.readDivisionRound('rift-raid', game, eventId);
+      if (!sighting) return null;
+      await this.insertRowsClickHouse(
+        'rift_raid_division_rounds',
+        [
+          {
+            game,
+            event_id: eventId,
+            division_round_id: sighting.divisionRoundId,
+            server: sighting.server,
+            seen_at: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
+          },
+        ],
+        { maxAttempts: 1 },
+      );
+      return sighting.divisionRoundId;
+    } catch (error) {
+      Utils.logMessage(' [WARN] Rift Raid division round not recorded:', (error as Error)?.message ?? error);
+      return null;
+    }
+  }
+
+  private async readDivisionRound(
+    tournament: DivisionRoundTournament,
+    game: GameUniverse,
+    eventId: number,
+  ): Promise<DivisionRoundSighting | null> {
+    const sighting = await findDivisionRound(game, DIVISION_ROUND_EVENT_IDS[tournament], readScrapingServers(), (url) =>
+      axios.get(url),
+    );
+    if (!sighting) {
+      Utils.logMessage(' [WARN] No account was sent the', tournament, 'division round');
+      return null;
+    }
+    Utils.logMessage(tournament, 'division round:', sighting.divisionRoundId, 'seen by', sighting.server);
+    await this.reportUnknownDivisionRound(tournament, game, eventId, sighting);
+    return sighting;
+  }
+
+  private async reportUnknownDivisionRound(
+    tournament: DivisionRoundTournament,
+    game: GameUniverse,
+    eventId: number,
+    sighting: DivisionRoundSighting,
+  ): Promise<void> {
+    const redisClient = createClient({ url: 'redis://redis-server:6379' });
+    await redisClient.connect();
+    try {
+      const known = isKnownDivisionRound(
+        await redisClient.get(KNOWN_DIVISION_ROUNDS_KEY),
+        game,
+        sighting.divisionRoundId,
+      );
+      if (known !== false) return;
+      Utils.logRecord(
+        'warn',
+        {
+          event: 'division_round_unknown',
+          tournament,
+          game,
+          eventId,
+          divisionRoundId: sighting.divisionRoundId,
+          server: sighting.server,
+        },
+        `${tournament} division round ${sighting.divisionRoundId} is not in the ${game} divisionRounds`,
+      );
+    } finally {
+      await redisClient.quit();
+    }
+  }
+
+  private async resolveGrandTournamentEventId(game: GameUniverse): Promise<ResolvedEvent> {
     const getLastEventQuery = `
         SELECT event_id, created_at
         FROM grand_tournament
@@ -1498,21 +1773,23 @@ export class GenericFetchAndSaveBackend {
       `;
     const result = await this.pgSqlQuery(getLastEventQuery, [game]);
     const lastEvent = result.rows[0];
-    if (!lastEvent) return 1;
+    if (!lastEvent) return { eventId: 1, opened: false };
 
     const lastDate = new Date(lastEvent.created_at);
     const now = new Date();
     const diffHours = (now.getTime() - lastDate.getTime()) / (1000 * 60 * 60);
-    return diffHours > 24 ? lastEvent.event_id + 1 : lastEvent.event_id;
+    const opened = diffHours > 24;
+    return { eventId: opened ? lastEvent.event_id + 1 : lastEvent.event_id, opened };
   }
 
   private async collectGrandTournamentDivision(
     lc: number,
     snapshot: GrandTournamentSnapshot,
     alliances: { [key: string]: any },
-  ): Promise<number> {
+  ): Promise<{ subdivisions: number; answeredEmpty: boolean }> {
     const key = 'llsp';
     const lt = 84;
+    let answeredEmpty = false;
     const maxResult = 1000;
     let subdivisionId = 1;
     let hasMore = true;
@@ -1527,6 +1804,7 @@ export class GenericFetchAndSaveBackend {
         if (data.content?.L) {
           this.collectSubdivisionAlliances(data.content.L || [], { ...snapshot, lc, subdivisionId, alliances });
         } else {
+          answeredEmpty = subdivisionId === 1 && data.content !== undefined && data.error === undefined;
           hasMore = false;
         }
         subdivisionId++;
@@ -1538,7 +1816,7 @@ export class GenericFetchAndSaveBackend {
         hasMore = false;
       }
     }
-    return subDivisionCount;
+    return { subdivisions: subDivisionCount, answeredEmpty };
   }
 
   private async fetchGrandTournamentSubdivision(url: string): Promise<AxiosResponse<any> | undefined> {
@@ -1642,16 +1920,258 @@ export class GenericFetchAndSaveBackend {
     }
   }
 
-  private async resolveRiftRaidEventId(game: GameUniverse): Promise<number> {
-    const rows = await this.selectRowsClickHouse<{ event_id: number; last_seen: number }>(
-      `SELECT event_id, toUnixTimestamp(max(hour)) AS last_seen FROM rift_raid_hours
-       WHERE game = '${game}' GROUP BY event_id ORDER BY last_seen DESC LIMIT 1`,
+  private async readLastLeagueDay(server: string): Promise<StoredLeagueDay | null> {
+    const rows = await this.selectRowsClickHouse<StoredLeagueDay>(
+      `SELECT season_id, toString(day) AS day, ranked_players, top_gold, top_signature FROM kingdoms_league_days
+        WHERE server = '${server}' ORDER BY day DESC LIMIT 1`,
     );
+    return rows.at(0) ?? null;
+  }
+
+  private async collectKingdomsLeague(
+    clock: LeagueClock,
+    previous: StoredLeagueDay | null,
+    report: KingdomsLeagueReport,
+  ): Promise<KingdomsLeagueOutcome> {
+    const firstPage = await this.fetchLeaguePage(KINGDOMS_LEAGUE_PLAYER_LT, 1);
+    const leaders = this.parseLeagueEntries(firstPage.entries, parsePlayerEntry);
+    const head = headOf(firstPage.total, leaders);
+    report.rankedPlayers = firstPage.total;
+    const decision = decideLeagueDay(previous, head);
+    if (decision.kind !== 'collect') return decision.kind;
+    report.seasonId = decision.seasonId;
+    report.newSeason = decision.newSeason;
+
+    const players = await this.readLeagueRanking(KINGDOMS_LEAGUE_PLAYER_LT, firstPage, parsePlayerEntry);
+    const firstAlliancePage = await this.fetchLeaguePage(KINGDOMS_LEAGUE_ALLIANCE_LT, 1);
+    report.rankedAlliances = firstAlliancePage.total;
+    const alliances = await this.readLeagueRanking(KINGDOMS_LEAGUE_ALLIANCE_LT, firstAlliancePage, parseAllianceEntry);
+    report.missingRanks = firstPage.total - players.length + (firstAlliancePage.total - alliances.length);
+    report.scoreMismatches = players.filter((player) => !hasPackedScore(player)).length;
+
+    await this.storeKingdomsLeagueDay(report.server, clock.day, decision.seasonId, {
+      players,
+      alliances,
+      head,
+      rankedAlliances: firstAlliancePage.total,
+    });
+    report.playersStored = players.length;
+    report.alliancesStored = alliances.length;
+    return 'collected';
+  }
+
+  private async storeKingdomsLeagueDay(
+    server: string,
+    day: string,
+    seasonId: number,
+    snapshot: { players: LeaguePlayer[]; alliances: LeagueAlliance[]; head: LeagueHead; rankedAlliances: number },
+  ): Promise<void> {
+    const collectedAt = format(new Date(), 'yyyy-MM-dd HH:mm:ss');
+    const key = { server, season_id: seasonId, day };
+    await this.insertRowsClickHouse(
+      'kingdoms_league_players',
+      snapshot.players.map((player) => ({
+        ...key,
+        rank: player.rank,
+        player_id: player.playerId,
+        player_name: player.playerName,
+        alliance_id: player.allianceId,
+        alliance_name: player.allianceName,
+        title: player.title,
+        gold: player.gold,
+        silver: player.silver,
+        bronze: player.bronze,
+        collected_at: collectedAt,
+      })),
+    );
+    await this.insertRowsClickHouse(
+      'kingdoms_league_alliances',
+      snapshot.alliances.map((alliance) => ({
+        ...key,
+        rank: alliance.rank,
+        alliance_id: alliance.allianceId,
+        alliance_name: alliance.allianceName,
+        gold: alliance.gold,
+        silver: alliance.silver,
+        bronze: alliance.bronze,
+        collected_at: collectedAt,
+      })),
+    );
+    await this.insertRowsClickHouse('kingdoms_league_days', [
+      {
+        ...key,
+        ranked_players: snapshot.head.rankedPlayers,
+        ranked_alliances: snapshot.rankedAlliances,
+        top_gold: snapshot.head.topGold,
+        top_signature: snapshot.head.signature,
+        collected_at: collectedAt,
+      },
+    ]);
+    await this.bumpScanVersion(KINGDOMS_LEAGUE_VERSION_KEY + server);
+  }
+
+  private async readLeagueRanking<T extends { rank: number }>(
+    lt: number,
+    firstPage: LeaguePage,
+    parse: (entry: unknown) => T | null,
+  ): Promise<T[]> {
+    const byRank = new Map<number, T>();
+    const values = pageValues(firstPage.total, firstPage.entries.length);
+    for (const [index, value] of values.entries()) {
+      const page = await this.fetchLeaguePage(lt, value);
+      for (const row of this.parseLeagueEntries(page.entries, parse)) byRank.set(row.rank, row);
+      if ((index + 1) % this.KINGDOMS_LEAGUE_PAUSE_EVERY_PAGES === 0) await this.sleep(150);
+    }
+    return [...byRank.values()].sort((a, b) => a.rank - b.rank);
+  }
+
+  private parseLeagueEntries<T>(entries: unknown[], parse: (entry: unknown) => T | null): T[] {
+    return entries.map((entry) => parse(entry)).filter((row): row is T => row !== null);
+  }
+
+  private async fetchLeaguePage(lt: number, value: number): Promise<LeaguePage> {
+    for (let attempt = 1; attempt <= this.KINGDOMS_LEAGUE_FETCH_ATTEMPTS; attempt++) {
+      this.kingdomsLeagueRequests++;
+      const page = await this.readLeaguePage(lt, value);
+      if (page) return page;
+      if (attempt < this.KINGDOMS_LEAGUE_FETCH_ATTEMPTS) await this.sleep(this.KINGDOMS_LEAGUE_RETRY_DELAY_MS);
+    }
+    throw new Error(`hgh LT ${lt} SV ${value} did not answer after ${this.KINGDOMS_LEAGUE_FETCH_ATTEMPTS} attempts`);
+  }
+
+  private async readLeaguePage(lt: number, value: number): Promise<LeaguePage | null> {
+    try {
+      const response = await this.genericFetchData('hgh', { LT: lt, SV: String(value) });
+      if (String(response.data?.return_code) !== '0') return null;
+      const content = response.data?.content ?? {};
+      const entries = Array.isArray(content.L) ? content.L : [];
+      return { total: Math.max(Number(content.LR) || 0, 0), entries };
+    } catch {
+      return null;
+    }
+  }
+
+  private riftRaidLastEventQuery(game: GameUniverse): string {
+    return `SELECT event_id, toUnixTimestamp(max(hour)) AS last_seen, toString(max(hour)) AS last_hour FROM rift_raid_hours
+       WHERE game = '${game}' GROUP BY event_id ORDER BY last_seen DESC LIMIT 1`;
+  }
+
+  private riftRaidSpan(row: RiftRaidHoursRow): TournamentEventSpan {
+    return {
+      eventId: Number(row.event_id),
+      lastHour: this.localHour(row.last_hour),
+    };
+  }
+
+  // The stored hour is the local wall-clock text format() wrote, so it is read back the same way.
+  private localHour(text: string | undefined): Date {
+    return new Date(String(text ?? '').replace(' ', 'T'));
+  }
+
+  private hourOf(date: Date): Date {
+    const hour = new Date(date.getTime());
+    hour.setMinutes(0, 0, 0);
+    return hour;
+  }
+
+  private async readTournamentLastEvent(kind: TournamentKind, game: GameUniverse): Promise<TournamentEventSpan | null> {
+    if (kind === 'rift-raid') {
+      const rows = await this.selectRowsClickHouse<RiftRaidHoursRow>(this.riftRaidLastEventQuery(game));
+      return rows.length > 0 ? this.riftRaidSpan(rows[0]) : null;
+    }
+    const result = await this.pgSqlQuery(
+      `SELECT event_id, max(hour) AS last_hour
+       FROM grand_tournament_hours_mv WHERE game = $1 GROUP BY event_id ORDER BY max(hour) DESC LIMIT 1`,
+      [game],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      eventId: Number(row.event_id),
+      lastHour: new Date(row.last_hour),
+    };
+  }
+
+  private async alertTournamentStart(
+    kind: TournamentKind,
+    game: GameUniverse,
+    run: { eventId: number; opened: boolean },
+  ): Promise<void> {
+    if (run.opened) await announceTournamentStart(kind, game);
+  }
+
+  private async alertTournamentEnd(kind: TournamentKind, game: GameUniverse, runHour: Date): Promise<void> {
+    if (!resultsChannel(game)) return;
+    try {
+      const last = await this.readTournamentLastEvent(kind, game);
+      if (!last || !endedJustNow(last, runHour)) return;
+      const rows = await this.readTournamentStandings(kind, game, last.eventId);
+      if (rows.length > 0) await announceTournamentResults(this.toTournamentResults(kind, game, last.eventId, rows));
+    } catch (error) {
+      Utils.logWarning(`Unable to post the ${kind} results`, error);
+    }
+  }
+
+  private async readTournamentStandings(
+    kind: TournamentKind,
+    game: GameUniverse,
+    eventId: number,
+  ): Promise<StandingRow[]> {
+    if (kind === 'rift-raid') {
+      return this.selectRowsClickHouse<StandingRow>(
+        `SELECT division_id, alliance_name, server_id, score, toString(created_at) AS read_at FROM rift_raid_ranking
+         WHERE game = '${game}' AND event_id = ${eventId} AND created_at = (
+           SELECT max(created_at) FROM rift_raid_ranking WHERE game = '${game}' AND event_id = ${eventId})
+         ORDER BY score DESC LIMIT 3 BY division_id
+         SETTINGS query_plan_optimize_lazy_materialization = 0`,
+      );
+    }
+    const result = await this.pgSqlQuery(
+      `SELECT division_id, alliance_name, server_id, score, created_at AS read_at FROM (
+         SELECT division_id, alliance_name, server_id, score, created_at,
+           ROW_NUMBER() OVER (PARTITION BY division_id ORDER BY score DESC) AS place
+         FROM grand_tournament WHERE game = $1 AND event_id = $2 AND created_at = (
+           SELECT max(created_at) FROM grand_tournament WHERE game = $1 AND event_id = $2)
+       ) ranked WHERE place <= 3`,
+      [game, eventId],
+    );
+    return result.rows;
+  }
+
+  private toTournamentResults(
+    kind: TournamentKind,
+    game: GameUniverse,
+    eventId: number,
+    rows: StandingRow[],
+  ): TournamentResults {
+    const names = this.readUniverseNames(game);
+    const standings: TournamentStanding[] = rows.map((row) => ({
+      divisionId: Number(row.division_id),
+      allianceName: String(row.alliance_name),
+      server: names.get(Number(row.server_id)) ?? null,
+      score: Number(row.score),
+    }));
+    const readAt = typeof rows[0].read_at === 'string' ? this.localHour(rows[0].read_at) : new Date(rows[0].read_at);
+    return { kind, game, eventId, readAt, standings };
+  }
+
+  private readUniverseNames(game: GameUniverse): Map<number, string> {
+    try {
+      return readUniverseServerNames(game);
+    } catch (error) {
+      Utils.logMessage(' [WARN] Servers file unreadable, the results will carry no server names:', error);
+      return new Map();
+    }
+  }
+
+  private async resolveRiftRaidEventId(game: GameUniverse): Promise<ResolvedEvent> {
+    const rows = await this.selectRowsClickHouse<RiftRaidHoursRow>(this.riftRaidLastEventQuery(game));
     const lastEvent = rows.at(0);
-    if (!lastEvent) return 1;
+    if (!lastEvent) return { eventId: 1, opened: false };
     const elapsedHours = (Date.now() - Number(lastEvent.last_seen) * 1000) / (1000 * 60 * 60);
     const eventId = Number(lastEvent.event_id);
-    return elapsedHours > this.RIFT_RAID_NEW_EVENT_AFTER_HOURS ? eventId + 1 : eventId;
+    const opened = elapsedHours > this.RIFT_RAID_NEW_EVENT_AFTER_HOURS;
+    return { eventId: opened ? eventId + 1 : eventId, opened };
   }
 
   private async collectRiftRaidDivision(
@@ -2086,9 +2606,12 @@ export class GenericFetchAndSaveBackend {
     dungeonsToUpdate: DungeonCooldownUpdate[],
   ): Promise<boolean> {
     let done = 0;
+    const availableSince = new Map<string, Date>(
+      rows.map((row) => [`${row.kid}-${row.position_x}-${row.position_y}`, new Date(row.global_available_at)]),
+    );
     for (const row of rows) {
       const { kid, position_x, position_y } = row;
-      const square = await this.getCorrespondingSquare(position_x, position_y, this.MAP_SIZE);
+      const square = await this.dungeonCooldownSquare(position_x, position_y);
       if (!square) continue;
 
       squares[`${kid}-${position_x}-${position_y}`] = square;
@@ -2096,7 +2619,7 @@ export class GenericFetchAndSaveBackend {
       const json = `"KID":${kid},"AX1":${AX1},"AY1":${AY1},"AX2":${AX2},"AY2":${AY2}`;
       const url: string = encodeURI(this.BASE_API_URL + 'gaa/' + json);
 
-      const keepScanning = await this.refreshDungeonSquare(row, url, dungeonsToUpdate);
+      const keepScanning = await this.refreshDungeonSquare(row, url, availableSince, dungeonsToUpdate);
       if (!keepScanning) return false;
 
       if (done % 20 === 0) {
@@ -2110,9 +2633,18 @@ export class GenericFetchAndSaveBackend {
     return true;
   }
 
+  private async dungeonCooldownSquare(
+    x: number,
+    y: number,
+  ): Promise<{ AX1: number; AY1: number; AX2: number; AY2: number } | null> {
+    if (this.DUNGEON_SINGLE_TILE_SCAN) return { AX1: x, AY1: y, AX2: x, AY2: y };
+    return this.getCorrespondingSquare(x, y, this.MAP_SIZE);
+  }
+
   private async refreshDungeonSquare(
     row: any,
     url: string,
+    availableSince: Map<string, Date>,
     dungeonsToUpdate: DungeonCooldownUpdate[],
   ): Promise<boolean> {
     try {
@@ -2120,7 +2652,7 @@ export class GenericFetchAndSaveBackend {
       const currentTime = new Date();
       const data = response.data;
       if (data?.['return_code'] == '0') {
-        this.collectDungeonCooldowns(data, row.kid, currentTime, dungeonsToUpdate);
+        this.collectDungeonCooldowns(data, row.kid, currentTime, availableSince, dungeonsToUpdate);
         return true;
       }
       if (data['return_code'] && data['return_code'] !== '-1') return true;
@@ -2151,6 +2683,7 @@ export class GenericFetchAndSaveBackend {
     data: any,
     kid: number,
     currentTime: Date,
+    availableSince: Map<string, Date>,
     dungeonsToUpdate: DungeonCooldownUpdate[],
   ): void {
     const PLAYER_COOLDOWN_SECONDS = 4 * 24 * 60 * 60;
@@ -2172,15 +2705,31 @@ export class GenericFetchAndSaveBackend {
         global_available_at: new Date(currentTime.getTime() + remainingCooldown24h * 1000),
         player_available_at: new Date(currentTime.getTime() + (remainingCooldown24h + PLAYER_COOLDOWN_SECONDS) * 1000),
         player_id: dungeon[6],
+        attacked_at: this.dungeonAttackTime(
+          currentTime,
+          remainingCooldown24h,
+          availableSince.get(`${kid}-${dungeon[1]}-${dungeon[2]}`),
+        ),
       });
     }
+  }
+
+  // The global cooldown always starts at 24h, so the timer dates the attack to the second, not to the sweep
+  private dungeonAttackTime(observedAt: Date, remainingSeconds: number, availableSince: Date | undefined): Date {
+    const attackedAt = new Date(
+      observedAt.getTime() - (this.DUNGEON_GLOBAL_COOLDOWN_SECONDS - remainingSeconds) * 1000,
+    );
+    if (attackedAt > observedAt) return observedAt;
+    if (!availableSince || attackedAt >= availableSince) return attackedAt;
+    if (availableSince.getTime() - attackedAt.getTime() <= this.DUNGEON_TIMER_TOLERANCE_MS) return availableSince;
+    return observedAt;
   }
 
   private async persistDungeonUpdates(pgPool: pg.Pool, dungeonsToUpdate: DungeonCooldownUpdate[]): Promise<void> {
     try {
       const updateValues: (Date | number)[] = [];
       const updatePlaceholders: string[] = [];
-      const historyValues: number[] = [];
+      const historyValues: (number | Date)[] = [];
       const historyPlaceholders: string[] = [];
       const cooldownValues: (number | Date)[] = [];
       const cooldownPlaceholders: string[] = [];
@@ -2197,16 +2746,17 @@ export class GenericFetchAndSaveBackend {
         );
         updateValues.push(dungeon.global_available_at, dungeon.kid, dungeon.position_x, dungeon.position_y);
 
-        const historyOffset = index * 4;
+        const historyOffset = index * 5;
         historyPlaceholders.push(
           `(
               $${historyOffset + 1}::smallint,
               $${historyOffset + 2}::smallint,
               $${historyOffset + 3}::smallint,
-              $${historyOffset + 4}::integer
+              $${historyOffset + 4}::integer,
+              $${historyOffset + 5}::timestamp
             )`,
         );
-        historyValues.push(dungeon.kid, dungeon.position_x, dungeon.position_y, dungeon.player_id);
+        historyValues.push(dungeon.kid, dungeon.position_x, dungeon.position_y, dungeon.player_id, dungeon.attacked_at);
 
         const cooldownOffset = index * 5;
         cooldownPlaceholders.push(
@@ -2255,7 +2805,8 @@ export class GenericFetchAndSaveBackend {
             kid,
             position_x,
             position_y,
-            player_id
+            player_id,
+            attacked_at
           )
           VALUES
             ${historyPlaceholders.join(',')}
@@ -2290,7 +2841,7 @@ export class GenericFetchAndSaveBackend {
 
   private async resolveOuterRealmsScoring(
     temporaryServerData: string,
-    redisClient: ReturnType<typeof createClient>,
+    redisClient: RedisClient,
   ): Promise<{
     scoringSystemType: 'collector' | 'might' | 'rankSwap';
     LT: number | null;
@@ -2374,7 +2925,10 @@ export class GenericFetchAndSaveBackend {
     return { response, exhausted: false };
   }
 
-  private async storeOuterRealmsEntries(playerEntries: Map<number, OuterRealmsEntry>): Promise<void> {
+  private async storeOuterRealmsEntries(
+    playerEntries: Map<number, OuterRealmsEntry>,
+    game: OuterRealmsGame,
+  ): Promise<void> {
     try {
       const playerArray = Array.from(playerEntries.values());
       this.DB_UPDATES.playersCreated = playerArray.length;
@@ -2394,10 +2948,10 @@ export class GenericFetchAndSaveBackend {
         fetch_date: fetchDateStr,
       }));
 
-      await this.insertRowsClickHouse('outer_realms_ranking', rows);
+      await this.insertRowsClickHouse(outerRealmsUniverse(game).liveRankingTable, rows);
       Utils.logMessage('Outer Realms data fetch and database update completed successfully');
 
-      await this.insertRowsClickHouse('latest_fetch_date', [{ fetch_date: fetchDateStr }]);
+      if (game === 'ep') await this.insertRowsClickHouse('latest_fetch_date', [{ fetch_date: fetchDateStr }]);
     } catch (error) {
       Utils.logCritical('', error, 'Error executing query:');
       this.DB_UPDATES.criticalErrors++;
@@ -2554,7 +3108,7 @@ export class GenericFetchAndSaveBackend {
 
   private async selectRowsClickHouse<T>(query: string): Promise<T[]> {
     if (!this.CLICKHOUSE_CONFIG) throw new Error('ClickHouse configuration is missing.');
-    const { data } = await axios.post(this.clickhouseUrl(`${query} FORMAT JSONEachRow`), '', {
+    const { data } = await axios.post(this.clickhouseUrl(`${query} FORMAT JSONEachRow`, JSON_INTEGER_FORMAT), '', {
       headers: { 'Content-Type': 'text/plain' },
       auth: this.clickhouseAuth(),
       responseType: 'text',
@@ -3462,7 +4016,7 @@ export class GenericFetchAndSaveBackend {
       return 'next';
     }
 
-    const completed = await this.scanEventPages(lt, levelCategory, increment, startSV, max, eventName, entities);
+    const completed = await this.scanEventPages(lt, levelCategory, startSV, max, eventName, entities);
     if (!completed) return 'abort';
     Utils.logMessage('Finished searching for category', levelCategory, 'for', eventName);
     return 'next';
@@ -3471,25 +4025,25 @@ export class GenericFetchAndSaveBackend {
   private async scanEventPages(
     lt: number,
     levelCategory: number,
-    increment: number,
     startSV: number,
     max: number,
     eventName: string,
     entities: { [key: string]: EventHistoryEntity },
   ): Promise<boolean> {
-    let i = startSV;
+    const cursor = new RankingCursor(startSV);
     let j = 0;
-    let c = true;
-    while (c) {
-      const { response, players } = await this.fetchRankingPage(lt, levelCategory, i, 7, 2000);
+    while (true) {
+      const sv = cursor.sv;
+      const { response, players } = await this.fetchRankingPage(lt, levelCategory, sv, 7, 2000);
       if (!players || players.length === 0) {
-        Utils.logMessage('Url :', this.rankingPageUrl(lt, levelCategory, i));
+        Utils.logMessage('Url :', this.rankingPageUrl(lt, levelCategory, sv));
         Utils.logMessage('Nb:', j + ' players found on', max);
         Utils.logMessage('p:', JSON.stringify(response));
         Utils.logCritical('002-' + eventName, undefined, String.raw`/!\ No players found, but status is OK`);
         this.DB_UPDATES.criticalErrors++;
         return false;
       }
+      if (!cursor.advance(players)) continue;
       const ids: number[] = [];
       for (const singleData of players) {
         if (this.CURRENT_ENV === 'development') Utils.stdoudInfo(j, max);
@@ -3511,21 +4065,25 @@ export class GenericFetchAndSaveBackend {
         }
         j++;
       }
-      i += increment;
-      if (j >= max || ids.includes(max)) {
+      if (j >= max || ids.includes(max) || cursor.stalled) {
         Utils.logMessage(
           'Finished searching for category',
           levelCategory + ', ' + j + ' players found on',
           max + ' for',
           eventName,
         );
-        c = false;
+        this.warnSkippedRanks(cursor, eventName + ' category ' + levelCategory);
+        return true;
       }
       if (j % 50 === 0) {
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
     }
-    return true;
+  }
+
+  private warnSkippedRanks(cursor: RankingCursor, ranking: string): void {
+    if (cursor.skippedRanks === 0) return;
+    Utils.logWarning(` ${ranking}: ${cursor.skippedRanks} ranks were never answered and are missing`);
   }
 
   private buildEventHistoryRows(
@@ -3583,17 +4141,33 @@ export class GenericFetchAndSaveBackend {
     }
   }
 
+  private async fillGloryHistory(): Promise<void> {
+    if (this.DB_UPDATES.criticalErrors > 0) return;
+    const createdAt = format(new Date(), 'yyyy-MM-dd HH:mm:ss');
+    const rows = Object.entries(this.playerLootAndMightPointHistoryList).flatMap(([playerId, history]) => {
+      if (!(Number(history[8]) >= GLORY_HISTORY_MIN_LEVEL)) return [];
+      const currentFame = Number(history[11]) || 0;
+      const highestFame = Number(history[10]) || 0;
+      if (currentFame <= 0 && highestFame <= 0) return [];
+      return [{ player_id: Number(playerId), point: currentFame, created_at: createdAt }];
+    });
+    try {
+      await this.insertRowsClickHouse('player_glory_history', rows, { maxAttempts: 1 });
+    } catch (error) {
+      Utils.logMessage(' [warn] Glory history not stored:', String(error));
+    }
+  }
+
   private async collectMightForCategory(
     levelCategory: number,
     levelCategorySize: number,
     playerList: { [key: string]: MightRankingPlayer },
   ): Promise<boolean> {
-    const increment: number = this.isE4KServer ? 6 : 10;
     Utils.logMessage(
       'Starting to retrieve statistics for category',
       levelCategory + '(out of ' + levelCategorySize + ')',
     );
-    const startSV = increment / 2;
+    const startSV = 1;
     const data = await this.fetchFirstRankingPage(6, levelCategory, startSV);
     if (data?.['return_code'] != '0') {
       Utils.logMessage(' [KO] Request failed for category', levelCategory);
@@ -3609,30 +4183,29 @@ export class GenericFetchAndSaveBackend {
       Utils.logCritical('011', undefined, ' [KO] No players found for category', levelCategory);
       return true;
     }
-    await this.scanMightPages(levelCategory, increment, startSV, max, playerList);
+    await this.scanMightPages(levelCategory, startSV, max, playerList);
     return true;
   }
 
   private async scanMightPages(
     levelCategory: number,
-    increment: number,
     startSV: number,
     max: number,
     playerList: { [key: string]: MightRankingPlayer },
   ): Promise<void> {
-    let i = startSV;
+    const cursor = new RankingCursor(startSV);
     let j = 0;
     let c = true;
     while (c) {
-      const { response, players } = await this.fetchRankingPage(6, levelCategory, i, 10, 10000);
+      const sv = cursor.sv;
+      const { response, players } = await this.fetchRankingPage(6, levelCategory, sv, 10, 10000);
       if (!players || players.length === 0) {
-        this.reportEmptyMightPage(levelCategory, i, j, max, players, response);
+        this.reportEmptyMightPage(levelCategory, sv, j, max, players, response);
         c = false;
-      } else {
+      } else if (cursor.advance(players)) {
         const ids = this.storeMightPage(players, playerList, j, max);
         j += players.length;
-        i += increment;
-        if (j >= max || ids.includes(max)) {
+        if (j >= max || ids.includes(max) || cursor.stalled) {
           Utils.logMessage('Finished searching for category', levelCategory + ', ' + j + ' players found out of', max);
           c = false;
         }
@@ -3645,6 +4218,7 @@ export class GenericFetchAndSaveBackend {
         c = false;
       }
     }
+    this.warnSkippedRanks(cursor, 'might category ' + levelCategory);
   }
 
   // Specific issue on IN1 : server is not cleaned at all, so low players aren't taken into account
@@ -3852,12 +4426,11 @@ export class GenericFetchAndSaveBackend {
     levelCategorySize: number,
     playerList: { [key: string]: LootRankingPlayer },
   ): Promise<boolean> {
-    const increment: number = this.isE4KServer ? 6 : 10;
     Utils.logMessage(
       ' Beginning retrieval of statistics for category ',
       levelCategory + '(out of ' + levelCategorySize + ')',
     );
-    const startSV = increment / 2;
+    const startSV = 1;
     const data = await this.fetchFirstRankingPage(2, levelCategory, startSV);
     const max = data?.content?.LR ?? 50000;
     Utils.logMessage(' Request successful: ', max, 'players found');
@@ -3868,11 +4441,11 @@ export class GenericFetchAndSaveBackend {
       return true;
     }
 
-    const scanned = await this.scanPositiveLootPages(levelCategory, increment, startSV, max, playerList);
+    const scanned = await this.scanPositiveLootPages(levelCategory, startSV, max, playerList);
     if (scanned === null) return false;
 
     try {
-      await this.scanNegativeLootPages(levelCategory, increment, scanned, playerList);
+      await this.scanNegativeLootPages(levelCategory, scanned, playerList);
     } catch (error) {
       Utils.logCritical('027', error, 'Error while retrieving negative loot points');
     }
@@ -3881,33 +4454,34 @@ export class GenericFetchAndSaveBackend {
 
   private async scanPositiveLootPages(
     levelCategory: number,
-    increment: number,
     startSV: number,
     max: number,
     playerList: { [key: string]: LootRankingPlayer },
   ): Promise<number | null> {
-    let i = startSV;
+    const cursor = new RankingCursor(startSV);
     let j = 0;
     let c = true;
     while (c) {
-      const { response, players } = await this.fetchRankingPage(2, levelCategory, i, 10, 3000, (previous, attempt) =>
-        this.logLootRetry(previous, levelCategory, i, attempt),
+      const sv = cursor.sv;
+      const { response, players } = await this.fetchRankingPage(2, levelCategory, sv, 10, 3000, (previous, attempt) =>
+        this.logLootRetry(previous, levelCategory, sv, attempt),
       );
       if (!players || players.length === 0) {
-        Utils.logMessage('Url : ', this.rankingPageUrl(2, levelCategory, i));
+        Utils.logMessage('Url : ', this.rankingPageUrl(2, levelCategory, sv));
         Utils.logMessage(JSON.stringify(response));
         Utils.logCritical('014', undefined, String.raw` /!\ There are no players found, but the status is OK`);
         this.DB_UPDATES.criticalErrors++;
         return null;
       }
+      if (!cursor.advance(players)) continue;
       const ids = this.storeLootPage(players, playerList, j, max);
       j += players.length;
-      c = !this.lootScanReachedEnd(players, ids, j, max, levelCategory);
-      i += increment;
+      c = !this.lootScanReachedEnd(players, ids, j, max, levelCategory) && !cursor.stalled;
       if (j % 50 === 0) {
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
     }
+    this.warnSkippedRanks(cursor, 'loot category ' + levelCategory);
     return j;
   }
 
@@ -3959,24 +4533,26 @@ export class GenericFetchAndSaveBackend {
 
   private async scanNegativeLootPages(
     levelCategory: number,
-    increment: number,
     scannedCount: number,
     playerList: { [key: string]: LootRankingPlayer },
   ): Promise<void> {
     Utils.logMessage(' [Info] Processing loot for players with negative points');
-    let maxNegative = await this.resolveNegativeLootStart(levelCategory);
-    let c = maxNegative !== null;
+    const lastRank = await this.resolveNegativeLootStart(levelCategory);
+    if (lastRank === null) return;
+    const cursor = new ReverseRankingCursor(lastRank);
+    let c = true;
     while (c) {
-      if (maxNegative === null) break;
-      const { response, players } = await this.fetchRankingPage(2, levelCategory, maxNegative, 3, 3000);
+      const sv = cursor.sv;
+      const { response, players } = await this.fetchRankingPage(2, levelCategory, sv, 3, 3000);
       if (!players || players.length === 0) {
         c = false;
-        Utils.logMessage('Url : ', this.rankingPageUrl(2, levelCategory, maxNegative));
+        Utils.logMessage('Url : ', this.rankingPageUrl(2, levelCategory, sv));
         Utils.logMessage(JSON.stringify(response));
         Utils.logCritical('023', undefined, ' [KO] No players found');
       } else {
-        c = this.storeNegativeLootPage(players, playerList, scannedCount, maxNegative);
-        maxNegative -= increment;
+        c = this.storeNegativeLootPage(players, playerList, scannedCount, sv);
+        cursor.advance(players);
+        if (cursor.stalled) c = false;
       }
     }
   }
@@ -4758,6 +5334,7 @@ export class GenericFetchAndSaveBackend {
       Utils.logMessage('Inserting chunk of size', chunk.length);
       await this.pgSqlQuery(query, flatValues);
     }
+    await this.recordPlayerStateChanges();
     Utils.logMessage('Update players table with temporary data');
     await this.pgSqlQuery(`
       UPDATE players p
@@ -4783,6 +5360,16 @@ export class GenericFetchAndSaveBackend {
       FROM tmp_players_update tmp
       WHERE p.id = tmp.id
         `);
+  }
+
+  private async recordPlayerStateChanges(): Promise<void> {
+    try {
+      const recorded = await this.pgSqlQuery(RECORD_PLAYER_STATE_CHANGES);
+      await this.pgSqlQuery(PRUNE_PLAYER_STATE_HISTORY);
+      Utils.logMessage('Player state changes recorded:', recorded?.rowCount ?? 0);
+    } catch (error) {
+      Utils.logWarning('Player state changes not recorded:', Utils.describeError(error));
+    }
   }
 
   private async fillPlayerAquamarineData(): Promise<void> {
@@ -5159,10 +5746,10 @@ export class GenericFetchAndSaveBackend {
           ([, val]) =>
             val?.[1] !== undefined && val[1] !== null && !Number.isNaN(Number(val[1])) && Number(val[1]) >= 0,
         )
-        .reduce<
-          [number, any[]]
-        >((maxEntry, currentEntry) => (Number(currentEntry[1][1]) > Number(maxEntry[1][1]) ? currentEntry : maxEntry), [0, [0,
-              0]]);
+        .reduce<[number, any[]]>(
+          (maxEntry, currentEntry) => (Number(currentEntry[1][1]) > Number(maxEntry[1][1]) ? currentEntry : maxEntry),
+          [0, [0, 0]],
+        );
       const maxMight = Number(maxMightEntry[1][1]);
       const maxMightPlayerId = maxMightEntry[0] || null;
       // Loot
@@ -5170,10 +5757,10 @@ export class GenericFetchAndSaveBackend {
         .filter(
           ([, val]) => val[0] !== undefined && val[0] !== null && !Number.isNaN(Number(val[0])) && Number(val[0]) >= 0,
         )
-        .reduce<
-          [number, any[]]
-        >((maxEntry, currentEntry) => (Number(currentEntry[1][0]) > Number(maxEntry[1][0]) ? currentEntry : maxEntry), [0, [0,
-              0]]);
+        .reduce<[number, any[]]>(
+          (maxEntry, currentEntry) => (Number(currentEntry[1][0]) > Number(maxEntry[1][0]) ? currentEntry : maxEntry),
+          [0, [0, 0]],
+        );
       const maxLoot = Number(maxLootEntry[1][0]);
       const maxLootPlayerId = maxLootEntry[0] || null;
       const variationMight = totalMight - (lastStats ? lastStats.total_might : 0);
@@ -5379,10 +5966,29 @@ export class GenericFetchAndSaveBackend {
         movement_type: 'add',
         position_x_new: xNew,
         position_y_new: yNew,
+        previous_owner_id: this.isCapture(type) ? this.previousCastleOwner(key, playerId) : null,
       });
     }
 
     return [...(mainCastleMove ? [mainCastleMove] : []), ...removals, ...additions];
+  }
+
+  private isCapture(castleType: number): boolean {
+    if (UNCAPTURABLE_CASTLE_TYPES.has(castleType)) return false;
+    return !isInMonthlyReset(castleType, Date.now(), this.resolveLootReset()?.timezone ?? null);
+  }
+
+  private previousCastleOwner(castleKey: string, playerId: number): number | null {
+    if (this.castleOwnersSource !== this.currentPlayers) {
+      this.castleOwners = new Map();
+      for (const player of this.currentPlayers) {
+        if (!Array.isArray(player.castles)) continue;
+        for (const [x, y, type] of player.castles) this.castleOwners.set(`${x},${y},${type}`, player.playerId);
+      }
+      this.castleOwnersSource = this.currentPlayers;
+    }
+    const owner = this.castleOwners.get(castleKey);
+    return owner !== undefined && owner !== playerId ? owner : null;
   }
 
   private detectMainCastleMove(
@@ -5420,27 +6026,43 @@ export class GenericFetchAndSaveBackend {
   }
 
   private async insertMovements(movements: CastleMovement[]): Promise<void> {
-    const pgQuery = `
-      INSERT INTO player_castle_movements_history (player_id, castle_type, movement_type, position_x_old, position_y_old, position_x_new, position_y_new)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-    `;
-
     try {
-      for (const move of movements) {
-        await this.pgSqlQuery(pgQuery, [
-          move.player_id,
-          move.castle_type,
-          move.movement_type,
-          move.position_x_old || null,
-          move.position_y_old || null,
-          move.position_x_new || null,
-          move.position_y_new || null,
-        ]);
-      }
+      for (const move of movements) await this.insertMovement(move);
     } catch (error) {
       Utils.logCritical('104', error, 'Error inserting castle movements');
       this.DB_UPDATES.criticalErrors++;
     }
+  }
+
+  private async insertMovement(move: CastleMovement): Promise<void> {
+    const values = [
+      move.player_id,
+      move.castle_type,
+      move.movement_type,
+      move.position_x_old || null,
+      move.position_y_old || null,
+      move.position_x_new || null,
+      move.position_y_new || null,
+    ];
+    if (this.movementsHavePreviousOwner) {
+      try {
+        await this.pgSqlQuery(
+          `INSERT INTO player_castle_movements_history (player_id, castle_type, movement_type, position_x_old, position_y_old, position_x_new, position_y_new, previous_owner_id)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [...values, move.previous_owner_id ?? null],
+        );
+        return;
+      } catch (error: any) {
+        if (error?.code !== '42703') throw error;
+        this.movementsHavePreviousOwner = false;
+        Utils.logMessage('[warn] player_castle_movements_history has no previous_owner_id column, writing without it');
+      }
+    }
+    await this.pgSqlQuery(
+      `INSERT INTO player_castle_movements_history (player_id, castle_type, movement_type, position_x_old, position_y_old, position_x_new, position_y_new)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      values,
+    );
   }
 
   private async getDatabasePlayers(): Promise<{ players: PlayerDatabase[]; alliances: AllianceDatabase[] }> {
@@ -5585,18 +6207,11 @@ export class GenericFetchAndSaveBackend {
             `,
           [eventNum, new Date(), data?.content?.FR, data?.content?.IGH, content[0][2]['OID'], content[0][1]],
         );
+        await this.recordEventVariant(tableEventName, eventNum, eventName);
       }
 
       const entities: Record<string, any> = {};
-      const playersFound = await this.scanCustomEventPages(
-        lt,
-        levelCategory,
-        increment,
-        startSV,
-        max,
-        eventName,
-        entities,
-      );
+      const playersFound = await this.scanCustomEventPages(lt, levelCategory, startSV, max, eventName, entities);
       if (playersFound === null) return -1;
       Utils.logMessage(' [info] Total players found for the event of ' + eventName + ': ' + playersFound);
 
@@ -5617,6 +6232,7 @@ export class GenericFetchAndSaveBackend {
           job: 'event-history-scraper-' + eventName.toLowerCase().replace(/\s/g, '-'),
           level: 'info',
           data: {
+            game: this.eventGame,
             playersAdded: entries.length,
             invalidPlayerIds: invalidPlayerIdCount,
             eventNum: eventNum,
@@ -5630,6 +6246,25 @@ export class GenericFetchAndSaveBackend {
       Utils.logCritical('099', error, 'Error while filling event history for ' + eventName);
       this.DB_UPDATES.criticalErrors++;
       return -1;
+    }
+  }
+
+  private async recordEventVariant(
+    tableEventName: string,
+    eventNum: number,
+    eventName: CustomEventName,
+  ): Promise<void> {
+    try {
+      const response = await this.genericFetchData(PREVIOUS_RUN_COMMAND, null);
+      const settingId =
+        Number(response.data?.return_code) === 0 ? readPreviousRunSettingId(response.data?.content, eventName) : null;
+      if (settingId === null) {
+        Utils.logWarning(` [warn] No previous run setting for ${eventName}, event ${eventNum} keeps no variant`);
+        return;
+      }
+      await this.pgSqlQuery(`UPDATE ${tableEventName} SET setting_id = $1 WHERE event_num = $2`, [settingId, eventNum]);
+    } catch (error) {
+      Utils.logWarning(` [warn] Could not record the variant of ${eventName} event ${eventNum}:`, error);
     }
   }
 
@@ -5658,64 +6293,66 @@ export class GenericFetchAndSaveBackend {
   private async scanCustomEventPages(
     lt: number,
     levelCategory: number,
-    increment: number,
     startSV: number,
     max: number,
     eventName: string,
     entities: Record<string, any>,
   ): Promise<number | null> {
-    let i = startSV;
-    let j = 0;
-    let c = true;
-    while (c) {
-      const { response, players } = await this.fetchRankingPage(lt, levelCategory, i, 7, 2000);
+    const cursor = new RankingCursor(startSV);
+    let pages = 0;
+    while (true) {
+      const sv = cursor.sv;
+      const { response, players } = await this.fetchRankingPage(lt, levelCategory, sv, 7, 2000);
       if (!players || players.length === 0) {
-        Utils.logMessage('Url :', this.rankingPageUrl(lt, levelCategory, i));
-        Utils.logMessage('Nb:', j + 'players found on', max);
+        Utils.logMessage('Url :', this.rankingPageUrl(lt, levelCategory, sv));
+        Utils.logMessage('Nb:', Object.keys(entities).length + 'players found on', max);
         Utils.logMessage('p:', JSON.stringify(response));
         Utils.logCritical('002-' + eventName, undefined, String.raw`/!\ No players found, but status OK`);
         this.DB_UPDATES.criticalErrors++;
         return null;
       }
-      const ids: number[] = [];
+      if (!cursor.advance(players)) continue;
       for (const singleData of players) {
-        if (this.CURRENT_ENV === 'development') Utils.stdoudInfo(j, max);
-        try {
-          ids.push(singleData[0]);
-          const playerId = singleData[2]['OID'];
-          const parts = String(singleData[2]['N']).split('_');
-          entities[playerId.toString()] = {
-            rank: singleData[0],
-            playerId: playerId,
-            playerName: parts.slice(0, -1).join('_'),
-            point: singleData[1],
-            server: parts.at(-1),
-            level: singleData[2]['L'],
-            legendaryLevel: singleData[2]['LL'],
-            allianceName: singleData[2]['AN'] || null,
-          };
-        } catch (error) {
-          Utils.logMessage(' [error] Migration error:', JSON.stringify(singleData));
-          console.error(error);
-          this.DB_UPDATES.criticalErrors++;
-        }
-        j++;
+        this.collectCustomEventEntry(singleData, entities);
       }
-      i += increment;
-      if (j >= max || ids.includes(max)) {
+      const collected = Object.keys(entities).length;
+      if (this.CURRENT_ENV === 'development') Utils.stdoudInfo(collected, max);
+      const reachedLast = players.some((row: any[]) => Number(row[0]) >= max);
+      if (collected >= max || reachedLast || cursor.stalled) {
         Utils.logMessage(
           ' [info] End of search for category',
-          levelCategory + ', ' + j + 'players found on',
+          levelCategory + ', ' + collected + 'players found on',
           max + 'for',
           eventName,
         );
-        c = false;
+        this.warnSkippedRanks(cursor, eventName);
+        return collected;
       }
-      if (j % 50 === 0) {
+      if (++pages % 5 === 0) {
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
     }
-    return j;
+  }
+
+  private collectCustomEventEntry(singleData: any, entities: Record<string, any>): void {
+    try {
+      const playerId = singleData[2]['OID'];
+      const parts = String(singleData[2]['N']).split('_');
+      entities[playerId.toString()] = {
+        rank: singleData[0],
+        playerId: playerId,
+        playerName: parts.slice(0, -1).join('_'),
+        point: singleData[1],
+        server: parts.at(-1),
+        level: singleData[2]['L'],
+        legendaryLevel: singleData[2]['LL'],
+        allianceName: singleData[2]['AN'] || null,
+      };
+    } catch (error) {
+      Utils.logMessage(' [error] Migration error:', JSON.stringify(singleData));
+      console.error(error);
+      this.DB_UPDATES.criticalErrors++;
+    }
   }
 
   private async resolveRealPlayerIds(entries: [string, any][]): Promise<void> {
@@ -5738,7 +6375,8 @@ export class GenericFetchAndSaveBackend {
     let tempPool: pg.Pool | null = null;
     try {
       if (!dbConn) {
-        const dbName = GenericFetchAndSaveBackend.eventServerDatabaseName(server);
+        const dbName = this.eventDatabaseName(server);
+        if (!dbName) return;
         const exists = await this.pgSqlQuery('SELECT 1 FROM pg_database WHERE datname=$1', [dbName]);
         if (!exists.rowCount) return;
         tempPool = new pg.Pool({
@@ -5849,11 +6487,22 @@ export class GenericFetchAndSaveBackend {
     const name = this.formatValueForDiscord(player.playerName);
     const code = playerIdCodes.get(String(player.server).toUpperCase());
     if (!player.realPlayerId || !code) return name;
-    return `[${name}](${this.SITE_URL}/player/${player.realPlayerId}${code})`;
+    return maskedLink(name, fromDiscord(`${this.SITE_URL}/player/${player.realPlayerId}${code}`));
+  }
+
+  private get eventGame(): OuterRealmsGame {
+    return outerRealmsGameOf(this.server);
+  }
+
+  private eventDatabaseName(server: string): string | null {
+    if (this.eventGame === 'ep') return GenericFetchAndSaveBackend.eventServerDatabaseName(server);
+    this.e4kEventServers ??= readE4kEventServers();
+    return this.e4kEventServers.get(server.toUpperCase())?.database || null;
   }
 
   private readPlayerIdCodes(): Map<string, string> {
     try {
+      if (this.eventGame === 'e4k') return GenericFetchAndSaveBackend.e4kEventPlayerIdCodes();
       return readPublicPlayerIdCodes();
     } catch (error) {
       Utils.logMessage(' [WARN] Servers file unreadable, the Discord ranking will carry no player links:', error);
@@ -5871,7 +6520,9 @@ export class GenericFetchAndSaveBackend {
     );
     if (logLevel === 'trace')
       Utils.logMessage(' [trace] Existing entries:', JSON.stringify(Array.from(existingSet).slice(0, 10)));
-    for (const entry of fetchedData) {
+    const comparable = fetchedData.filter((entry) => Number(entry[0]) <= existingEntries.length);
+    if (comparable.length === 0) return false;
+    for (const entry of comparable) {
       const playerName = entry[2]['N'].split('_').slice(0, -1).join('_');
       const level = entry[2]['L'];
       const point = entry[1];

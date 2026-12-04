@@ -35,15 +35,17 @@ import { createClient } from 'redis';
 import { ApiRoutingController } from './controllers/api-routing.controller';
 import { GgeTrackerApiGuardActivity } from './guard/ggetracker-guard-activity';
 import { AdminGuard } from './guard/admin-guard';
+import { BYPASSED_ROUTES } from './guard/bypassed-routes';
 import { ApiGgeTrackerManager } from './managers/api.manager';
-import { RoutesManager } from './managers/routes.manager';
 import { errorCodeMiddleware } from './helper/error-codes';
 import { HttpCache } from './helper/http-cache';
 import { ApiHelper } from './helper/api-helper';
-import { withCacheNamespace } from './helper/cache/cache-namespace';
+import { createCacheStore } from './helper/cache/cache-namespace';
 import { OfferPriceTables } from './services/offer-price-tables';
 import { OfferSnapshot } from './services/offer-snapshot';
+import { DailyDatasets } from './services/daily-datasets';
 import { TemporaryServerSettings } from './helper/temporary-server-settings';
+import { DivisionRounds } from './helper/division-rounds';
 
 /* ------------------------------------------------
  *           Redis Client Configuration
@@ -55,14 +57,15 @@ const redisClient = createClient({
 redisClient.connect().catch((error) => {
   console.error('Redis connection failed:', error);
 });
-redisClient.on('error', (error) => {
-  throw new Error(error.message);
+// node-redis reconnects on its own, so a Redis restart must not take the API down.
+redisClient.on('error', (error: Error) => {
+  console.error('Redis client error:', error.message);
 });
 
 /* ------------------------------------------------
  *      Environment Variables Configuration
  * ------------------------------------------------ */
-config();
+config({ quiet: true });
 
 /* ------------------------------------------------
  *           Express Application Setup
@@ -86,6 +89,8 @@ app.use(
       'X-RateLimit-Remaining',
       'X-RateLimit-Reset',
       'X-RateLimit-Window',
+      'X-RateLimit-Daily-Limit',
+      'X-RateLimit-Daily-Remaining',
       'Retry-After',
       'X-Offers-Fetched-At',
       'X-Offers-Currency',
@@ -112,20 +117,17 @@ app.set('trust proxy', true);
  * ------------------------------------------------ */
 const rateLimiter = new RateLimiterRedis({
   storeClient: redisClient,
+  useRedisPackage: true,
   points: ApiHelper.RATE_LIMIT_POINTS,
   duration: ApiHelper.RATE_LIMIT_DURATION_SECONDS,
   insuranceLimiter: new RateLimiterRedis({
     storeClient: redisClient,
+    useRedisPackage: true,
     points: 100,
     duration: 60,
   }),
 });
-const bypassRules = [
-  RoutesManager.fromExact('/api/v1', true),
-  RoutesManager.fromPrefix('/api/v1/assets', true),
-  RoutesManager.fromPrefix('/api/v1/languages', true),
-  RoutesManager.fromRegExp(String.raw`^/api/v2/view/\d+`, true),
-];
+const bypassRules = BYPASSED_ROUTES.map((route) => route.rule);
 
 const managerInstance = new ApiGgeTrackerManager();
 
@@ -149,7 +151,7 @@ app.use(
 
 const routingInstance = new ApiRoutingController(
   managerInstance,
-  withCacheNamespace(redisClient, process.env.REDIS_CACHE_PREFIX) as any,
+  createCacheStore(redisClient, process.env.REDIS_CACHE_PREFIX),
 );
 
 // Protected routes require the gge-server header
@@ -164,6 +166,7 @@ publicRoutes.get('/docs', routingInstance.getDocumentation.bind(routingInstance)
 publicRoutes.put('/assets/update/:token', routingInstance.updateAssets.bind(routingInstance));
 
 publicRoutes.get('/admin/api-keys', AdminGuard.require, routingInstance.listApiKeys.bind(routingInstance));
+publicRoutes.get('/admin/api-keys/limits', AdminGuard.require, routingInstance.getApiKeyLimits.bind(routingInstance));
 publicRoutes.post('/admin/api-keys', AdminGuard.require, routingInstance.createApiKey.bind(routingInstance));
 publicRoutes.patch('/admin/api-keys/:keyId', AdminGuard.require, routingInstance.updateApiKey.bind(routingInstance));
 publicRoutes.post(
@@ -800,7 +803,7 @@ publicRoutes.get('/servers/catalog', routingInstance.getServersCatalog.bind(rout
  *                     properties:
  *                       version:
  *                         type: string
- *                         example: v26-11-02
+ *                         example: v25-06-01
  *                       type:
  *                         type: string
  *                         enum: [Major, Minor, Fix]
@@ -849,6 +852,129 @@ publicRoutes.get('/servers/catalog', routingInstance.getServersCatalog.bind(rout
 publicRoutes.get('/release-notes', routingInstance.getReleaseNotes.bind(routingInstance));
 
 /**
+ * @openapi
+ * /datasets:
+ *   get:
+ *     summary: List the daily dataset files of every server
+ *     description: >
+ *       Once a day, after 00:45 UTC, the API writes a compressed copy of every server for the UTC day that just
+ *       closed. This lists every day still kept (retention_days), per server, with each file's size, row count and
+ *       SHA-256. Reading a whole server or its history through these files costs one request per file instead of
+ *       one per player, and is the expected way to mirror the data
+ *     tags:
+ *       - Export
+ *     parameters:
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: Every dataset day kept, newest first within each server
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 retention_days:
+ *                   type: integer
+ *                 servers:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       server:
+ *                         type: string
+ *                       server_code:
+ *                         type: string
+ *                       days:
+ *                         type: array
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             date:
+ *                               type: string
+ *                               format: date
+ *                             generated_at:
+ *                               type: string
+ *                               format: date-time
+ *                             files:
+ *                               type: array
+ *                               items:
+ *                                 type: object
+ *                                 properties:
+ *                                   name:
+ *                                     type: string
+ *                                   rows:
+ *                                     type: integer
+ *                                   bytes:
+ *                                     type: integer
+ *                                   sha256:
+ *                                     type: string
+ *                                   url:
+ *                                     type: string
+ *       '304':
+ *         description: The If-None-Match ETag still matches, so the list has not changed
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/datasets', routingInstance.getDatasetsIndex.bind(routingInstance));
+
+/**
+ * @openapi
+ * /datasets/{server}/{date}/{file}:
+ *   get:
+ *     summary: Download one daily dataset file
+ *     description: >
+ *       A gzip file of newline-delimited JSON. players.ndjson.gz and alliances.ndjson.gz hold every row with every
+ *       column /export/players and /export/alliances serve with fields=all, read after the day closed.
+ *       history.ndjson.gz holds one line per player with the 24 hourly readings of that day for might, loot and
+ *       glory (null for an hour with no reading). A file never changes once written, so it is cached for a year
+ *     tags:
+ *       - Export
+ *     parameters:
+ *       - name: server
+ *         in: path
+ *         required: true
+ *         description: Server name as GET /datasets lists it, e.g. FR1
+ *         schema:
+ *           type: string
+ *       - name: date
+ *         in: path
+ *         required: true
+ *         description: The UTC day, YYYY-MM-DD
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - name: file
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [players.ndjson.gz, alliances.ndjson.gz, history.ndjson.gz]
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The file, gzip-compressed
+ *         headers:
+ *           ETag:
+ *             description: The file's SHA-256, as GET /datasets lists it
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/gzip:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       '304':
+ *         description: The If-None-Match ETag still matches
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '404':
+ *         $ref: '#/components/responses/NotFound'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/datasets/:server/:date/:file', routingInstance.getDatasetFile.bind(routingInstance));
+
+/**
  * @swagger
  * /events/list:
  *   get:
@@ -859,6 +985,7 @@ publicRoutes.get('/release-notes', routingInstance.getReleaseNotes.bind(routingI
  *     tags:
  *       - Events
  *     parameters:
+ *       - $ref: '#/components/parameters/EventGame'
  *       - name: type
  *         in: query
  *         required: false
@@ -907,6 +1034,11 @@ publicRoutes.get('/release-notes', routingInstance.getReleaseNotes.bind(routingI
  *                         type: string
  *                         description: The timestamp when the data was collected
  *                         example: "2025-06-01 16:00:00"
+ *                       variant:
+ *                         type: string
+ *                         nullable: true
+ *                         description: The scoring the edition ran with (collector, might, rankSwap for Outer Realms; AllianceCollector, AllianceTower, AllianceJade for Beyond the Horizon), or null when it was not recorded
+ *                         example: "collector"
  *                       winner:
  *                         type: object
  *                         nullable: true
@@ -945,6 +1077,7 @@ publicRoutes.get('/events/list', routingInstance.getEvents.bind(routingInstance)
  *       - Grand Tournament
  *     parameters:
  *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - $ref: '#/components/parameters/RankingGame'
  *     responses:
  *       200:
  *         description: A list of recorded events
@@ -986,6 +1119,7 @@ protectedRoutes.get('/grand-tournament/dates', routingInstance.getGrandTournamen
  *       - Grand Tournament
  *     parameters:
  *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - $ref: '#/components/parameters/RankingGame'
  *       - name: date
  *         in: query
  *         description: |
@@ -1051,6 +1185,8 @@ protectedRoutes.get('/grand-tournament/dates', routingInstance.getGrandTournamen
  *                           type: integer
  *                         max_subdivision:
  *                           type: integer
+ *                     division_round:
+ *                       $ref: '#/components/schemas/DivisionRound'
  *                     alliances:
  *                       type: array
  *                       items:
@@ -1066,8 +1202,14 @@ protectedRoutes.get('/grand-tournament/dates', routingInstance.getGrandTournamen
  *                             type: integer
  *                           score:
  *                             type: integer
+ *                           division:
+ *                             type: integer
  *                           subdivision:
  *                             type: integer
+ *                           projected_division:
+ *                             type: integer
+ *                             nullable: true
+ *                             description: The division this rank leads to at the end of the event, null when the round is not known
  *                 pagination:
  *                   $ref: '#/components/schemas/Pagination'
  */
@@ -1154,6 +1296,7 @@ protectedRoutes.get(
  *       - Grand Tournament
  *     parameters:
  *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - $ref: '#/components/parameters/RankingGame'
  *       - name: date
  *         in: query
  *         description: |-
@@ -1205,6 +1348,10 @@ protectedRoutes.get(
  *                         type: integer
  *                       subdivision:
  *                         type: integer
+ *                       projected_division:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: The division this rank leads to at the end of the event, null when the round is not known
  *
  */
 protectedRoutes.get(
@@ -1228,6 +1375,7 @@ protectedRoutes.get(
  *       - Rift Raid
  *     parameters:
  *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - $ref: '#/components/parameters/RankingGame'
  *     responses:
  *       200:
  *         description: The recorded events, oldest first, each with its snapshot hours in order
@@ -1267,6 +1415,7 @@ protectedRoutes.get('/rift-raid/dates', routingInstance.getRiftRaidEventDates.bi
  *       - Rift Raid
  *     parameters:
  *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - $ref: '#/components/parameters/RankingGame'
  *       - $ref: '#/components/parameters/RiftRaidDate'
  *       - name: division_id
  *         in: query
@@ -1322,6 +1471,8 @@ protectedRoutes.get('/rift-raid/dates', routingInstance.getRiftRaidEventDates.bi
  *                           type: integer
  *                         max_subdivision:
  *                           type: integer
+ *                     division_round:
+ *                       $ref: '#/components/schemas/DivisionRound'
  *                     alliances:
  *                       type: array
  *                       items:
@@ -1344,6 +1495,7 @@ protectedRoutes.get('/rift-raid/alliances', routingInstance.getRiftRaidAlliances
  *       - Rift Raid
  *     parameters:
  *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - $ref: '#/components/parameters/RankingGame'
  *       - $ref: '#/components/parameters/RiftRaidDate'
  *       - name: alliance_name
  *         in: query
@@ -1446,6 +1598,986 @@ protectedRoutes.get(
 
 /**
  * @swagger
+ * /kingdoms-league/seasons:
+ *   get:
+ *     summary: Retrieve the recorded Kingdoms League seasons of a server and their days
+ *     description: |
+ *       The season ranking is read once a day, after the medals are paid.
+ *       A day is only stored when the ranking moved, so a season lists the days a league event paid medals.
+ *       The season ID is an internal GGE Tracker identifier, counted per server. The last day of a season
+ *       other than the latest one is its final ranking
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *     responses:
+ *       200:
+ *         description: The seasons, oldest first, each with its days in order
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 seasons:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       season_id:
+ *                         type: integer
+ *                         example: 2
+ *                       first_day:
+ *                         type: string
+ *                         example: "2026-11-01"
+ *                       last_day:
+ *                         type: string
+ *                         example: "2026-11-11"
+ *                       days:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: "2026-11-11"
+ *                       ranked_players:
+ *                         type: integer
+ *                         description: Players ranked on the last day of the season
+ *                       ranked_alliances:
+ *                         type: integer
+ *       400:
+ *         description: Missing or invalid gge-server header
+ */
+protectedRoutes.get('/kingdoms-league/seasons', routingInstance.getKingdomsLeagueSeasons.bind(routingInstance));
+
+/**
+ * @swagger
+ * /kingdoms-league/players:
+ *   get:
+ *     summary: Retrieve the Kingdoms League season ranking of the players on one day
+ *     description: |
+ *       Players are sorted as the game sorts them: by kingdom title, then gold, silver and bronze medals.
+ *       Only players with at least one gold medal are ranked. previous_rank is the player's rank on the previous
+ *       stored day of the same season, null when they were not ranked then
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - name: day
+ *         in: query
+ *         description: Day to read, as listed by /kingdoms-league/seasons. The latest day when omitted
+ *         schema:
+ *           type: string
+ *           example: "2026-11-11"
+ *       - name: player_name
+ *         in: query
+ *         description: Keeps the players whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: alliance_id
+ *         in: query
+ *         description: Keeps the members of this alliance, as the alliance id with its server code
+ *         schema:
+ *           type: integer
+ *       - name: alliance_name
+ *         in: query
+ *         description: Keeps the members of the alliances whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: min_title
+ *         in: query
+ *         description: Keeps the players holding at least this kingdom title (1 to 21)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 21
+ *       - name: max_title
+ *         in: query
+ *         description: Keeps the players holding at most this kingdom title (1 to 21)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 21
+ *       - name: min_gold
+ *         in: query
+ *         description: Keeps the rows with at least this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_gold
+ *         in: query
+ *         description: Keeps the rows with at most this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_silver
+ *         in: query
+ *         description: Keeps the rows with at least this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_silver
+ *         in: query
+ *         description: Keeps the rows with at most this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_bronze
+ *         in: query
+ *         description: Keeps the rows with at least this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_bronze
+ *         in: query
+ *         description: Keeps the rows with at most this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: page
+ *         in: query
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - name: size
+ *         in: query
+ *         description: Rows per page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 15
+ *     responses:
+ *       200:
+ *         description: One page of players. day and season_id are null when the server has no stored day
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 day:
+ *                   type: string
+ *                   nullable: true
+ *                 season_id:
+ *                   type: integer
+ *                   nullable: true
+ *                 previous_day:
+ *                   type: string
+ *                   nullable: true
+ *                 players:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       rank:
+ *                         type: integer
+ *                       previous_rank:
+ *                         type: integer
+ *                         nullable: true
+ *                       player_id:
+ *                         type: integer
+ *                       player_name:
+ *                         type: string
+ *                       alliance_id:
+ *                         type: integer
+ *                         nullable: true
+ *                       alliance_name:
+ *                         type: string
+ *                         nullable: true
+ *                       title:
+ *                         type: integer
+ *                         description: Kingdom title, from 1 to 21 (seasonLeague_rank_N in the game texts)
+ *                       gold:
+ *                         type: integer
+ *                       silver:
+ *                         type: integer
+ *                       bronze:
+ *                         type: integer
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       400:
+ *         description: Invalid day, name, alliance id, title or medal count, or missing gge-server header
+ */
+protectedRoutes.get('/kingdoms-league/players', routingInstance.getKingdomsLeaguePlayers.bind(routingInstance));
+
+/**
+ * @swagger
+ * /kingdoms-league/alliances:
+ *   get:
+ *     summary: Retrieve the Kingdoms League season ranking of the alliances on one day
+ *     description: |
+ *       Alliances are sorted by gold medals, then silver and bronze. Only alliances with at least one gold medal
+ *       are ranked. previous_rank is the alliance's rank on the previous stored day of the same season
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - name: day
+ *         in: query
+ *         description: Day to read, as listed by /kingdoms-league/seasons. The latest day when omitted
+ *         schema:
+ *           type: string
+ *           example: "2026-11-11"
+ *       - name: alliance_name
+ *         in: query
+ *         description: Keeps the alliances whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: min_gold
+ *         in: query
+ *         description: Keeps the rows with at least this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_gold
+ *         in: query
+ *         description: Keeps the rows with at most this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_silver
+ *         in: query
+ *         description: Keeps the rows with at least this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_silver
+ *         in: query
+ *         description: Keeps the rows with at most this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_bronze
+ *         in: query
+ *         description: Keeps the rows with at least this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_bronze
+ *         in: query
+ *         description: Keeps the rows with at most this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: page
+ *         in: query
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - name: size
+ *         in: query
+ *         description: Rows per page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 15
+ *     responses:
+ *       200:
+ *         description: One page of alliances. day and season_id are null when the server has no stored day
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 day:
+ *                   type: string
+ *                   nullable: true
+ *                 season_id:
+ *                   type: integer
+ *                   nullable: true
+ *                 previous_day:
+ *                   type: string
+ *                   nullable: true
+ *                 alliances:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       rank:
+ *                         type: integer
+ *                       previous_rank:
+ *                         type: integer
+ *                         nullable: true
+ *                       alliance_id:
+ *                         type: integer
+ *                       alliance_name:
+ *                         type: string
+ *                       gold:
+ *                         type: integer
+ *                       silver:
+ *                         type: integer
+ *                       bronze:
+ *                         type: integer
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       400:
+ *         description: Invalid day, alliance name or medal count, or missing gge-server header
+ */
+protectedRoutes.get('/kingdoms-league/alliances', routingInstance.getKingdomsLeagueAlliances.bind(routingInstance));
+
+/**
+ * @swagger
+ * /kingdoms-league/global/days:
+ *   get:
+ *     summary: List the days a Kingdoms League ranking was stored on at least one server
+ *     description: Newest first. These are the days /kingdoms-league/global/players and /alliances can read
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - name: game
+ *         in: query
+ *         description: Which universe to rank. Empire includes its partner servers
+ *         schema:
+ *           type: string
+ *           enum: [all, ep, e4k]
+ *           default: all
+ *     responses:
+ *       200:
+ *         description: The stored days
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 days:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                     example: "2026-11-12"
+ *       400:
+ *         description: Invalid game
+ */
+publicRoutes.get('/kingdoms-league/global/days', routingInstance.getKingdomsLeagueGlobalDays.bind(routingInstance));
+
+/**
+ * @swagger
+ * /kingdoms-league/global/players:
+ *   get:
+ *     summary: Retrieve the Kingdoms League player ranking of every server on one day
+ *     description: |
+ *       Every server's season ranking of that day, merged and sorted by kingdom title, then gold, silver and bronze medals.
+ *       rank is the place across all servers, before filters; server_rank the place on the row's own server.
+ *       No gge-server header is needed: the server of each row is part of the answer
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - name: game
+ *         in: query
+ *         description: Which universe to rank. Empire includes its partner servers
+ *         schema:
+ *           type: string
+ *           enum: [all, ep, e4k]
+ *           default: all
+ *       - name: day
+ *         in: query
+ *         description: Day to read, as listed by /kingdoms-league/global/days. The latest day when omitted
+ *         schema:
+ *           type: string
+ *           example: "2026-11-12"
+ *       - name: player_name
+ *         in: query
+ *         description: Keeps the players whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: alliance_name
+ *         in: query
+ *         description: Keeps the members of the alliances whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: min_title
+ *         in: query
+ *         description: Keeps the players holding at least this kingdom title (1 to 21)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 21
+ *       - name: max_title
+ *         in: query
+ *         description: Keeps the players holding at most this kingdom title (1 to 21)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 21
+ *       - name: min_gold
+ *         in: query
+ *         description: Keeps the rows with at least this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_gold
+ *         in: query
+ *         description: Keeps the rows with at most this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_silver
+ *         in: query
+ *         description: Keeps the rows with at least this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_silver
+ *         in: query
+ *         description: Keeps the rows with at most this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_bronze
+ *         in: query
+ *         description: Keeps the rows with at least this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_bronze
+ *         in: query
+ *         description: Keeps the rows with at most this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: page
+ *         in: query
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - name: size
+ *         in: query
+ *         description: Rows per page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 15
+ *     responses:
+ *       200:
+ *         description: One page of the merged ranking. day is null when nothing is stored yet
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 day:
+ *                   type: string
+ *                   nullable: true
+ *                 players:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       rank:
+ *                         type: integer
+ *                       server:
+ *                         type: string
+ *                       server_rank:
+ *                         type: integer
+ *                       season_id:
+ *                         type: integer
+ *                       player_id:
+ *                         type: integer
+ *                       player_name:
+ *                         type: string
+ *                       alliance_id:
+ *                         type: integer
+ *                         nullable: true
+ *                       alliance_name:
+ *                         type: string
+ *                         nullable: true
+ *                       title:
+ *                         type: integer
+ *                       gold:
+ *                         type: integer
+ *                       silver:
+ *                         type: integer
+ *                       bronze:
+ *                         type: integer
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       400:
+ *         description: Invalid game, day, name, title or medal count
+ */
+publicRoutes.get(
+  '/kingdoms-league/global/players',
+  routingInstance.getKingdomsLeagueGlobalPlayers.bind(routingInstance),
+);
+
+/**
+ * @swagger
+ * /kingdoms-league/global/alliances:
+ *   get:
+ *     summary: Retrieve the Kingdoms League alliance ranking of every server on one day
+ *     description: |
+ *       Every server's season ranking of that day, merged and sorted by gold, then silver and bronze medals.
+ *       rank is the place across all servers, before filters; server_rank the place on the row's own server.
+ *       No gge-server header is needed: the server of each row is part of the answer
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - name: game
+ *         in: query
+ *         description: Which universe to rank. Empire includes its partner servers
+ *         schema:
+ *           type: string
+ *           enum: [all, ep, e4k]
+ *           default: all
+ *       - name: day
+ *         in: query
+ *         description: Day to read, as listed by /kingdoms-league/global/days. The latest day when omitted
+ *         schema:
+ *           type: string
+ *           example: "2026-11-12"
+ *       - name: alliance_name
+ *         in: query
+ *         description: Keeps the alliances whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: min_gold
+ *         in: query
+ *         description: Keeps the rows with at least this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_gold
+ *         in: query
+ *         description: Keeps the rows with at most this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_silver
+ *         in: query
+ *         description: Keeps the rows with at least this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_silver
+ *         in: query
+ *         description: Keeps the rows with at most this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_bronze
+ *         in: query
+ *         description: Keeps the rows with at least this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_bronze
+ *         in: query
+ *         description: Keeps the rows with at most this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: page
+ *         in: query
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - name: size
+ *         in: query
+ *         description: Rows per page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 15
+ *     responses:
+ *       200:
+ *         description: One page of the merged ranking. day is null when nothing is stored yet
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 day:
+ *                   type: string
+ *                   nullable: true
+ *                 alliances:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       rank:
+ *                         type: integer
+ *                       server:
+ *                         type: string
+ *                       server_rank:
+ *                         type: integer
+ *                       season_id:
+ *                         type: integer
+ *                       alliance_id:
+ *                         type: integer
+ *                       alliance_name:
+ *                         type: string
+ *                       gold:
+ *                         type: integer
+ *                       silver:
+ *                         type: integer
+ *                       bronze:
+ *                         type: integer
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       400:
+ *         description: Invalid game, day, name, title or medal count
+ */
+publicRoutes.get(
+  '/kingdoms-league/global/alliances',
+  routingInstance.getKingdomsLeagueGlobalAlliances.bind(routingInstance),
+);
+
+/**
+ * @swagger
+ * /kingdoms-league/players/export:
+ *   get:
+ *     summary: Download the whole Kingdoms League player ranking of one day
+ *     description: |
+ *       Takes the same filters as /kingdoms-league/players, without paging: every matching row, in rank order,
+ *       as JSON, NDJSON (one row per line) or CSV. The rows have the same fields as the paged route
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - name: format
+ *         in: query
+ *         schema:
+ *           type: string
+ *           enum: [json, ndjson, csv]
+ *           default: json
+ *       - name: day
+ *         in: query
+ *         description: Day to read, as listed by /kingdoms-league/seasons. The latest day when omitted
+ *         schema:
+ *           type: string
+ *           example: "2026-11-11"
+ *       - name: player_name
+ *         in: query
+ *         description: Keeps the players whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: alliance_id
+ *         in: query
+ *         description: Keeps the members of this alliance, as the alliance id with its server code
+ *         schema:
+ *           type: integer
+ *       - name: alliance_name
+ *         in: query
+ *         description: Keeps the members of the alliances whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: min_title
+ *         in: query
+ *         description: Keeps the players holding at least this kingdom title (1 to 21)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 21
+ *       - name: max_title
+ *         in: query
+ *         description: Keeps the players holding at most this kingdom title (1 to 21)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 21
+ *       - name: min_gold
+ *         in: query
+ *         description: Keeps the rows with at least this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_gold
+ *         in: query
+ *         description: Keeps the rows with at most this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_silver
+ *         in: query
+ *         description: Keeps the rows with at least this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_silver
+ *         in: query
+ *         description: Keeps the rows with at most this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_bronze
+ *         in: query
+ *         description: Keeps the rows with at least this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_bronze
+ *         in: query
+ *         description: Keeps the rows with at most this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *     responses:
+ *       200:
+ *         description: The matching rows. The JSON form wraps them with day, season_id, previous_day and count
+ *         headers:
+ *           X-Item-Count:
+ *             description: Number of rows in the file
+ *             schema:
+ *               type: integer
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 day:
+ *                   type: string
+ *                   nullable: true
+ *                 season_id:
+ *                   type: integer
+ *                   nullable: true
+ *                 previous_day:
+ *                   type: string
+ *                   nullable: true
+ *                 count:
+ *                   type: integer
+ *                 players:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *           application/x-ndjson:
+ *             schema:
+ *               type: string
+ *           text/csv:
+ *             schema:
+ *               type: string
+ *       400:
+ *         description: Invalid format, day, name, alliance id, title or medal count, or missing gge-server header
+ */
+protectedRoutes.get(
+  '/kingdoms-league/players/export',
+  routingInstance.getKingdomsLeaguePlayersExport.bind(routingInstance),
+);
+
+/**
+ * @swagger
+ * /kingdoms-league/alliances/export:
+ *   get:
+ *     summary: Download the whole Kingdoms League alliance ranking of one day
+ *     description: |
+ *       Takes the same filters as /kingdoms-league/alliances, without paging: every matching row, in rank order,
+ *       as JSON, NDJSON (one row per line) or CSV. The rows have the same fields as the paged route
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - name: format
+ *         in: query
+ *         schema:
+ *           type: string
+ *           enum: [json, ndjson, csv]
+ *           default: json
+ *       - name: day
+ *         in: query
+ *         description: Day to read, as listed by /kingdoms-league/seasons. The latest day when omitted
+ *         schema:
+ *           type: string
+ *           example: "2026-11-11"
+ *       - name: alliance_name
+ *         in: query
+ *         description: Keeps the alliances whose name contains this text, case ignored
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - name: min_gold
+ *         in: query
+ *         description: Keeps the rows with at least this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_gold
+ *         in: query
+ *         description: Keeps the rows with at most this many gold medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_silver
+ *         in: query
+ *         description: Keeps the rows with at least this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_silver
+ *         in: query
+ *         description: Keeps the rows with at most this many silver medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: min_bronze
+ *         in: query
+ *         description: Keeps the rows with at least this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *       - name: max_bronze
+ *         in: query
+ *         description: Keeps the rows with at most this many bronze medals
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 65535
+ *     responses:
+ *       200:
+ *         description: The matching rows. The JSON form wraps them with day, season_id, previous_day and count
+ *         headers:
+ *           X-Item-Count:
+ *             description: Number of rows in the file
+ *             schema:
+ *               type: integer
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 day:
+ *                   type: string
+ *                   nullable: true
+ *                 season_id:
+ *                   type: integer
+ *                   nullable: true
+ *                 previous_day:
+ *                   type: string
+ *                   nullable: true
+ *                 count:
+ *                   type: integer
+ *                 alliances:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *           application/x-ndjson:
+ *             schema:
+ *               type: string
+ *           text/csv:
+ *             schema:
+ *               type: string
+ *       400:
+ *         description: Invalid format, day, name, alliance id, title or medal count, or missing gge-server header
+ */
+protectedRoutes.get(
+  '/kingdoms-league/alliances/export',
+  routingInstance.getKingdomsLeagueAlliancesExport.bind(routingInstance),
+);
+
+/**
+ * @swagger
+ * /kingdoms-league/player/{playerId}:
+ *   get:
+ *     summary: Retrieve one player's Kingdoms League progress, day by day, over a season
+ *     description: |
+ *       The player id must carry the code of the server the gge-server header names
+ *     tags:
+ *       - Events
+ *       - Kingdoms League
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - $ref: '#/components/parameters/PlayerId'
+ *       - name: season_id
+ *         in: query
+ *         description: Season to read, as listed by /kingdoms-league/seasons. The latest season when omitted
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *     responses:
+ *       200:
+ *         description: The player's stored days, oldest first; empty when they were never ranked in that season
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 season_id:
+ *                   type: integer
+ *                   nullable: true
+ *                 player_id:
+ *                   type: integer
+ *                 player_name:
+ *                   type: string
+ *                   nullable: true
+ *                 history:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       day:
+ *                         type: string
+ *                         example: "2026-11-11"
+ *                       rank:
+ *                         type: integer
+ *                       title:
+ *                         type: integer
+ *                       gold:
+ *                         type: integer
+ *                       silver:
+ *                         type: integer
+ *                       bronze:
+ *                         type: integer
+ *       400:
+ *         description: Invalid player id or season id, or missing gge-server header
+ */
+protectedRoutes.get(
+  '/kingdoms-league/player/:playerId',
+  routingInstance.getKingdomsLeaguePlayerHistory.bind(routingInstance),
+);
+
+/**
+ * @swagger
  * /alliances/{allianceId}/tournaments:
  *   get:
  *     summary: Retrieve an alliance's latest Grand Tournament and Rift Tournament standing
@@ -1489,6 +2621,7 @@ publicRoutes.get(
  *     tags:
  *       - Events
  *     parameters:
+ *       - $ref: '#/components/parameters/EventGame'
  *       - name: eventType
  *         in: path
  *         required: true
@@ -1570,6 +2703,7 @@ publicRoutes.get('/events/:eventType/:id/players', routingInstance.getEventPlaye
  *     tags:
  *       - Events
  *     parameters:
+ *       - $ref: '#/components/parameters/EventGame'
  *       - name: eventType
  *         in: path
  *         required: true
@@ -1604,6 +2738,14 @@ publicRoutes.get('/events/:eventType/:id/players', routingInstance.getEventPlaye
  *                 player_count:
  *                   type: integer
  *                   example: 0
+ *                 variant:
+ *                   type: string
+ *                   nullable: true
+ *                   description: The scoring the edition ran with, or null when it was not recorded
+ *                 previous_same_variant:
+ *                   type: integer
+ *                   nullable: true
+ *                   description: The latest earlier edition that ran with the same scoring, or null when there is none or the variant is unknown
  *                 nb_in_top_100:
  *                   type: array
  *                   items:
@@ -1716,6 +2858,10 @@ publicRoutes.get('/events/:eventType/:id/data', routingInstance.getDataEventType
  *             schema:
  *               type: object
  *               properties:
+ *                 game:
+ *                   type: string
+ *                   enum: [ep, e4k]
+ *                   description: The game of the player's server, which numbers its own events
  *                 events:
  *                   type: array
  *                   items:
@@ -2545,6 +3691,23 @@ protectedRoutes.get('/storms/meta', routingInstance.getStormMeta.bind(routingIns
  *                       position_y_new:
  *                         type: integer
  *                         description: The new Y position of the castle
+ *                       previous_owner_id:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: >
+ *                           Player who held this castle before it was added to this player, when known. Recorded
+ *                           at capture time; older captures are inferred from the previous addition at the same
+ *                           position. Never set for main castles, nor for monuments and laboratories claimed after
+ *                           their monthly reset
+ *                       previous_owner_name:
+ *                         type: string
+ *                         nullable: true
+ *                       previous_owner_alliance_id:
+ *                         type: integer
+ *                         nullable: true
+ *                       previous_owner_alliance_name:
+ *                         type: string
+ *                         nullable: true
  *                       created_at:
  *                         type: string
  *                         description: The timestamp when the movement occurred
@@ -2852,8 +4015,13 @@ protectedRoutes.get('/server/statistics', routingInstance.getServerStatistics.bi
  *           application/json:
  *             schema:
  *               type: object
- *               required: [event, server, ranks, running, live_events, current, typical, occurrences, pace]
+ *               required: [event, server, ranks, running, live_events, current, typical, occurrences, pace, comparable_since]
  *               properties:
+ *                 comparable_since:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                   description: Set when a game update changed the score scale. `typical` and `pace` then only hold occurrences since this date
  *                 event:
  *                   type: string
  *                 server:
@@ -3957,6 +5125,16 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *             - -1
  *             - 0
  *             - 1
+ *       - name: leftAllianceDays
+ *         in: query
+ *         description: |
+ *           Only players with no alliance who left one within this many days
+ *           A value outside 1-30 is ignored
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 30
  *       - name: protectionFilter
  *         in: query
  *         description: |
@@ -4749,6 +5927,7 @@ protectedRoutes.get('/players/:playerName', routingInstance.getPlayersByPlayerNa
  *               - player_event_nomad_history
  *               - player_event_samurai_history
  *               - player_event_war_realms_history
+ *               - player_glory_history
  *               - player_loot_history
  *               - player_might_history
  *       - name: limit
@@ -4791,6 +5970,9 @@ protectedRoutes.get('/players/:playerName', routingInstance.getPlayersByPlayerNa
  *                     player_event_war_realms_history:
  *                       type: number
  *                       description: The time needed to process player_event_war_realms_history, in seconds
+ *                     player_glory_history:
+ *                       type: number
+ *                       description: The time needed to process player_glory_history, in seconds
  *                     player_loot_history:
  *                       type: number
  *                       description: The time needed to process player_loot_history, in seconds
@@ -5144,6 +6326,7 @@ publicRoutes.get(
  *               - player_event_nomad_history
  *               - player_event_samurai_history
  *               - player_event_war_realms_history
+ *               - player_glory_history
  *               - player_loot_history
  *               - player_might_history
  *       - name: since
@@ -5171,8 +6354,8 @@ publicRoutes.get(
  *         in: query
  *         required: false
  *         description: |
- *           Drops the rows that do not change a chart: for `player_might_history` and
- *           `player_loot_history`, points equal to both of their neighbours; for the event tables, the
+ *           Drops the rows that do not change a chart: for `player_might_history`, `player_loot_history`
+ *           and `player_glory_history`, points equal to both of their neighbours; for the event tables, the
  *           occurrences the player sat out. Every played occurrence is kept whole and opens on a zero
  *           one hourly fill before its first sample, unless `since` may have cut its start
  *         schema:
@@ -5495,6 +6678,7 @@ publicRoutes.get(
  *             - player_event_nomad_history
  *             - player_event_samurai_history
  *             - player_event_war_realms_history
+ *             - player_glory_history
  *             - player_loot_history
  *             - player_might_history
  *           example: "player_event_berimond_invasion_history"
@@ -5594,6 +6778,7 @@ publicRoutes.get(
  *     tags:
  *       - Live Ranking
  *     parameters:
+ *       - $ref: '#/components/parameters/EventGame'
  *       - name: page
  *         in: query
  *         required: false
@@ -5744,6 +6929,7 @@ publicRoutes.get('/live-ranking/outer-realms', routingInstance.getLiveOuterRealm
  *     tags:
  *       - Live Ranking
  *     parameters:
+ *       - $ref: '#/components/parameters/EventGame'
  *       - name: format
  *         in: query
  *         required: false
@@ -5872,6 +7058,7 @@ publicRoutes.get('/live-ranking/outer-realms/export', routingInstance.getLiveOut
  *     tags:
  *       - Live Ranking
  *     parameters:
+ *       - $ref: '#/components/parameters/EventGame'
  *       - $ref: '#/components/parameters/PlayerId'
  *     responses:
  *       200:
@@ -5957,7 +7144,9 @@ publicRoutes.get(
  *     summary: Retrieve list of Wheel of Affluence events
  *     description: |
  *       Returns a paginated list of all Wheel of Unimaginable Affluence (WOA) events,
- *       including participant count and total tickets spent per event.
+ *       including participant count, total tickets spent, the scores of the 1st and 10th players
+ *       and how many players reached the last prize floor. `stats` describes every event of the
+ *       server, not only the page: the prize floors and the quartiles of the 10th player's score.
  *     tags:
  *       - Wheel of Affluence
  *     parameters:
@@ -5996,6 +7185,34 @@ publicRoutes.get(
  *                       total_tickets:
  *                         type: integer
  *                         example: 25000
+ *                       top1_score:
+ *                         type: integer
+ *                         description: Tickets spent by the 1st player
+ *                         example: 1250
+ *                       top10_score:
+ *                         type: integer
+ *                         description: Tickets spent by the 10th player, the lowest score that won a top 10 prize
+ *                         example: 290
+ *                       top_floor_players:
+ *                         type: integer
+ *                         description: Players who reached the last prize floor
+ *                         example: 4
+ *                 stats:
+ *                   type: object
+ *                   properties:
+ *                     prize_floors:
+ *                       type: array
+ *                       description: Tickets a player must spend to reach prize level 2, 3, and so on
+ *                       items:
+ *                         type: integer
+ *                       example: [10, 30, 60, 100, 150, 210, 290, 390]
+ *                     top10_score_quartiles:
+ *                       type: array
+ *                       nullable: true
+ *                       description: First quartile, median and third quartile of top10_score across every event of the server
+ *                       items:
+ *                         type: integer
+ *                       example: [62, 170, 257]
  *                 pagination:
  *                   $ref: '#/components/schemas/Pagination'
  *       304:
@@ -6838,6 +8055,150 @@ publicRoutes.get('/dungeons/player/:playerId', routingInstance.getDungeonsByPlay
 protectedRoutes.get('/offers', routingInstance.getOffers.bind(routingInstance));
 
 /**
+ * @swagger
+ * /offers/history:
+ *   get:
+ *     summary: Retrieve when each cash offer has been in the store
+ *     description: >
+ *       Returns, for the game of the requested server and the given player profile, every offer seen by the
+ *       six-hourly store snapshots and its runs: consecutive snapshots holding it. Empty while no snapshot exists
+ *       for that game
+ *     tags:
+ *       - Offers
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: query
+ *         name: level
+ *         required: false
+ *         description: The level of the player (1-70). Defaults to 70
+ *         example: 70
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: legendaryLevel
+ *         required: false
+ *         description: The legendary level of the player. Ignored below level 70. Defaults to 0
+ *         example: 950
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved the availability history
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [first_snapshot_at, last_snapshot_at, offers]
+ *               properties:
+ *                 first_snapshot_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 last_snapshot_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 offers:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [id, first_seen_at, last_seen_at, run_started_at, previous_run_ended_at, last_completed_run_hours, runs]
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       first_seen_at:
+ *                         type: string
+ *                         format: date-time
+ *                       last_seen_at:
+ *                         type: string
+ *                         format: date-time
+ *                       run_started_at:
+ *                         type: string
+ *                         format: date-time
+ *                         description: First snapshot of the latest run
+ *                       previous_run_ended_at:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: Last snapshot of the run before the latest one
+ *                       last_completed_run_hours:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: Length of the latest run seen from start to end. Runs repeat their length, so it estimates the time left
+ *                       runs:
+ *                         type: integer
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/offers/history', routingInstance.getOfferHistory.bind(routingInstance));
+
+/**
+ * @openapi
+ * /offers/past:
+ *   get:
+ *     summary: Retrieve the cash offers that left the store
+ *     description: >
+ *       Returns, for the game of the requested server and the given player profile, every offer the six-hourly
+ *       store snapshots saw but the latest snapshot no longer holds, most recently seen first, with the offer as
+ *       it was last stored (English, EUR). Empty while no snapshot exists for that game
+ *     tags:
+ *       - Offers
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: query
+ *         name: level
+ *         required: false
+ *         description: The level of the player (1-70). Defaults to 70
+ *         example: 70
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: legendaryLevel
+ *         required: false
+ *         description: The legendary level of the player. Ignored below level 70. Defaults to 0
+ *         example: 950
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved the past offers
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [offers]
+ *               properties:
+ *                 offers:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [id, category, first_seen_at, last_seen_at, offer]
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       category:
+ *                         type: string
+ *                         description: Store category the offer was last listed in
+ *                       first_seen_at:
+ *                         type: string
+ *                         format: date-time
+ *                       last_seen_at:
+ *                         type: string
+ *                         format: date-time
+ *                         description: Last snapshot that held the offer
+ *                       offer:
+ *                         type: object
+ *                         description: The offer as the store served it in that snapshot
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/offers/past', routingInstance.getPastOffers.bind(routingInstance));
+
+/**
  * @openapi
  * /export/players:
  *   get:
@@ -7255,6 +8616,109 @@ protectedRoutes.get('/changes', routingInstance.getChanges.bind(routingInstance)
 publicRoutes.get('/players/:playerId/profile', routingInstance.getPlayerProfile.bind(routingInstance));
 
 /**
+ * @swagger
+ * /players/{playerId}/vicinity:
+ *   get:
+ *     summary: What happened around a player's castles
+ *     description: >
+ *       Everything that moved in the last 7 days within a radius of the player's main kingdom castles
+ *       (main castle, outposts, capitals and trade metropolises; royal towers, monuments and laboratories
+ *       are ignored, and so are the other kingdoms). Events: castle_founded, castle_captured,
+ *       castle_relocated, castle_vanished, player_appeared, alliance_changed, player_renamed,
+ *       protection_started, protection_ended, ruin_started, ruin_ended and might_spike, newest first.
+ *       A might_spike is one hourly change of at least the largest of 2M, 3% of the player's might and
+ *       five times their own 99th percentile hourly change over the four weeks before. neighbours lists
+ *       every player with such a castle inside the radius, nearest first, with their might and honor
+ *       activity over the last 24 hours and 7 days.
+ *     tags:
+ *       - Players
+ *     parameters:
+ *       - $ref: '#/components/parameters/PlayerId'
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *       - name: radius
+ *         in: query
+ *         required: false
+ *         description: Radius in tiles around each castle, from 5 to 50
+ *         schema:
+ *           type: integer
+ *           minimum: 5
+ *           maximum: 50
+ *           default: 30
+ *     responses:
+ *       '200':
+ *         description: The player's vicinity
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 server_code:
+ *                   type: string
+ *                 generated_at:
+ *                   type: string
+ *                   format: date-time
+ *                 since:
+ *                   type: string
+ *                   format: date-time
+ *                   description: Start of the 7-day window the events cover
+ *                 radius:
+ *                   type: integer
+ *                 might_available:
+ *                   type: boolean
+ *                   description: False when the might history could not be read; might fields are then null and no might_spike is listed
+ *                 player:
+ *                   type: object
+ *                   additionalProperties: true
+ *                 origins:
+ *                   type: array
+ *                   description: The castles the radius is measured from; origin fields elsewhere index this list
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       origin:
+ *                         type: integer
+ *                       castle_type:
+ *                         type: integer
+ *                       x:
+ *                         type: integer
+ *                       y:
+ *                         type: integer
+ *                 neighbours:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     additionalProperties: true
+ *                 events:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       type:
+ *                         type: string
+ *                       occurred_at:
+ *                         type: string
+ *                         format: date-time
+ *                       player_id:
+ *                         type: string
+ *                         nullable: true
+ *                       distance:
+ *                         type: number
+ *                         nullable: true
+ *                     additionalProperties: true
+ *       '304':
+ *         description: The If-None-Match ETag still matches, so nothing changed since the last refresh
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '404':
+ *         $ref: '#/components/responses/NotFound'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/players/:playerId/vicinity', routingInstance.getPlayerVicinity.bind(routingInstance));
+
+/**
  * @openapi
  * /alliances/{allianceId}/profile:
  *   get:
@@ -7444,6 +8908,154 @@ publicRoutes.get('/seo/page', routingInstance.getPageSeoHead.bind(routingInstanc
 
 /**
  * @openapi
+ * /chronicle/{year}/{playerId}:
+ *   get:
+ *     summary: A player's yearly Chronicle
+ *     description: >
+ *       The frozen recap of a player's year: might, loot, events, rhythm, alliance and rival, with the
+ *       slides that apply to this player. A server tracked for too short a time answers status too-recent and no
+ *       player
+ *     tags:
+ *       - Players
+ *     parameters:
+ *       - name: year
+ *         in: path
+ *         required: true
+ *         description: The year of the Chronicle
+ *         schema:
+ *           type: integer
+ *       - $ref: '#/components/parameters/PlayerId'
+ *     responses:
+ *       '200':
+ *         description: The Chronicle
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [year, server, serverLabel, status, tier, trackedDays, dataFrom, dataUntil, builtAt, player]
+ *               properties:
+ *                 year:
+ *                   type: integer
+ *                 server:
+ *                   type: string
+ *                 serverLabel:
+ *                   type: string
+ *                 status:
+ *                   type: string
+ *                   enum: [ready, too-recent]
+ *                 tier:
+ *                   type: string
+ *                   enum: [full, season, too-recent]
+ *                 trackedDays:
+ *                   type: integer
+ *                 dataFrom:
+ *                   type: integer
+ *                 dataUntil:
+ *                   type: integer
+ *                 builtAt:
+ *                   type: integer
+ *                 player:
+ *                   type: object
+ *                   nullable: true
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '404':
+ *         description: No Chronicle exists for this player and year
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/chronicle/:year/:playerId', routingInstance.getChronicle.bind(routingInstance));
+
+/**
+ * @openapi
+ * /seo/chronicle/{year}/{playerId}:
+ *   get:
+ *     summary: Link preview document of a Chronicle
+ *     description: The HTML head served to link unfurlers for /chronicle/{year}/{playerId} on the website
+ *     tags:
+ *       - Previews
+ *     parameters:
+ *       - name: year
+ *         in: path
+ *         required: true
+ *         description: The year of the Chronicle
+ *         schema:
+ *           type: integer
+ *       - $ref: '#/components/parameters/PlayerId'
+ *       - name: lang
+ *         in: query
+ *         required: false
+ *         description: Language of the text, English when absent, unknown or not published yet
+ *         schema:
+ *           type: string
+ *           enum: [ar, bg, cs, de, el, en, es, fr, hu, it, nl, pl, pt, ro, ru, tr]
+ *     responses:
+ *       '200':
+ *         description: The preview document
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/seo/chronicle/:year/:playerId', routingInstance.getChronicleSeoHead.bind(routingInstance));
+
+/**
+ * @openapi
+ * /assets/og/chronicle/{year}/{playerId}.jpg:
+ *   get:
+ *     summary: Share card image of a Chronicle
+ *     description: A JPEG of the Chronicle, 1200x630 by default or 1080x1920 with format=story
+ *     tags:
+ *       - Previews
+ *     parameters:
+ *       - name: year
+ *         in: path
+ *         required: true
+ *         description: The year of the Chronicle
+ *         schema:
+ *           type: integer
+ *       - $ref: '#/components/parameters/PlayerId'
+ *       - name: format
+ *         in: query
+ *         required: false
+ *         description: story for the vertical image
+ *         schema:
+ *           type: string
+ *           enum: [story]
+ *       - name: lang
+ *         in: query
+ *         required: false
+ *         description: Language of the text, English when absent, unknown or not published yet
+ *         schema:
+ *           type: string
+ *           enum: [ar, bg, cs, de, el, en, es, fr, hu, it, nl, pl, pt, ro, ru, tr]
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The card image
+ *         content:
+ *           image/jpeg:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       '304':
+ *         description: The If-None-Match ETag still matches
+ *       '404':
+ *         description: No Chronicle exists for this player and year
+ *       '429':
+ *         description: A new render was needed and this caller spent its render budget
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get(
+  '/assets/og/chronicle/:year/:playerId.jpg',
+  routingInstance.getChronicleShareCard.bind(routingInstance),
+);
+
+/**
+ * @openapi
  * /assets/og/player/{playerId}.jpg:
  *   get:
  *     summary: Share card image of a player
@@ -7572,6 +9184,7 @@ publicRoutes.get('/assets/og/release-notes.jpg', routingInstance.getReleaseNotes
  *     tags:
  *       - Previews
  *     parameters:
+ *       - $ref: '#/components/parameters/EventGame'
  *       - name: eventType
  *         in: path
  *         required: true
@@ -7581,10 +9194,11 @@ publicRoutes.get('/assets/og/release-notes.jpg', routingInstance.getReleaseNotes
  *       - name: eventNumber
  *         in: path
  *         required: true
- *         description: The event number, as listed by /events/list
+ *         description: >
+ *           The event's 7-character link code, or its number as listed by /events/list, read with game
  *         schema:
- *           type: integer
- *           minimum: 1
+ *           type: string
+ *           pattern: '^([0-9]{1,6}|[0-9a-z]{7})$'
  *       - $ref: '#/components/parameters/IfNoneMatch'
  *     responses:
  *       '200':
@@ -7799,6 +9413,7 @@ const ggeServerMiddleware = (request: Request, response: Response, next: NextFun
 app.use(compression());
 app.use('/api/v1', publicRoutes);
 app.use('/api/v1', protectedRoutes);
+ggeTrackerApiGuardActivity.setUpRouteTemplates('/api/v1', [publicRoutes, protectedRoutes]);
 
 publicRoutes.use(ggeServerMiddleware);
 
@@ -7811,8 +9426,10 @@ async function main(): Promise<void> {
     .listen(APPLICATION_PORT, () => {
       void printHeader();
       OfferSnapshot.start();
+      DailyDatasets.start();
       OfferPriceTables.start();
       TemporaryServerSettings.start();
+      DivisionRounds.start();
     })
     .on('error', (error) => {
       throw new Error(error.message);
@@ -7825,19 +9442,19 @@ async function main(): Promise<void> {
  */
 async function printHeader(): Promise<void> {
   const itemVersion = await ApiHelper.redisClient.get('ItemsVersion');
-  console.log(` \u001B[34m
-  \u001B[34m                                              __                        __
-  \u001B[34m              ____   ____   ____           _/  |_____________    ____ |  | __ ___________
-  \u001B[34m              / ___\\ / ___\\_/ __ \\   ______ \\   __\\_  __ \\__  \\ _/ ___\\|  |/ // __ \\_  __ \\
-  \u001B[34m            / /_/  > /_/  >  ___/  /_____/  |  |  |  | \\// __ \\\\  \\___|    <\\  ___/|  | \\/
-  \u001B[34m            \\___  /\\___  / \\___  >          |__|  |__|  (____  /\\___  >__|_ \\\\___  >__|
-  \u001B[34m            /_____//_____/      \\/                            \\/     \\/     \\/    \\/
-  \u001B[34m
-  \u001B[32m                            🟢 GGE Tracker API running at PORT: ${APPLICATION_PORT}
-  \u001B[32m Application Version: ${ApiHelper.API_VERSION}
-  \u001B[32m Items Version: ${itemVersion || 'unknown'}
+  console.log(` \u{1B}[34m
+  \u{1B}[34m                                              __                        __
+  \u{1B}[34m              ____   ____   ____           _/  |_____________    ____ |  | __ ___________
+  \u{1B}[34m              / ___\\ / ___\\_/ __ \\   ______ \\   __\\_  __ \\__  \\ _/ ___\\|  |/ // __ \\_  __ \\
+  \u{1B}[34m            / /_/  > /_/  >  ___/  /_____/  |  |  |  | \\// __ \\\\  \\___|    <\\  ___/|  | \\/
+  \u{1B}[34m            \\___  /\\___  / \\___  >          |__|  |__|  (____  /\\___  >__|_ \\\\___  >__|
+  \u{1B}[34m            /_____//_____/      \\/                            \\/     \\/     \\/    \\/
+  \u{1B}[34m
+  \u{1B}[32m                            🟢 GGE Tracker API running at PORT: ${APPLICATION_PORT}
+  \u{1B}[32m Application Version: ${ApiHelper.API_VERSION}
+  \u{1B}[32m Items Version: ${itemVersion || 'unknown'}
 `);
-  console.log('\u001B[0m');
+  console.log('\u{1B}[0m');
 }
 
 // eslint-disable-next-line unicorn/prefer-top-level-await

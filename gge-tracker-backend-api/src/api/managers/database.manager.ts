@@ -25,6 +25,7 @@ export class DatabaseManager {
     'player_event_nomad_history',
     'player_event_samurai_history',
     'player_event_war_realms_history',
+    'player_glory_history',
     'player_loot_history',
     'player_might_history',
   ];
@@ -56,9 +57,11 @@ export class DatabaseManager {
    */
   protected createClickhouseClient(): NodeClickHouseClient {
     return createClient({
-      host: `http://${process.env.CLICKHOUSE_HOST}:8123`,
+      url: `http://${process.env.CLICKHOUSE_HOST}:8123`,
       username: process.env.CLICKHOUSE_USER,
       password: process.env.CLICKHOUSE_PASSWORD,
+      // ClickHouse 25.8 stopped quoting 64-bit integers in JSON by default; the API keeps answering strings.
+      clickhouse_settings: { output_format_json_quote_64bit_integers: 1 },
     });
   }
 
