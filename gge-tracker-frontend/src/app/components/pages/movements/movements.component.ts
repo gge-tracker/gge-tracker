@@ -3,6 +3,7 @@ import { Component, inject, OnInit, ViewChild, ChangeDetectionStrategy } from '@
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
@@ -51,6 +52,7 @@ interface FormFilters {
     LucideDynamicIcon,
     TranslatePipe,
     ModalFormGroupComponent,
+    LayeredSceneComponent,
   ],
   standalone: true,
   providers: [FormatNumberPipe],

@@ -1,0 +1,144 @@
+{
+  "width": 1920,
+  "height": 720,
+  "layers": [
+    {
+      "kind": "image",
+      "id": "archipelago",
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 720,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "lightning-sky",
+      "x": 550,
+      "y": -780,
+      "width": 1800,
+      "height": 1800,
+      "scale": 4,
+      "depth": 0.45,
+      "poster": false
+    },
+    {
+      "kind": "light",
+      "id": "lightning-clouds",
+      "x": 1080,
+      "y": -360,
+      "width": 840,
+      "height": 840,
+      "scale": 4,
+      "depth": 0.45,
+      "poster": false
+    },
+    {
+      "kind": "prop",
+      "id": "storm-bolt",
+      "x": 1694,
+      "y": 10,
+      "width": 82,
+      "height": 330,
+      "depth": 0.45,
+      "poster": false
+    },
+    {
+      "kind": "effects",
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "crystalglow-reef",
+      "x": 1040,
+      "y": 300,
+      "width": 520,
+      "height": 520,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "crystalglow-isle",
+      "x": 540,
+      "y": 180,
+      "width": 280,
+      "height": 280,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-lumber",
+      "x": 660,
+      "y": 420,
+      "width": 160,
+      "height": 160,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-shrine",
+      "x": 1375,
+      "y": 225,
+      "width": 120,
+      "height": 120,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "fireglow-west",
+      "x": 1275,
+      "y": 185,
+      "width": 180,
+      "height": 180,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "fireglow-east",
+      "x": 1420,
+      "y": 186,
+      "width": 180,
+      "height": 180,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "flame",
+      "x": 1365,
+      "y": 290,
+      "scale": 0.22,
+      "alpha": 0.45,
+      "depth": 0.5
+    },
+    {
+      "kind": "flame",
+      "x": 1510,
+      "y": 291,
+      "scale": 0.22,
+      "alpha": 0.45,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "motes-aquamarine",
+      "x": 460,
+      "y": 110,
+      "width": 440,
+      "height": 440,
+      "scale": 4,
+      "depth": 0.8
+    }
+  ],
+  "effects": {
+    "depth": 0.5,
+    "glint": [
+      655,
+      330
+    ]
+  }
+}

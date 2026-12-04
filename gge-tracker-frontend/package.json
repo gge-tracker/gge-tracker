@@ -1,6 +1,6 @@
 {
   "name": "gge-tracker",
-  "version": "26.11.02",
+  "version": "26.12.04",
   "engines": {
     "node": ">=24.15"
   },

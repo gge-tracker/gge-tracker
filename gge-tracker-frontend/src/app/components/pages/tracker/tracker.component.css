@@ -1,3 +1,55 @@
+:host {
+  --dungeon-scene-height: max(320px, 31cqw);
+  container-type: inline-size;
+  display: block;
+  position: relative;
+}
+
+.dungeon-scene {
+  --scene-focus-x: 0.62;
+  --scene-focus-y: 0.45;
+  background: #070d18;
+  height: var(--dungeon-scene-height);
+  left: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 0;
+}
+
+.dungeons {
+  position: relative;
+}
+
+.dungeon-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-bottom: 1.25rem;
+  min-height: calc(var(--dungeon-scene-height) * 0.62);
+}
+
+.dungeon-hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 4cqw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.05;
+  margin: 0;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.75);
+}
+
+@media (max-width: 767.98px) {
+  .dungeon-scene {
+    --scene-focus-x: 0.7;
+  }
+
+  .dungeon-hero {
+    min-height: 190px;
+  }
+}
+
 :host ::ng-deep .dungeon-1 {
   color: #d57026;
   font-weight: bold;

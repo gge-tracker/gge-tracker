@@ -28,7 +28,19 @@
                     media="(orientation: portrait)"
                     [attr.srcset]="'/assets/chronicle/backdrops/' + scene(item) + '-tall.webp'"
                   />
-                  <img [src]="'/assets/chronicle/backdrops/' + scene(item) + '-wide.webp'" alt="" decoding="async" />
+                  <img
+                    [src]="'/assets/chronicle/backdrops/' + scene(item) + '-wide.webp'"
+                    [attr.srcset]="
+                      '/assets/chronicle/backdrops/' +
+                      scene(item) +
+                      '-wide.webp 2560w, /assets/chronicle/backdrops/' +
+                      scene(item) +
+                      '-wide-4k.webp 3840w'
+                    "
+                    sizes="100vw"
+                    alt=""
+                    decoding="async"
+                  />
                 </picture>
               }
             </div>

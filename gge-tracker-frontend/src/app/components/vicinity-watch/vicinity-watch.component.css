@@ -16,7 +16,10 @@
 
 .vw {
   backdrop-filter: blur(16px);
-  background: var(--home-surface, rgba(12, 13, 19, 0.75));
+  background:
+    linear-gradient(160deg, rgba(16, 18, 26, 0.3), rgba(9, 10, 15, 0.6)),
+    url("/assets/home/card-surface.webp") center / cover,
+    var(--home-surface, rgba(12, 13, 19, 0.75));
   border: 1px solid var(--vw-line);
   border-radius: 12px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);

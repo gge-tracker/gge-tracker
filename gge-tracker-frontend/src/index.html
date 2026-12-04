@@ -52,7 +52,7 @@
   </script>
   <script>
     (function () {
-      var scenes = { '/': 'tavern', '/event-thresholds': 'climb', '/rift-raid': 'rift' };
+      var scenes = { '/': 'tavern', '/dungeons': 'fortresses', '/event-thresholds': 'climb', '/movements': 'movements', '/storm-tracker': 'archipelago', '/rift-raid': 'rift' };
       var scene = scenes[location.pathname.replace(/(.)\/$/, '$1')];
       if (!scene) return;
       var root = '/assets/scenes/' + scene + '/';

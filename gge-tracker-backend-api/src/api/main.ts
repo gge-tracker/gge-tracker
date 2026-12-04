@@ -803,7 +803,7 @@ publicRoutes.get('/servers/catalog', routingInstance.getServersCatalog.bind(rout
  *                     properties:
  *                       version:
  *                         type: string
- *                         example: v26-11-02
+ *                         example: v25-06-01
  *                       type:
  *                         type: string
  *                         enum: [Major, Minor, Fix]

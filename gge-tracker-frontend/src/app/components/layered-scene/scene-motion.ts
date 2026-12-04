@@ -192,6 +192,7 @@ export function lightAlpha(id: string, seconds: number, tempo: number): number {
   if (id === 'moonglow') return 1 - 0.15 * swell(seconds, 11);
   if (id.startsWith('motes')) return 1;
   if (id.startsWith('lightning')) return lightningFlash(seconds);
+  if (id.startsWith('lavaglow')) return 1 - 0.3 * swell(seconds, 2.9 * tempo) - 0.12 * swell(seconds, 1.3 * tempo);
   if (id.startsWith('crystalglow')) return 1 - 0.35 * swell(seconds, 3.7 * tempo);
   if (id.startsWith('medalglow')) return 1 - 0.3 * swell(seconds, 4.8 * tempo);
   if (id.startsWith('candleglow')) {

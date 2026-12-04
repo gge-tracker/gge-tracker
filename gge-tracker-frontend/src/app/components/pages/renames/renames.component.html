@@ -1,4 +1,8 @@
+<app-layered-scene scene="masquerade" class="rename-scene" />
 <div class="container my-3 renames">
+  <header class="rename-hero">
+    <h1>{{ 'Changements de nom' | translate }}</h1>
+  </header>
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
       <app-search-form

@@ -1,4 +1,8 @@
+<app-layered-scene scene="archipelago" class="storm-tracker-scene" />
 <div class="container my-3 storms">
+  <header class="storm-tracker-hero">
+    <h1>{{ 'Îles orageuses' | translate }}</h1>
+  </header>
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
       <div class="search container-fluid mb-2">

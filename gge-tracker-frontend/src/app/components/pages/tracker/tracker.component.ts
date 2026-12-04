@@ -2,6 +2,7 @@ import { DatePipe, NgClass } from '@angular/common';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
 import { SelectComponent } from '@ggetracker-components/select/select.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
@@ -50,6 +51,7 @@ import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
     DungeonMapComponent,
     DungeonAttackHistoryComponent,
     ViewSwitchComponent,
+    LayeredSceneComponent,
   ],
   standalone: true,
   templateUrl: './tracker.component.html',

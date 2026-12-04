@@ -32,9 +32,9 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
-    version: 'v26-12-01',
+    version: 'v26-12-04',
     type: 'Major',
-    date: '2026-12-01',
+    date: '2026-12-04',
     items: [
       {
         kind: 'servers',
@@ -184,7 +184,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       {
         kind: 'improved',
         area: 'Miscellaneous',
-        text: 'New illustrated headers for the Kingdoms League, Storm Tracker and Rift Tournament pages',
+        text: 'New illustrated headers for the Kingdoms League, Aquamarine ranking, Storm Islands, Rift Tournament, Fortresses, Movements and Name changes pages, and a new loading screen',
       },
       {
         kind: 'improved',

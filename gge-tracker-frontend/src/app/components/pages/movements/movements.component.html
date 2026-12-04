@@ -1,4 +1,8 @@
+<app-layered-scene scene="movements" class="movement-scene" />
 <div class="container my-3 movements">
+  <header class="movement-hero">
+    <h1>{{ 'Mouvements' | translate }}</h1>
+  </header>
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
       <app-search-form #searchForm [isInLoading]="isInLoading" [formFilters]="formFilters" [suggestionsEnabled]="true"

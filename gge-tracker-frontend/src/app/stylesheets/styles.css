@@ -857,16 +857,39 @@ select.form-select, .modal-content input[type="text"], .modal-content input[type
 
 #startup-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: #476217eb;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 9999;
+  overflow: hidden;
+  background:
+    radial-gradient(circle 380px at 50% 47%, rgba(214, 140, 58, 0.16) 0%, rgba(214, 140, 58, 0) 100%),
+    radial-gradient(ellipse 120% 90% at 50% 100%, #0f1d33 0%, #08111b 55%, #050a14 100%);
   transition: opacity 0.4s ease;
+}
+
+#startup-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+
+#startup-overlay::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 360px;
+  height: 360px;
+  margin: -210px 0 0 -180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 110, 0.28) 0%, rgba(255, 150, 60, 0.1) 40%, rgba(255, 150, 60, 0) 70%);
+  filter: blur(24px);
+  animation: startupHearth 3.2s ease-in-out infinite;
+  pointer-events: none;
 }
 
 #startup-overlay.startup-dismissed {
@@ -880,10 +903,12 @@ select.form-select, .modal-content input[type="text"], .modal-content input[type
 }
 
 .startup-container {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
+  gap: 30px;
   transition:
     opacity 0.28s ease,
     transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -893,49 +918,77 @@ select.form-select, .modal-content input[type="text"], .modal-content input[type
   width: 140px;
   height: 140px;
   object-fit: contain;
-  animation: logoPulse 2s ease-in-out infinite;
-}
-
-@keyframes logoPulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.95;
-  }
-  50% {
-    transform: scale(1.05);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0.95;
-  }
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(255, 176, 90, 0.25));
+  animation: startupRise 2.4s ease-in-out infinite;
 }
 
 .startup-loader {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 3px solid rgba(255,255,255,0.3);
-  border-top: 3px solid white;
-  animation: spin 1s linear infinite;
+  position: relative;
+  width: 140px;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(239, 228, 203, 0.12);
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-#startup-overlay::after {
+.startup-loader::after {
   content: "";
   position: absolute;
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(
-    circle,
-    rgba(255,255,255,0.15) 0%,
-    rgba(255,255,255,0) 70%
-  );
-  filter: blur(40px);
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 200, 120, 0), #f3c77a 50%, rgba(255, 200, 120, 0));
+  box-shadow: 0 0 10px rgba(243, 199, 122, 0.7);
+  animation: startupSweep 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes startupRise {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes startupHearth {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  37% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  61% {
+    opacity: 0.78;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes startupSweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #startup-overlay::after,
+  .startup-logo,
+  .startup-loader::after {
+    animation: none;
+  }
+
+  .startup-loader::after {
+    left: 30%;
+  }
 }
 
 .pagination-modern {

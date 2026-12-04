@@ -1,0 +1,125 @@
+{
+  "width": 1920,
+  "height": 720,
+  "layers": [
+    {
+      "kind": "image",
+      "id": "masquerade",
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 720,
+      "depth": 0.5
+    },
+    {
+      "kind": "effects",
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "crystalglow-mirror",
+      "x": 1230,
+      "y": 80,
+      "width": 520,
+      "height": 520,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "crystalglow-mirror-steps",
+      "x": 1280,
+      "y": 380,
+      "width": 400,
+      "height": 400,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-tent",
+      "x": 570,
+      "y": 300,
+      "width": 300,
+      "height": 300,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-string-west",
+      "x": 1040,
+      "y": 180,
+      "width": 280,
+      "height": 280,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-string-east",
+      "x": 1610,
+      "y": 120,
+      "width": 300,
+      "height": 300,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "windowglow-doors",
+      "x": 925,
+      "y": 385,
+      "width": 140,
+      "height": 140,
+      "scale": 4,
+      "depth": 0.5
+    },
+    {
+      "kind": "light",
+      "id": "motes-mirror",
+      "x": 1270,
+      "y": 160,
+      "width": 440,
+      "height": 440,
+      "scale": 4,
+      "depth": 0.7
+    },
+    {
+      "kind": "light",
+      "id": "motes-confetti",
+      "x": 770,
+      "y": 40,
+      "width": 960,
+      "height": 960,
+      "scale": 4,
+      "depth": 0.9
+    }
+  ],
+  "effects": {
+    "depth": 0.5,
+    "sky": [
+      [
+        0,
+        0
+      ],
+      [
+        880,
+        0
+      ],
+      [
+        880,
+        320
+      ],
+      [
+        0,
+        340
+      ]
+    ],
+    "stars": 40,
+    "glint": [
+      1500,
+      172
+    ]
+  }
+}
