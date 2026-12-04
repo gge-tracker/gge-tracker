@@ -107,7 +107,7 @@ create_partner_reader() {
   clickhouse_admin <<SQL
 CREATE SETTINGS PROFILE OR REPLACE grafana_partner_profile SETTINGS
   readonly = 2,
-  max_execution_time = 30 MAX 60,
+  max_execution_time = 30 MAX 120,
   max_memory_usage = 2000000000 MAX 2000000000,
   max_threads = 4 MAX 4,
   max_concurrent_queries_for_user = 8 MAX 8;

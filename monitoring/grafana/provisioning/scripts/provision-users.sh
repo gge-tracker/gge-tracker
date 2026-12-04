@@ -21,9 +21,9 @@ ORG_ID="$MAIN_ORG_ID"
 api() {
   _method="$1"; _path="$2"; _body="${3:-}"
   if [ -n "$_body" ]; then
-    curl -fsS -u "$AUTH" -X "$_method" -H "X-Grafana-Org-Id: ${ORG_ID}" \
+    printf '%s' "$_body" | curl -fsS -u "$AUTH" -X "$_method" -H "X-Grafana-Org-Id: ${ORG_ID}" \
       -H 'Content-Type: application/json' \
-      -d "$_body" "${GF_URL}${_path}"
+      --data-binary @- "${GF_URL}${_path}"
   else
     curl -fsS -u "$AUTH" -X "$_method" -H "X-Grafana-Org-Id: ${ORG_ID}" "${GF_URL}${_path}"
   fi
@@ -148,7 +148,7 @@ ensure_partner_org() {
 ensure_partner_datasource() {
   _payload=$(jq -n --arg h "$CLICKHOUSE_HOST" --arg u "$GRAFANA_PARTNER_CLICKHOUSE_USER" --arg p "$GRAFANA_PARTNER_CLICKHOUSE_PASSWORD" \
     '{name:"ClickHouse", uid:"clickhouse", type:"grafana-clickhouse-datasource", access:"proxy", isDefault:true,
-      jsonData:{host:$h, port:8123, username:$u, protocol:"http"}, secureJsonData:{password:$p}}')
+      jsonData:{host:$h, port:8123, username:$u, protocol:"http", queryTimeout:"30"}, secureJsonData:{password:$p}}')
   if [ "$(api_status /api/datasources/uid/clickhouse)" = "200" ]; then
     api PUT "/api/datasources/uid/clickhouse" "$_payload" >/dev/null
   else
