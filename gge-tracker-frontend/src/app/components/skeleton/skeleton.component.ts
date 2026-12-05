@@ -9,6 +9,8 @@ import { LoadingComponent } from '../loading/loading.component';
 import { RouterOutlet } from '@angular/router';
 import { FooterComponent } from '../footer/footer.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideCircleX, LucideInfo, LucideX } from '@ggetracker-components/icon/lucide-icons';
 
 @Component({
   selector: 'app-skeleton',
@@ -24,8 +26,12 @@ import { TranslatePipe } from '@ngx-translate/core';
     FooterComponent,
     DatePipe,
     TranslatePipe,
+    LucideDynamicIcon,
   ],
 })
 export class SkeletonComponent extends GenericComponent {
   public sidebarService = inject(SidebarService);
+  public readonly CircleXIcon = LucideCircleX;
+  public readonly InfoIcon = LucideInfo;
+  public readonly CloseIcon = LucideX;
 }
