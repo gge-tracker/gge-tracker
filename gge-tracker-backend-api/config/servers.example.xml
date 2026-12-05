@@ -24,7 +24,6 @@
 			<code>020</code>
 			<zone>EmpireEx_3</zone>
 			<zone-id>164</zone-id>
-			<reset-offset>-1</reset-offset>
 			<reset-timezone>Europe/Paris</reset-timezone>
 			<reset-time>MON 00:00</reset-time>
 			<global-name>fr1</global-name>
@@ -63,7 +62,6 @@
 			<code>071</code>
 			<zone>EmpireEx</zone>
 			<zone-id>121</zone-id>
-			<reset-offset>-1</reset-offset>
 			<reset-timezone>Europe/Paris</reset-timezone>
 			<reset-time>MON 00:00</reset-time>
 			<global-name>int1</global-name>
@@ -102,7 +100,6 @@
 			<code></code>
 			<zone>EmpireEx_42</zone>
 			<zone-id></zone-id>
-			<reset-offset></reset-offset>
 			<global-name></global-name>
 			<tracked-since></tracked-since>
 			<databases>

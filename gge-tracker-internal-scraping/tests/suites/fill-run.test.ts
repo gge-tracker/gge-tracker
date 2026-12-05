@@ -140,12 +140,12 @@ describe('executeFillInOrder', () => {
     });
   });
 
-  it('does not count an unhandled failure as a critical error', async () => {
+  it('counts an unhandled failure as a critical error', async () => {
     await withSandbox({}, async (sandbox) => {
       serveQuietHour(sandbox);
       sandbox.db.when(/FROM players P LEFT JOIN alliances A/, { error: pgError('42501', 'permission denied') });
       await sandbox.backend.executeFillInOrder();
-      assert.equal(sandbox.clickhouse.rows('logs.scrapes')[0].criticalErrors, 0);
+      assert.equal(sandbox.clickhouse.rows('logs.scrapes')[0].criticalErrors, 1);
     });
   });
 
@@ -158,7 +158,7 @@ describe('executeFillInOrder', () => {
         ['logs.scrapes'],
         'no history is written once the run is known to be incomplete',
       );
-      assert.equal(sandbox.clickhouse.rows('logs.scrapes')[0].criticalErrors, 2);
+      assert.equal(sandbox.clickhouse.rows('logs.scrapes')[0].criticalErrors, 1, 'one failure is counted once');
       assert.deepEqual(
         parameterTrail(sandbox).map(([identifier]) => identifier),
         [

@@ -12,7 +12,7 @@ import { describe, it } from 'node:test';
 
 import {
   ApiRequest,
-  STORM_BORDER_OBJECT,
+  stormBorder,
   ownCastles,
   ownPlayerInfo,
   stormArea,
@@ -137,7 +137,7 @@ describe('job telemetry', () => {
             stormFort(645, 644, { locked: true }),
             stormIsle(646, 644, 77),
             stormIsle(647, 644),
-            [STORM_BORDER_OBJECT, 0, 0],
+            stormBorder(),
           ]),
         );
 
@@ -197,7 +197,7 @@ describe('job telemetry', () => {
             : ownCastles([{ kid: 0 }, { kid: 4, x: 619, y: 609, objectId: 515 }]),
         );
         sandbox.api.on('ksc', () => ({ return_code: 0 }));
-        sandbox.api.on('gaa', () => stormArea([[STORM_BORDER_OBJECT, 0, 0]]));
+        sandbox.api.on('gaa', () => stormArea([stormBorder()]));
 
         await sandbox.call('updateStormMap');
 

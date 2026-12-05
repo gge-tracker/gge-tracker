@@ -10,7 +10,15 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { STORM_BORDER_OBJECT, ownCastles, ownPlayerInfo, stormArea, stormFort, stormIsle } from '../harness/fake-api';
+import {
+  stormBorder,
+  misdeliveredStormArea,
+  ownCastles,
+  ownPlayerInfo,
+  stormArea,
+  stormFort,
+  stormIsle,
+} from '../harness/fake-api';
 import { withLogSpy } from '../harness/log-spy';
 import { Sandbox, withSandbox } from '../harness/sandbox';
 
@@ -68,7 +76,7 @@ function outOfEvent(sandbox: Sandbox): void {
 }
 
 function servesOneFort(sandbox: Sandbox): void {
-  sandbox.api.on('gaa', () => stormArea([stormFort(644, 644), stormIsle(645, 644), [STORM_BORDER_OBJECT, 0, 0]]));
+  sandbox.api.on('gaa', () => stormArea([stormFort(644, 644), stormIsle(645, 644), stormBorder()]));
 }
 
 describe('storm season', () => {
@@ -373,7 +381,7 @@ describe('storm season', () => {
         sandbox.db.when(STORM_STATE, stormState(sandbox.now));
         sandbox.api.on('gaa', (request, callIndex) => {
           if (callIndex === 0) throw new Error('Request failed with status code 500');
-          return stormArea([stormFort(644, 644), stormIsle(645, 644), [STORM_BORDER_OBJECT, 0, 0]]);
+          return stormArea([stormFort(644, 644), stormIsle(645, 644), stormBorder()]);
         });
 
         await sandbox.call('updateStormMap');
@@ -398,7 +406,7 @@ describe('storm season', () => {
       await withSandbox({}, async (sandbox) => {
         sandbox.db.when(STORM_STATE, stormState(sandbox.now));
         sandbox.api.on('gaa', (request, callIndex) =>
-          callIndex === 0 ? TIMEOUT : stormArea([stormFort(600 + callIndex, 600), [STORM_BORDER_OBJECT, 0, 0]]),
+          callIndex === 0 ? TIMEOUT : stormArea([stormFort(600 + callIndex, 600), stormBorder()]),
         );
 
         assert.equal(await sandbox.call('updateStormMap'), 'refreshed');
@@ -428,9 +436,7 @@ describe('storm season', () => {
       await withSandbox({}, async (sandbox) => {
         sandbox.db.when(STORM_STATE, stormState(sandbox.now));
         sandbox.api.on('gaa', (request, callIndex) =>
-          callIndex === 0 || callIndex >= 3
-            ? TIMEOUT
-            : stormArea([stormFort(600 + callIndex, 600), [STORM_BORDER_OBJECT, 0, 0]]),
+          callIndex === 0 || callIndex >= 3 ? TIMEOUT : stormArea([stormFort(600 + callIndex, 600), stormBorder()]),
         );
 
         assert.equal(await sandbox.call('updateStormMap'), 'refreshed');
@@ -439,16 +445,47 @@ describe('storm season', () => {
       });
     });
 
-    it('keeps them when the game cut a tile at its object ceiling', async () => {
+    it('prunes after a crowded tile, since a 100x100 area always answers about a thousand objects', async () => {
       await withSandbox({}, async (sandbox) => {
         sandbox.db.when(STORM_STATE, stormState(sandbox.now));
         const crowded = Array.from({ length: 1200 }, (unused, index) => stormFort(600 + (index % 90), 600));
-        sandbox.api.on('gaa', () => stormArea([...crowded, [STORM_BORDER_OBJECT, 0, 0]]));
+        sandbox.api.on('gaa', () => stormArea([...crowded, stormBorder()]));
+
+        await sandbox.call('updateStormMap');
+
+        assert.equal(sandbox.db.matching(PRUNE_FORTS).length, 1);
+      });
+    });
+
+    it('drops an answer that belongs to another area and reads the tile again by quarters', async () => {
+      await withSandbox({}, async (sandbox) => {
+        sandbox.db.when(STORM_STATE, stormState(sandbox.now));
+        sandbox.api.on('gaa', (request, callIndex) =>
+          callIndex === 0
+            ? misdeliveredStormArea([stormFort(10, 10)])
+            : stormArea([stormFort(644, 644), stormBorder()]),
+        );
+
+        assert.equal(await sandbox.call('updateStormMap'), 'refreshed');
+
+        const areas = sandbox.api.callsFor('gaa').map((request) => request.parameters.AX2);
+        assert.deepEqual(areas.slice(0, 2), [694, 644], 'the tile, then its first quarter');
+        const storedForts = sandbox.db.matching(/INSERT INTO storm_forts/).flatMap((call) => call.params);
+        assert.ok(storedForts.includes(644), 'the tile is read from its quarters');
+        assert.ok(!storedForts.includes(10), 'the misdelivered fort is never stored');
+      });
+    });
+
+    it('cancels the prune when a quarter answer belongs to another area too', async () => {
+      await withSandbox({}, async (sandbox) => {
+        sandbox.db.when(STORM_STATE, stormState(sandbox.now));
+        sandbox.api.on('gaa', (request, callIndex) =>
+          callIndex <= 1 ? misdeliveredStormArea([stormFort(10, 10)]) : stormArea([stormFort(644, 644), stormBorder()]),
+        );
 
         await sandbox.call('updateStormMap');
 
         assert.equal(sandbox.db.matching(PRUNE_FORTS).length, 0);
-        assert.equal(sandbox.db.matching(SCAN_STAMP).length, 1);
       });
     });
 

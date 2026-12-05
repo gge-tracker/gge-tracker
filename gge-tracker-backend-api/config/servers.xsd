@@ -43,11 +43,6 @@
 										<xs:element name="code" type="xs:string" />
 										<xs:element name="zone" type="xs:string" />
 										<xs:element name="zone-id" type="xs:string" />
-										<xs:element name="reset-offset" type="xs:string" minOccurs="0">
-											<xs:annotation>
-												<xs:documentation>Legacy: a fixed UTC offset</xs:documentation>
-											</xs:annotation>
-										</xs:element>
 										<xs:element name="reset-timezone" type="xs:string" minOccurs="0" />
 										<xs:element name="reset-time" type="resetTime" minOccurs="0" />
 										<xs:element name="global-name" type="xs:string" />

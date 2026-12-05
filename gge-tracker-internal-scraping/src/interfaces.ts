@@ -97,7 +97,6 @@ export interface StormScanResult {
   radius: number;
   borderReached: boolean;
   failedTiles: number;
-  saturatedTiles: number;
   complete: boolean;
 }
 

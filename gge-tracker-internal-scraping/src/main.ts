@@ -358,6 +358,7 @@ export class GenericFetchAndSaveBackend {
   ]);
 
   private static readonly SCAN_DELAY_MIN_MS = 100;
+  private static readonly EMPTY_LOOT_RANKING_AFTER_RESET_MS = 6 * 60 * 60 * 1000;
   private static readonly SCAN_DELAY_MAX_MS = 1100;
   private static readonly LOOT_MOVES_REPORTED = 20;
   private static readonly CLICKHOUSE_INSERT_CHUNK_SIZE = 50000;
@@ -429,7 +430,6 @@ export class GenericFetchAndSaveBackend {
   private readonly FILL_BRIDGE_WAIT_ATTEMPTS = 24;
   private readonly FILL_BRIDGE_POLL_MS = 20_000;
   private readonly RANKING_FIRST_PAGE_RETRIES = 10;
-  private readonly STORM_TILE_OBJECT_CEILING = 1000;
   private readonly RIFT_RAID_LT = 89;
   private readonly RIFT_RAID_DIVISIONS = 6;
   private readonly RIFT_RAID_PAGE_SIZE = 1000;
@@ -1282,6 +1282,7 @@ export class GenericFetchAndSaveBackend {
       Utils.logMessage('.');
     } catch (error) {
       Utils.logCritical('999', error, ' [CRITICAL] Unhandled error occurred while processing fills');
+      this.DB_UPDATES.criticalErrors++;
     } finally {
       const end = new Date();
       try {
@@ -1427,7 +1428,6 @@ export class GenericFetchAndSaveBackend {
                 radius: scan.radius,
                 borderReached: scan.borderReached,
                 failedTiles: scan.failedTiles,
-                saturatedTiles: scan.saturatedTiles,
               }
             : {}),
           ...this.jobFailure,
@@ -3236,17 +3236,14 @@ export class GenericFetchAndSaveBackend {
     borderReached: boolean;
     requests: number;
     failedTiles: number;
-    saturatedTiles: number;
   }> {
     let ringHasObjects = false;
     let borderReached = false;
     let failedTiles = 0;
-    let saturatedTiles = 0;
     let done = requestsSoFar;
     for (const tile of this.getStormRingTiles(ring)) {
       const area = await this.fetchStormArea(tile);
       if (area.failed) failedTiles++;
-      if (this.isSaturatedStormTile(area.objects)) saturatedTiles++;
       const currentTime = new Date();
 
       for (const object of area.objects) {
@@ -3272,7 +3269,7 @@ export class GenericFetchAndSaveBackend {
         await this.sleep(1000);
       }
     }
-    return { ringHasObjects, borderReached, requests: done, failedTiles, saturatedTiles };
+    return { ringHasObjects, borderReached, requests: done, failedTiles };
   }
 
   private async scanStormMap(knownRadius: number): Promise<StormScanResult> {
@@ -3284,13 +3281,11 @@ export class GenericFetchAndSaveBackend {
     let reachedRings = knownRings;
     let done = 0;
     let failedTiles = 0;
-    let saturatedTiles = 0;
 
     while (ring <= this.STORM_MAX_RINGS) {
       const scan = await this.scanStormRing(ring, forts, isles, done);
       done = scan.requests;
       failedTiles += scan.failedTiles;
-      saturatedTiles += scan.saturatedTiles;
       borderReached = borderReached || scan.borderReached;
       const ringHasObjects = scan.ringHasObjects;
 
@@ -3319,8 +3314,7 @@ export class GenericFetchAndSaveBackend {
       radius: this.stormRingsToRadius(reachedRings),
       borderReached,
       failedTiles,
-      saturatedTiles,
-      complete: failedTiles === 0 && saturatedTiles === 0,
+      complete: failedTiles === 0,
     };
   }
 
@@ -3374,7 +3368,12 @@ export class GenericFetchAndSaveBackend {
     try {
       const response = await axios.get(url);
       if (response.data?.['return_code'] == '0') {
-        return { objects: response.data.content?.AI ?? [], failed: false };
+        const objects: any[] = response.data.content?.AI ?? [];
+        if (this.holdsStormObjectOutside(objects, tile)) {
+          console.error('Storm answer belongs to another area, dropping it:', url);
+          return { objects: [], failed: true };
+        }
+        return { objects, failed: false };
       }
       console.error('Invalid storm response for URL:', url, response.data);
     } catch (error: any) {
@@ -3383,8 +3382,13 @@ export class GenericFetchAndSaveBackend {
     return { objects: [], failed: true };
   }
 
-  private isSaturatedStormTile(objects: any[]): boolean {
-    return objects.length >= this.STORM_TILE_OBJECT_CEILING;
+  // The bridge matches a gaa answer on KID only, so a late answer to the previous tile can reach this request
+  private holdsStormObjectOutside(objects: any[], tile: StormTile): boolean {
+    return objects.some((object) => {
+      const x = Number(object[1]);
+      const y = Number(object[2]);
+      return x < tile.AX1 || x > tile.AX2 || y < tile.AY1 || y > tile.AY2;
+    });
   }
 
   /**
@@ -4434,6 +4438,10 @@ export class GenericFetchAndSaveBackend {
     const data = await this.fetchFirstRankingPage(2, levelCategory, startSV);
     const max = data?.content?.LR ?? 50000;
     Utils.logMessage(' Request successful: ', max, 'players found');
+    if (this.isEmptyLootRankingAfterReset(data)) {
+      Utils.logMessage(' [warn] Nobody has looted since the weekly reset, no loot stored this hour');
+      return true;
+    }
     if (!data?.content?.L) {
       Utils.logMessage('Url : ', this.rankingPageUrl(2, levelCategory, startSV));
       Utils.logMessage(JSON.stringify(data));
@@ -4450,6 +4458,13 @@ export class GenericFetchAndSaveBackend {
       Utils.logCritical('027', error, 'Error while retrieving negative loot points');
     }
     return true;
+  }
+
+  private isEmptyLootRankingAfterReset(data: any): boolean {
+    const reset = this.resolveLootReset();
+    if (!reset || data?.['return_code'] != '0' || Number(data?.content?.LR) !== 0) return false;
+    const now = Date.now();
+    return now - lootWeekStart(now, reset) < GenericFetchAndSaveBackend.EMPTY_LOOT_RANKING_AFTER_RESET_MS;
   }
 
   private async scanPositiveLootPages(
@@ -5689,13 +5704,16 @@ export class GenericFetchAndSaveBackend {
 
   private async updateServerStatistics(): Promise<void> {
     try {
+      if (this.DB_UPDATES.criticalErrors > 0) {
+        Utils.logMessage('There are critical errors, stopping the process updateServerStatistics');
+        return;
+      }
       if (
-        this.DB_UPDATES.criticalErrors > 0 ||
         !this.playerLootAndMightPointHistoryList ||
         Object.keys(this.playerLootAndMightPointHistoryList).length === 0
       ) {
         this.DB_UPDATES.criticalErrors++;
-        Utils.logMessage('There are critical errors or no player data, stopping the process updateServerStatistics');
+        Utils.logMessage('There is no player data, stopping the process updateServerStatistics');
         return;
       }
       Utils.logMessage(' Connection to the database successful');
