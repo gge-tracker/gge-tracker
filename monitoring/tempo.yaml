@@ -9,8 +9,14 @@ distributor:
         http:
           endpoint: 0.0.0.0:4318
 
+compactor:
+  compaction:
+    block_retention: 168h
+
 storage:
   trace:
     backend: local
+    wal:
+      path: /var/tempo/wal
     local:
-      path: /tmp/tempo
+      path: /var/tempo/blocks

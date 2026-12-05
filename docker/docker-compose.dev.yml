@@ -162,6 +162,9 @@ volumes:
   backend-datasets:
   grafana_data:
   loki_data:
+  prometheus_data:
+  tempo_data:
+  alloy_data:
 
 networks:
   backend:

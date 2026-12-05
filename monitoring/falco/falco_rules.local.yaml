@@ -1,0 +1,9 @@
+- rule: Read sensitive file untrusted
+  exceptions:
+    - name: postgres_healthcheck
+      fields: [container.name, proc.name]
+      comps: [=, =]
+      values:
+        - [postgres-container, pg_isready]
+  override:
+    exceptions: append

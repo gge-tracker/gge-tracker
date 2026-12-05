@@ -25,6 +25,7 @@
  * @see {@link dotenv} for environment variable management
  */
 
+import './tracing';
 import compression from 'compression';
 import cors from 'cors';
 import { config } from 'dotenv';

@@ -44,7 +44,16 @@ services:
   postgres:
     image: postgres:18.7
     container_name: postgres-container
-    command: ["postgres", "-c", "max_connections=300"]
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=300"
+      - "-c"
+      - "shared_buffers=${PG_SHARED_BUFFERS:-128MB}"
+      - "-c"
+      - "effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-4GB}"
+      - "-c"
+      - "maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-64MB}"
     environment:
       POSTGRES_DB: ${SQL_DATABASE}
       POSTGRES_USER: ${SQL_USER}
@@ -204,6 +213,12 @@ services:
       - DAILY_DATASETS=${DAILY_DATASETS:-}
       - DATASETS_DIR=/app/datasets
       - DATASETS_RETENTION_DAYS=${DATASETS_RETENTION_DAYS:-14}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      - OTEL_SERVICE_NAME=ggetracker-api
+      - OTEL_TRACES_SAMPLER=traceidratio
+      - OTEL_TRACES_SAMPLER_ARG=${OTEL_TRACES_SAMPLER_ARG:-0.2}
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
     depends_on:
       redis-server:
         condition: service_healthy
@@ -476,7 +491,8 @@ services:
     cpu_period: 100000
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
-      - ./../monitoring/tempo.yaml:/etc/tempo.yaml
+      - ./../monitoring/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo_data:/var/tempo
     container_name: tempo
     networks:
       - backend
@@ -484,18 +500,77 @@ services:
 
   prometheus:
     image: prom/prometheus:v3.16.0
-    mem_limit: 300m
+    mem_limit: 512m
     cpu_quota: 30000
     cpu_period: 100000
     container_name: prometheus
     volumes:
-      - ./../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
     networks:
       - backend
     restart: always
     command:
       - "--log.level=${PROMETHEUS_LOG_LEVEL:-warn}"
       - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME:-30d}"
+      - "--storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-6GB}"
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    mem_limit: 128m
+    cpu_quota: 10000
+    cpu_period: 100000
+    container_name: postgres-exporter
+    networks:
+      - backend
+    environment:
+      - DATA_SOURCE_URI=postgres:5432/${SQL_DATABASE}?sslmode=disable
+      - DATA_SOURCE_USER=${SQL_USER}
+      - DATA_SOURCE_PASS=${SQL_PASSWORD}
+    command:
+      - "--log.level=warn"
+      - "--no-collector.wal"
+    restart: always
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.99.0
+    mem_limit: 64m
+    cpu_quota: 10000
+    cpu_period: 100000
+    container_name: redis-exporter
+    networks:
+      - backend
+    environment:
+      - REDIS_ADDR=redis://redis-server:6379
+      - REDIS_EXPORTER_LOG_FORMAT=json
+    restart: always
+
+  falco:
+    image: falcosecurity/falco:0.45.2
+    mem_limit: 512m
+    cpu_quota: 50000
+    cpu_period: 100000
+    container_name: falco
+    privileged: true
+    pid: host
+    command:
+      - "falco"
+      - "-o"
+      - "engine.kind=modern_ebpf"
+      - "-o"
+      - "json_output=true"
+      - "-o"
+      - "log_level=warning"
+    volumes:
+      - /var/run/docker.sock:/host/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /etc:/host/etc:ro
+      - ./../monitoring/falco/falco_rules.local.yaml:/etc/falco/rules.d/gge-tracker.yaml:ro
+    networks:
+      - backend
+    restart: always
 
   node-exporter:
     image: prom/node-exporter:v1.13.1
@@ -558,7 +633,8 @@ services:
     volumes:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - ./../monitoring/alloy-config.alloy:/etc/alloy/config.alloy:ro
-    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+      - alloy_data:/var/lib/alloy/data
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
     networks:
       - backend
     restart: always

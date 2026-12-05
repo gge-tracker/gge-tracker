@@ -51,6 +51,30 @@ loki.process "docker" {
 	}
 
 	stage.match {
+		selector = "{job=\"docker-logs\"} |~ \"\\\"source\\\":\\\"syscall\\\"\" |~ \"\\\"rule\\\":\""
+
+		stage.json {
+			expressions = {
+				priority = "priority",
+				rule     = "rule",
+			}
+		}
+
+		stage.static_labels {
+			values = {
+				service = "falco",
+			}
+		}
+
+		stage.labels {
+			values = {
+				priority = null,
+				rule     = null,
+			}
+		}
+	}
+
+	stage.match {
 		selector = "{job=\"docker-logs\"} |~ \"\\\"event\\\":\\\"db_backup\\\"\""
 
 		stage.json {
@@ -80,6 +104,8 @@ loki.source.file "docker" {
 	file_match {
 		enabled = true
 	}
+
+	tail_from_end = true
 }
 
 loki.write "default" {

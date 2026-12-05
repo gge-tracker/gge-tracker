@@ -508,6 +508,77 @@ groups:
     folder: Platform
     interval: 5m
     rules:
+      - uid: prometheus-down
+        title: Prometheus not collecting
+        condition: B
+        for: 10m
+        noDataState: Alerting
+        execErrState: Alerting
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max(up{job="node"})'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+                  operator: { type: and }
+                  query: { params: [B] }
+                  reducer: { type: last, params: [] }
+                  type: threshold
+        labels:
+          severity: critical
+          notify: discord
+        annotations:
+          summary: 'Prometheus answers no node metrics: every bridge, host and container panel and the "Game command never answered" alert are blind.'
+          action: 'Check `docker ps -a --filter name=prometheus`. On 2026-12-04 a monitoring redeploy left it in Created state for 22 hours.'
+          dashboard: /d/rYdddlPWk
+          dashboard_title: Host
+      - uid: falco-runtime-threat
+        title: Runtime threat detected (Falco)
+        condition: B
+        for: 0m
+        noDataState: OK
+        execErrState: OK
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum by (rule, priority) (count_over_time({service="falco", priority=~"Error|Critical|Alert|Emergency"}[10m]))'
+          - refId: B
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [B] }
+                  reducer: { type: last, params: [] }
+                  type: threshold
+        labels:
+          severity: critical
+          notify: discord
+        annotations:
+          summary: 'Falco raised `{{ $labels.rule }}` ({{ $labels.priority }}) on the host'
+          action: 'Read the event in Explore with `{service="falco", rule="{{ $labels.rule }}"}`: the container, process and command line are in the line'
+          dashboard: /alerting/list
+          dashboard_title: Alert rules
       - uid: db-backup-failed
         title: Database backup failed
         condition: B

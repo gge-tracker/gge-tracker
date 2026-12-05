@@ -35,3 +35,21 @@ scrape_configs:
     scrape_timeout: 30s
     static_configs:
       - targets: ['cloudflare-zone-exporter:8081']
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+  - job_name: 'alloy'
+    static_configs:
+      - targets: ['alloy:12345']
+  - job_name: 'loki'
+    static_configs:
+      - targets: ['loki:3100']
+  - job_name: 'tempo'
+    static_configs:
+      - targets: ['tempo:3200']

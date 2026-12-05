@@ -247,6 +247,9 @@ volumes:
   pg_data:
   clickhouse_data:
   loki_data:
+  prometheus_data:
+  tempo_data:
+  alloy_data:
 
 networks:
   backend:
