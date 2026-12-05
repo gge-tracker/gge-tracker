@@ -165,6 +165,7 @@ volumes:
   prometheus_data:
   tempo_data:
   alloy_data:
+  pushgateway_data:
 
 networks:
   backend:

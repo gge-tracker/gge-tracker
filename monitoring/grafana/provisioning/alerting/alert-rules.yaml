@@ -543,6 +543,76 @@ groups:
           action: 'Check `docker ps -a --filter name=prometheus`. On 2026-12-04 a monitoring redeploy left it in Created state for 22 hours.'
           dashboard: /d/rYdddlPWk
           dashboard_title: Host
+      - uid: cron-job-failed
+        title: Cron job failed
+        condition: B
+        for: 0m
+        noDataState: OK
+        execErrState: OK
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max by (name) (cron_job_exit_code{job="cron"})'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [B] }
+                  reducer: { type: last, params: [] }
+                  type: threshold
+        labels:
+          severity: warning
+          notify: discord
+        annotations:
+          summary: 'The host cron job `{{ $labels.name }}` exited with code {{ $values.A.Value }} on its last run'
+          action: ''
+          dashboard: /alerting/list
+          dashboard_title: Alert rules
+      - uid: cron-job-late
+        title: Cron job late
+        condition: B
+        for: 0m
+        noDataState: OK
+        execErrState: OK
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max by (name) ((time() - cron_job_last_success_timestamp_seconds{job="cron"}) > on (name) cron_job_max_age_seconds{job="cron"})'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [B] }
+                  reducer: { type: last, params: [] }
+                  type: threshold
+        labels:
+          severity: warning
+          notify: discord
+        annotations:
+          summary: 'The host cron job `{{ $labels.name }}` has not succeeded for longer than the deadline it declares.'
+          action: 'Check that its line is still in `crontab -l`'
+          dashboard: /alerting/list
+          dashboard_title: Alert rules
       - uid: falco-runtime-threat
         title: Runtime threat detected (Falco)
         condition: B

@@ -517,6 +517,22 @@ services:
       - "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME:-30d}"
       - "--storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-6GB}"
 
+  pushgateway:
+    image: prom/pushgateway:v1.11.5
+    mem_limit: 64m
+    cpu_quota: 10000
+    cpu_period: 100000
+    container_name: pushgateway
+    command:
+      - "--persistence.file=/pushgateway/metrics"
+      - "--persistence.interval=1m"
+      - "--log.level=warn"
+    volumes:
+      - pushgateway_data:/pushgateway
+    networks:
+      - backend
+    restart: always
+
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:v0.21.1
     mem_limit: 128m
