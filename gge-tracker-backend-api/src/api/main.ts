@@ -4808,10 +4808,20 @@ protectedRoutes.get(
  *       - in: query
  *         name: orderBy
  *         required: false
- *         description: The field to order the results by. Can be one of 'alliance_name', 'loot_current', 'loot_all_time', 'might_current', 'might_all_time', 'player_count' (default is 'alliance_name')
+ *         description: The field to order the results by (default is 'alliance_name')
  *         schema:
  *           type: string
  *           example: "might_current"
+ *           enum:
+ *             - alliance_name
+ *             - loot_current
+ *             - loot_all_time
+ *             - might_current
+ *             - might_all_time
+ *             - player_count
+ *             - active_player_count
+ *             - current_fame
+ *             - highest_fame
  *       - in: query
  *         name: orderType
  *         required: false
@@ -4995,7 +5005,6 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *         in: query
  *         description: |
  *           The field by which to sort the results
- *           Possible values: 'player_name', 'loot_current', 'loot_all_time', 'might_current', 'might_all_time', 'honor', 'level'
  *           Default is 'player_name'
  *         required: false
  *         schema:
@@ -5075,34 +5084,72 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *         schema:
  *           type: integer
  *           default: -1
+ *       - name: minMightAllTime
+ *         in: query
+ *         description: The minimum all-time might
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: maxMightAllTime
+ *         in: query
+ *         description: The maximum all-time might
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: minFame
+ *         in: query
+ *         description: The minimum current fame
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: maxFame
+ *         in: query
+ *         description: The maximum current fame
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: minAllianceMight
+ *         in: query
+ *         description: The minimum might of the player's alliance (sum of its members)
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: maxAllianceMight
+ *         in: query
+ *         description: The maximum might of the player's alliance (sum of its members)
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: castleCountMin
+ *         in: query
+ *         description: The minimum number of castles, every kingdom counted
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: castleCountMax
+ *         in: query
+ *         description: The maximum number of castles, every kingdom counted
+ *         required: false
+ *         schema:
+ *           type: integer
  *       - name: minLevel
  *         in: query
- *         description: The minimum level value to filter players
+ *         description: |
+ *           Minimum level, optionally followed by a minimum legendary level: `70` or `70/900`.
+ *           The level is 0-70 and the legendary level 0-950; a value outside these bounds is ignored.
  *         required: false
  *         schema:
- *           type: integer
- *           default: -1
- *       - name: minLegendaryLevel
- *         in: query
- *         description: The minimum legendary level value to filter players
- *         required: false
- *         schema:
- *           type: integer
- *           default: -1
+ *           type: string
+ *           example: 70/900
  *       - name: maxLevel
  *         in: query
- *         description: The maximum level value to filter players
+ *         description: |
+ *           Maximum level, optionally followed by a maximum legendary level: `69` or `70/500`.
+ *           The level is 0-70 and the legendary level 0-950; a value outside these bounds is ignored.
  *         required: false
  *         schema:
- *           type: integer
- *           default: -1
- *       - name: maxLegendaryLevel
- *         in: query
- *         description: The maximum legendary level value to filter players
- *         required: false
- *         schema:
- *           type: integer
- *           default: -1
+ *           type: string
+ *           example: 70/500
  *       - name: playerNameForDistance
  *         in: query
  *         description: |
@@ -5153,7 +5200,7 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *         in: query
  *         description: |
  *           Filter by ban status
- *           0: Not banned, 1: Banned
+ *           0: Not banned, 1: Banned (protection lasting more than 63 days)
  *         required: false
  *         schema:
  *           type: integer
@@ -5165,8 +5212,8 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *       - name: inactiveFilter
  *         in: query
  *         description: |
- *           Filter by inactivity status
- *           0: Active, 1: Inactive
+ *           Filter by whether the player has a castle on the map
+ *           1: has at least one castle (active), 0: has none (inactive or wiped from the map)
  *         required: false
  *         schema:
  *           type: integer
@@ -5190,11 +5237,33 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *             - 1
  *       - name: allianceRankFilter
  *         in: query
- *         description: Comma-separated list of alliance ranks to exclude
+ *         description: Comma-separated list of alliance ranks to exclude. Players without an alliance are kept
  *         required: false
  *         schema:
  *           type: string
  *           default: ""
+ *       - name: kingdomFilter
+ *         in: query
+ *         description: |
+ *           Comma-separated outer kingdoms the player must hold a castle in: 1 Everwinter Glacier,
+ *           2 Burning Sands, 3 Fire Peaks. A player with a castle in a kingdom not listed is left out.
+ *           999 returns every player. When omitted, or 0, only players with no castle in kingdoms 1-3 are returned
+ *         required: false
+ *         schema:
+ *           type: string
+ *           example: "999"
+ *       - name: stormyIslandsFilter
+ *         in: query
+ *         description: |
+ *           Filter by a castle in the Storm Islands
+ *           0: no castle there, 1: at least one castle there
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           enum:
+ *             - -1
+ *             - 0
+ *             - 1
  *     responses:
  *       '200':
  *         description: A list of players with pagination and filter details
@@ -5917,8 +5986,6 @@ protectedRoutes.get('/players/:playerName', routingInstance.getPlayersByPlayerNa
  *           is rejected with a 400. When omitted, every event table is returned
  *         schema:
  *           type: array
- *           default:
- *             - player_might_history
  *           items:
  *             type: string
  *             enum:
@@ -5940,7 +6007,6 @@ protectedRoutes.get('/players/:playerName', routingInstance.getPlayersByPlayerNa
  *         schema:
  *           type: integer
  *           minimum: 0
- *           default: 50
  *           example: 50
  *     responses:
  *       '200':

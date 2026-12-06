@@ -45,7 +45,7 @@ export interface SemanticSpec {
 export interface FilterCheck {
   param: string;
   field: string;
-  kind: 'min' | 'max' | 'eq' | 'contains';
+  kind: 'min' | 'max' | 'eq' | 'contains' | 'excludes';
   /** A value that cannot match anything (equired for min/max) */
   impossible?: string | number;
   /** Derives the probe value from a row (default: the field itself) */
@@ -616,6 +616,13 @@ export const CATALOG: Endpoint[] = [
           matches: (row, sent) => row.is_ruin === (Number(sent) === 1),
         },
         {
+          param: 'allianceRankFilter',
+          field: 'alliance_rank',
+          kind: 'excludes',
+          noUnmatchableValue: true,
+          matches: (row, sent) => row.alliance_rank === null || Number(row.alliance_rank) !== Number(sent),
+        },
+        {
           param: 'minLevel',
           field: 'level/legendary_level',
           kind: 'eq',
@@ -650,10 +657,18 @@ export const CATALOG: Endpoint[] = [
       maxMight: 2_000_000_000,
       minLoot: 0,
       maxLoot: 2_000_000_000,
-      minLevel: 0,
-      maxLevel: 2000,
-      minLegendaryLevel: 0,
-      maxLegendaryLevel: 2000,
+      minLevel: '0/0',
+      maxLevel: '70/950',
+      minMightAllTime: 0,
+      maxMightAllTime: 2_000_000_000,
+      minFame: 0,
+      maxFame: 2_000_000_000,
+      minAllianceMight: 0,
+      maxAllianceMight: 2_000_000_000,
+      castleCountMin: 0,
+      castleCountMax: 1000,
+      kingdomFilter: '999',
+      stormyIslandsFilter: -1,
       allianceFilter: 1,
       protectionFilter: -1,
       banFilter: 0,

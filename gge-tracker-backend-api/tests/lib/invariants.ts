@@ -88,6 +88,8 @@ export function satisfies(check: FilterCheck, row: any, sent: string | number): 
       return actual !== null && actual !== undefined && String(actual) === String(sent);
     case 'contains':
       return typeof actual === 'string' && actual.toLowerCase().includes(String(sent).toLowerCase());
+    case 'excludes':
+      return String(actual) !== String(sent);
   }
 }
 
