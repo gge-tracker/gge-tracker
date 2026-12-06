@@ -104,8 +104,6 @@ loki.source.file "docker" {
 	file_match {
 		enabled = true
 	}
-
-	tail_from_end = true
 }
 
 loki.write "default" {
