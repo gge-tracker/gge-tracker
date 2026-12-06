@@ -11,6 +11,7 @@ interface StoredReference {
   fetchedAt: number;
   catalog: unknown;
   hash?: string;
+  storePriced?: boolean;
 }
 
 export interface PricedCatalogOptions {
@@ -113,7 +114,7 @@ export abstract class ApiOffers implements ApiHelper {
     const reference = await this.readReference(profile, game, requireFresh);
     if (!reference) return null;
     const { fetchedAt, hash } = reference;
-    const packagePrices = game === 'ep' ? null : await this.readPackagePrices();
+    const packagePrices = game === 'ep' || reference.storePriced ? null : await this.readPackagePrices();
     const referenceCatalog = packagePrices
       ? OfferPackagePrices.apply(reference.catalog, packagePrices)
       : reference.catalog;
@@ -208,16 +209,19 @@ export abstract class ApiOffers implements ApiHelper {
     const pending = this.pendingReferences.get(key);
     if (pending) return pending;
     const refresh = StoreCatalogClient.fetchReferenceCatalog(profile, game)
-      .then(async (catalog) => {
-        if (!catalog) {
+      .then(async (reference) => {
+        if (!reference) {
           console.warn('[offers] reference catalog unreadable for %s', key);
           return null;
         }
-        const stripped = StoreCatalogClient.stripPrivateFields(catalog);
+        if (!reference.storePriced)
+          console.warn('[offers] %s read without a browser shop session, prices estimated', key);
+        const stripped = StoreCatalogClient.stripPrivateFields(reference.catalog);
         const stored: StoredReference = {
           fetchedAt: Date.now(),
           catalog: stripped,
           hash: HttpCache.etagFromPayload(stripped),
+          storePriced: reference.storePriced,
         };
         await ApiHelper.updateCache(key, stored, this.REFERENCE_KEEP_SECONDS);
         if (game === 'ep') await OfferPackagePrices.learn(stripped);

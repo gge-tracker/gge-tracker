@@ -3,6 +3,7 @@ import { HttpsProxyAgent } from 'https-proxy-agent';
 import { GgeTrackerServersEnum } from '../enums/gge-tracker-servers.enums';
 import { ApiHelper } from '../helper/api-helper';
 import { RankingGame } from '../helper/ranking-universe';
+import { StoreShopSession } from './store-shop-session';
 
 export interface CatalogProfile {
   locale: string;
@@ -19,6 +20,11 @@ export interface StoreOffer {
 }
 
 type StoreCatalog = Record<string, { data?: { offers?: unknown } } | undefined>;
+
+export interface ReferenceCatalog {
+  catalog: unknown;
+  storePriced: boolean;
+}
 
 /**
  * Reads the GGS cash offers catalog, with one reference account per role
@@ -93,12 +99,15 @@ export abstract class StoreCatalogClient {
     return Boolean(STORE_EGRESS_HOST && STORE_EGRESS_PORT && STORE_EGRESS_USER && STORE_EGRESS_PASSWORD);
   }
 
-  public static async fetchReferenceCatalog(profile: CatalogProfile, game: RankingGame = 'ep'): Promise<unknown> {
+  public static async fetchReferenceCatalog(
+    profile: CatalogProfile,
+    game: RankingGame = 'ep',
+  ): Promise<ReferenceCatalog | null> {
     for (let attempt = 0; attempt < this.REFERENCE_ATTEMPTS; attempt++) {
       if (attempt > 0) await this.wait(this.REGION_SETTLE_MS);
-      const catalog = await this.fetchCatalog(this.REFERENCE_SERVERS[game], profile, null, game);
-      if (!catalog) return null;
-      if (this.readCurrency(catalog) === this.REFERENCE_CURRENCY) return catalog;
+      const answer = await this.fetchCatalogAnswer(this.REFERENCE_SERVERS[game], profile, null, game);
+      if (!answer.catalog) return null;
+      if (this.readCurrency(answer.catalog) === this.REFERENCE_CURRENCY) return answer;
     }
     return null;
   }
@@ -107,7 +116,8 @@ export abstract class StoreCatalogClient {
     if (!this.isEgressConfigured()) return null;
     await this.wait(this.lastRegionalCallAt + this.REGION_SETTLE_MS - Date.now());
     try {
-      return await this.fetchCatalog(this.PRICE_SERVER, profile, { region, session }, 'ep');
+      const answer = await this.fetchCatalogAnswer(this.PRICE_SERVER, profile, { region, session }, 'ep');
+      return answer.catalog;
     } finally {
       this.lastRegionalCallAt = Date.now();
     }
@@ -166,25 +176,38 @@ export abstract class StoreCatalogClient {
     if (milliseconds > 0) await new Promise((resolve) => setTimeout(resolve, milliseconds));
   }
 
-  private static async fetchCatalog(
+  private static async fetchCatalogAnswer(
     serverName: GgeTrackerServersEnum,
     profile: CatalogProfile,
     egress: { region: string; session: string } | null,
     game: RankingGame,
-  ): Promise<unknown> {
+  ): Promise<ReferenceCatalog> {
+    const unread: ReferenceCatalog = { catalog: null, storePriced: false };
     const server = ApiHelper.ggeTrackerManager.get(serverName);
-    if (!server?.zone || !server?.zoneId) return null;
+    if (!server?.zone || !server?.zoneId) return unread;
     const url = this.buildCatalogUrl(profile, server.zoneId, game);
     const agent = egress ? this.getEgressAgent(egress.region, egress.session) : undefined;
-    let token = await this.getBearerToken(server.zone);
-    if (!token) return null;
-    let response = await this.request(url, token, agent);
+    let token = await this.getCatalogToken(server.zone, game, false);
+    if (!token.value) return unread;
+    let response = await this.request(url, token.value, agent);
     if (response?.status === ApiHelper.HTTP_UNAUTHORIZED || response?.status === ApiHelper.HTTP_FORBIDDEN) {
-      token = await this.getBearerToken(server.zone, true);
-      if (!token) return null;
-      response = await this.request(url, token, agent);
+      token = await this.getCatalogToken(server.zone, game, true);
+      if (!token.value) return unread;
+      response = await this.request(url, token.value, agent);
     }
-    return response?.status === ApiHelper.HTTP_OK && response.data ? response.data : null;
+    if (response?.status !== ApiHelper.HTTP_OK || !response.data) return unread;
+    return { catalog: response.data, storePriced: game === 'ep' || token.shopSession };
+  }
+
+  private static async getCatalogToken(
+    zone: string,
+    game: RankingGame,
+    forceRefresh: boolean,
+  ): Promise<{ value: string | null; shopSession: boolean }> {
+    const accountToken = await this.getBearerToken(zone, forceRefresh);
+    if (!accountToken || game === 'ep') return { value: accountToken, shopSession: false };
+    const shopToken = await StoreShopSession.getToken(zone, accountToken, forceRefresh);
+    return shopToken ? { value: shopToken, shopSession: true } : { value: accountToken, shopSession: false };
   }
 
   private static async request(

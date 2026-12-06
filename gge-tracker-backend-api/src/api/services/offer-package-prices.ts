@@ -9,7 +9,10 @@ export type PackagePrices = Record<string, number>;
 export abstract class OfferPackagePrices {
   public static readonly PLACEHOLDER_PRICE = 9999;
 
-  private static readonly KEY = 'offers:package-prices:v1';
+  private static readonly KEY = 'offers:package-prices:v2';
+
+  // EP sells one-off offers under package ids that E4K uses for a price tier
+  private static readonly MIN_AGREEING_OFFERS = 2;
 
   public static async read(): Promise<PackagePrices> {
     const stored = await ApiHelper.redisClient.get(this.KEY);
@@ -22,17 +25,11 @@ export abstract class OfferPackagePrices {
   }
 
   public static async learn(referenceCatalog: unknown): Promise<PackagePrices> {
-    const candidates = new Map<string, number | null>();
-    StoreCatalogClient.forEachOffer(referenceCatalog, (_category, offer) => {
-      const packageId = this.readPackage(offer);
-      const price = Number(offer.price);
-      if (!packageId || !Number.isFinite(price) || price <= 0) return;
-      const known = candidates.get(packageId);
-      candidates.set(packageId, known === undefined || known === price ? price : null);
-    });
+    const candidates = this.collectCandidates(referenceCatalog);
     const prices = await this.read();
-    for (const [packageId, price] of candidates) {
-      if (price !== null) prices[packageId] = price;
+    for (const [packageId, candidate] of candidates) {
+      if (candidate.price === null) delete prices[packageId];
+      else if (candidate.offers >= this.MIN_AGREEING_OFFERS) prices[packageId] = candidate.price;
     }
     await ApiHelper.redisClient.set(this.KEY, JSON.stringify(prices));
     return prices;
@@ -52,6 +49,19 @@ export abstract class OfferPackagePrices {
       offer.approximatePrice = true;
     });
     return priced;
+  }
+
+  private static collectCandidates(referenceCatalog: unknown): Map<string, { price: number | null; offers: number }> {
+    const candidates = new Map<string, { price: number | null; offers: number }>();
+    StoreCatalogClient.forEachOffer(referenceCatalog, (_category, offer) => {
+      const packageId = this.readPackage(offer);
+      const price = Number(offer.price);
+      if (!packageId || !Number.isFinite(price) || price <= 0) return;
+      const known = candidates.get(packageId);
+      if (known) candidates.set(packageId, { price: known.price === price ? price : null, offers: known.offers + 1 });
+      else candidates.set(packageId, { price, offers: 1 });
+    });
+    return candidates;
   }
 
   private static readPackage(offer: StoreOffer): string | null {

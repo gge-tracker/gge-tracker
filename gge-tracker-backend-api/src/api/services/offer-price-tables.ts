@@ -135,7 +135,8 @@ export abstract class OfferPriceTables {
   }
 
   private static async refreshProfile(profile: CatalogProfile, due: DueCurrency[]): Promise<RefreshOutcome | null> {
-    const reference = await StoreCatalogClient.fetchReferenceCatalog(profile);
+    const answer = await StoreCatalogClient.fetchReferenceCatalog(profile);
+    const reference = answer?.catalog;
     if (!reference) {
       console.warn('[offers-prices] reference catalog unreadable, %d currencies left for later', due.length);
       return null;
