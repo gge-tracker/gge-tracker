@@ -29,6 +29,7 @@ const SEASON_CHECK = /INSERT INTO storm_meta \(id, season_checked_at/;
 const PRUNE_FORTS = /DELETE FROM storm_forts WHERE updated_at/;
 const PRUNE_ISLES = /DELETE FROM storm_isles WHERE updated_at/;
 const SCAN_STAMP = /UPDATE storm_meta SET scan_radius/;
+const FORGET_ISLE = /UPDATE storm_meta SET season_checked_at = NOW\(\),\s+own_isle_object_id = NULL/;
 const UPSERT_FORTS = /INSERT INTO storm_forts/;
 const UPSERT_ISLES = /INSERT INTO storm_isles/;
 
@@ -578,6 +579,26 @@ describe('storm season', () => {
 
         assert.equal(await sandbox.call('updateStormMap'), 'blind');
         assert.equal(sandbox.backend.lastJobFailure?.failureReason, '1 tile(s) never answered');
+      });
+    });
+
+    it('forgets the stored isle after a blind sweep, so the next check asks the game which isle the account holds', async () => {
+      await withSandbox({}, async (sandbox) => {
+        sandbox.db.when(STORM_STATE, stormState(sandbox.now, { scan_radius: 252 }));
+        sandbox.api.on('gaa', () => ({ return_code: -1, error: 'Timeout' }));
+
+        assert.equal(await sandbox.call('updateStormMap'), 'blind');
+        assert.equal(sandbox.db.matching(FORGET_ISLE).length, 1);
+      });
+    });
+
+    it('keeps the stored isle when the map answered', async () => {
+      await withSandbox({}, async (sandbox) => {
+        sandbox.db.when(STORM_STATE, stormState(sandbox.now));
+        sandbox.api.on('gaa', () => stormArea([stormFort(644, 644), stormBorder()]));
+
+        assert.equal(await sandbox.call('updateStormMap'), 'refreshed');
+        assert.equal(sandbox.db.matching(FORGET_ISLE).length, 0);
       });
     });
 

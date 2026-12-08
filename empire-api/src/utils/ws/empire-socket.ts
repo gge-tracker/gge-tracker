@@ -2,8 +2,15 @@ import { BaseSocket, GgeServerType, SocketState } from './base-socket.js';
 import { GgeEmpireSocketImpl } from './gge-socket-impl.js';
 
 class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
-  constructor(url: string, serverHeader: string, username: string, password: string, autoReconnect = true) {
-    super(url, serverHeader, GgeServerType.EP, autoReconnect);
+  constructor(
+    url: string,
+    serverHeader: string,
+    username: string,
+    password: string,
+    autoReconnect = true,
+    instanceName = serverHeader,
+  ) {
+    super(url, serverHeader, GgeServerType.EP, autoReconnect, instanceName);
     this.url = url;
     this.serverHeader = serverHeader;
     this.username = username;

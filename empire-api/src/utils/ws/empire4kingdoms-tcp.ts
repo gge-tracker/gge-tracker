@@ -12,8 +12,15 @@ class GgeEmpire4KingdomsTcp extends BaseSocket implements GgeEmpireSocketImpl {
   private static readonly MAX_PENDING_BYTES = 16 * 1024 * 1024;
   private pendingChunks: Buffer[] = [];
   private pendingBytes = 0;
-  constructor(url: string, serverHeader: string, username: string, password: string, autoReconnect = true) {
-    super(url, serverHeader, GgeServerType.E4K, autoReconnect);
+  constructor(
+    url: string,
+    serverHeader: string,
+    username: string,
+    password: string,
+    autoReconnect = true,
+    instanceName = serverHeader,
+  ) {
+    super(url, serverHeader, GgeServerType.E4K, autoReconnect, instanceName);
     this.url = url;
     this.serverHeader = serverHeader;
     this.username = username;

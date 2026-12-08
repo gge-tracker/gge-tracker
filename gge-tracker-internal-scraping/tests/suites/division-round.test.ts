@@ -33,6 +33,7 @@ function server(name: string, zone: string, kind: string): ScrapingServer {
     limit: 1,
     dungeon: false,
     storm: false,
+    stormAccount: null,
     alertAfterFailures: null,
     kind,
     lootReset: null,

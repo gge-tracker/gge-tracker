@@ -21,6 +21,7 @@ const GAME_HOST = /^[\da-z-]+\.goodgamestudios\.com(:\d+)?$/i;
 
 const CONFIG_DIRECTORY = process.env.EMPIRE_CONFIG_DIRECTORY ?? '/app/config';
 const CONNECT_STAGGER_MS = 100;
+const SECONDARY_INSTANCE_NAME = /^[\w-]{1,64}$/;
 
 export type GgeConfigSocket = GgeEmpireSocket | GgeEmpire4KingdomsTcp;
 
@@ -28,6 +29,7 @@ export interface GgeCredentials {
   USERNAME: string;
   PASSWORD: string;
   SERVER_ID: string;
+  ZONE?: string;
 }
 
 export interface GgeConfig {
@@ -99,9 +101,9 @@ const GGE_NETWORKS: GgeNetworkDefinition[] = [
 ];
 
 export abstract class SocketService {
+  public static readonly managedInstances: Set<string> = new Set<string>();
   private static instances: string[];
   private static credentials: any;
-  public static readonly managedInstances: Set<string> = new Set<string>();
 
   public static getAllowedInstances(): string[] {
     return SocketService.instances;
@@ -173,10 +175,24 @@ export abstract class SocketService {
     return descriptors;
   }
 
-  public static createSocket(descriptor: GgeInstanceDescriptor, autoReconnect = true): GgeConfigSocket | null {
-    const credentials = SocketService.getCredentials(descriptor.zone);
+  /**
+   * The game zone an instance logs into: its credentials' ZONE for a secondary account, else its own name
+   */
+  public static zoneOfInstance(name: string, credentials: any = SocketService.credentials): string | null {
+    const zone = credentials?.[name]?.ZONE;
+    if (zone === undefined || zone === null || zone === '' || zone === name) return name;
+    if (typeof zone !== 'string' || !SECONDARY_INSTANCE_NAME.test(name)) return null;
+    return zone;
+  }
+
+  public static createSocket(
+    name: string,
+    descriptor: GgeInstanceDescriptor,
+    autoReconnect = true,
+  ): GgeConfigSocket | null {
+    const credentials = SocketService.getCredentials(name);
     if (!credentials) {
-      console.log(`[${new Date().toLocaleString()}] [${descriptor.zone}] Error: no user found`);
+      console.log(`[${new Date().toLocaleString()}] [${name}] Error: no user found`);
       return null;
     }
     return new descriptor.socketClass(
@@ -185,23 +201,24 @@ export abstract class SocketService {
       credentials.USERNAME,
       credentials.PASSWORD,
       autoReconnect,
+      name,
     );
   }
 
   public static async getSockets(): Promise<{ [key: string]: GgeConfigSocket }> {
     const descriptors = await SocketService.fetchInstanceDescriptors();
     const sockets: { [key: string]: GgeConfigSocket } = {};
-    for (const zone of SocketService.getAllowedInstances()) {
-      const descriptor = descriptors.get(zone);
-      if (!descriptor) {
-        console.warn(`[${zone}] No matching instance found in the GGE network description files.`);
+    for (const name of SocketService.getAllowedInstances()) {
+      const described = SocketService.describeInstance(name, descriptors, SocketService.credentials);
+      if ('reason' in described) {
+        console.warn(`[${name}] Skipped: ${described.reason}.`);
         continue;
       }
-      const socket = SocketService.createSocket(descriptor);
+      const socket = SocketService.createSocket(name, described.descriptor);
       if (!socket) continue;
-      console.log(`[${new Date().toLocaleString()}] [${zone}] Matching server found: creating socket...`);
-      sockets[zone] = socket;
-      SocketService.managedInstances.add(zone);
+      console.log(`[${new Date().toLocaleString()}] [${name}] Matching server found: creating socket...`);
+      sockets[name] = socket;
+      SocketService.managedInstances.add(name);
     }
     return sockets;
   }
@@ -219,75 +236,6 @@ export abstract class SocketService {
     }
   }
 
-  private static planAdditions(
-    allowed: string[],
-    activeBeforeSync: string[],
-    descriptors: Map<string, GgeInstanceDescriptor>,
-    config: { credentials: any },
-    actions: GgeInstanceSyncAction[],
-    toAdd: GgeInstanceDescriptor[],
-  ): void {
-    for (const zone of allowed) {
-      if (activeBeforeSync.includes(zone)) {
-        actions.push({ server: zone, action: 'unchanged', applied: false });
-        continue;
-      }
-      const descriptor = descriptors.get(zone);
-      if (!descriptor) {
-        actions.push({
-          server: zone,
-          action: 'skipped',
-          applied: false,
-          reason: 'no matching instance in the GGE network description files',
-        });
-        continue;
-      }
-      if (!SocketService.credentialsAreUsable(config.credentials, zone)) {
-        actions.push({
-          server: zone,
-          action: 'skipped',
-          applied: false,
-          reason: 'missing or incomplete credentials',
-          network: descriptor.network,
-        });
-        continue;
-      }
-      toAdd.push(descriptor);
-    }
-  }
-
-  private static planRemovals(
-    allowed: string[],
-    activeBeforeSync: string[],
-    actions: GgeInstanceSyncAction[],
-    toRemove: string[],
-  ): void {
-    for (const zone of activeBeforeSync) {
-      if (allowed.includes(zone)) continue;
-      if (SocketService.managedInstances.has(zone)) {
-        toRemove.push(zone);
-        continue;
-      }
-      actions.push({
-        server: zone,
-        action: 'unmanaged',
-        applied: false,
-        reason: 'socket was not created from the configuration files',
-      });
-    }
-  }
-
-  private static killManagedSocket(sockets: { [key: string]: GgeManagedSocket }, zone: string): void {
-    try {
-      sockets[zone].kill();
-    } catch (error) {
-      console.warn(`[${zone}] Error while killing socket:`, error instanceof Error ? error.message : error);
-    } finally {
-      delete sockets[zone];
-      SocketService.managedInstances.delete(zone);
-    }
-  }
-
   public static async syncInstances(
     sockets: { [key: string]: GgeManagedSocket },
     dryRun: boolean,
@@ -298,7 +246,7 @@ export abstract class SocketService {
     const allowed = config.instances;
     const activeBeforeSync = Object.keys(sockets);
     const actions: GgeInstanceSyncAction[] = [];
-    const toAdd: GgeInstanceDescriptor[] = [];
+    const toAdd: { name: string; descriptor: GgeInstanceDescriptor }[] = [];
     const toRemove: string[] = [];
 
     SocketService.planAdditions(allowed, activeBeforeSync, descriptors, config, actions, toAdd);
@@ -311,9 +259,9 @@ export abstract class SocketService {
       actions.push({ server: zone, action: 'removed', applied: !dryRun });
     }
 
-    for (const descriptor of toAdd) {
+    for (const { name, descriptor } of toAdd) {
       const action: GgeInstanceSyncAction = {
-        server: descriptor.zone,
+        server: name,
         action: 'added',
         applied: false,
         network: descriptor.network,
@@ -323,13 +271,13 @@ export abstract class SocketService {
         actions.push(action);
         continue;
       }
-      const socket = SocketService.createSocket(descriptor);
+      const socket = SocketService.createSocket(name, descriptor);
       if (!socket) {
         actions.push({ ...action, action: 'skipped', reason: 'missing or incomplete credentials' });
         continue;
       }
-      sockets[descriptor.zone] = socket;
-      SocketService.managedInstances.add(descriptor.zone);
+      sockets[name] = socket;
+      SocketService.managedInstances.add(name);
       void socket.connectMethod();
       action.applied = true;
       actions.push(action);
@@ -372,8 +320,84 @@ export abstract class SocketService {
     }
   }
 
+  private static planAdditions(
+    allowed: string[],
+    activeBeforeSync: string[],
+    descriptors: Map<string, GgeInstanceDescriptor>,
+    config: { credentials: any },
+    actions: GgeInstanceSyncAction[],
+    toAdd: { name: string; descriptor: GgeInstanceDescriptor }[],
+  ): void {
+    for (const name of allowed) {
+      if (activeBeforeSync.includes(name)) {
+        actions.push({ server: name, action: 'unchanged', applied: false });
+        continue;
+      }
+      const described = SocketService.describeInstance(name, descriptors, config.credentials);
+      if ('reason' in described) {
+        actions.push({ server: name, action: 'skipped', applied: false, reason: described.reason });
+        continue;
+      }
+      if (!SocketService.credentialsAreUsable(config.credentials, name)) {
+        actions.push({
+          server: name,
+          action: 'skipped',
+          applied: false,
+          reason: 'missing or incomplete credentials',
+          network: described.descriptor.network,
+        });
+        continue;
+      }
+      toAdd.push({ name, descriptor: described.descriptor });
+    }
+  }
+
+  private static planRemovals(
+    allowed: string[],
+    activeBeforeSync: string[],
+    actions: GgeInstanceSyncAction[],
+    toRemove: string[],
+  ): void {
+    for (const zone of activeBeforeSync) {
+      if (allowed.includes(zone)) continue;
+      if (SocketService.managedInstances.has(zone)) {
+        toRemove.push(zone);
+        continue;
+      }
+      actions.push({
+        server: zone,
+        action: 'unmanaged',
+        applied: false,
+        reason: 'socket was not created from the configuration files',
+      });
+    }
+  }
+
+  private static killManagedSocket(sockets: { [key: string]: GgeManagedSocket }, zone: string): void {
+    try {
+      sockets[zone].kill();
+    } catch (error) {
+      console.warn(`[${zone}] Error while killing socket:`, error instanceof Error ? error.message : error);
+    } finally {
+      delete sockets[zone];
+      SocketService.managedInstances.delete(zone);
+    }
+  }
+
   private static readJsonFile(file: string): any {
     return JSON.parse(fs.readFileSync(file).toString());
+  }
+
+  private static describeInstance(
+    name: string,
+    descriptors: Map<string, GgeInstanceDescriptor>,
+    credentials: any,
+  ): { descriptor: GgeInstanceDescriptor } | { reason: string } {
+    const zone = SocketService.zoneOfInstance(name, credentials);
+    if (zone === null) return { reason: 'a secondary account name must be letters, digits, "_" or "-"' };
+    const descriptor = descriptors.get(zone);
+    if (!descriptor) return { reason: `no matching instance for zone ${zone} in the GGE network description files` };
+    return { descriptor };
   }
 
   private static credentialsAreUsable(credentials: any, zone: string): boolean {

@@ -1398,6 +1398,7 @@ export class GenericFetchAndSaveBackend {
       await this.persistStormIsles(scan.isles);
       await this.finishStormScan(scan, meta.databaseNow);
       const answeredNothing = scan.failedTiles > 0 && scan.forts.length + scan.isles.length === 0;
+      if (answeredNothing && meta.ownIsle) await this.forgetStormIsle();
       return answeredNothing ? 'blind' : 'refreshed';
     } catch (error) {
       this.recordJobFailure('storm map sweep', error, '420');
@@ -3728,6 +3729,14 @@ export class GenericFetchAndSaveBackend {
         own_isle_x         = EXCLUDED.own_isle_x,
         own_isle_y         = EXCLUDED.own_isle_y`,
       [isle?.objectId ?? null, isle?.positionX ?? null, isle?.positionY ?? null],
+    );
+  }
+
+  private async forgetStormIsle(): Promise<void> {
+    await this.pgSqlQuery(
+      `UPDATE storm_meta SET season_checked_at = NOW(),
+        own_isle_object_id = NULL, own_isle_x = NULL, own_isle_y = NULL
+      WHERE id = TRUE`,
     );
   }
 

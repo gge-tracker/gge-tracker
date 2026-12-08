@@ -63,6 +63,13 @@
 													<xs:element name="dungeon" type="xs:boolean" />
 													<xs:element name="storm" type="xs:boolean" />
 													<xs:element name="alert-after-failures" type="xs:positiveInteger" minOccurs="0" />
+													<xs:element name="storm-account" minOccurs="0">
+														<xs:simpleType>
+															<xs:restriction base="xs:string">
+																<xs:pattern value="[A-Za-z0-9_\-]{1,64}" />
+															</xs:restriction>
+														</xs:simpleType>
+													</xs:element>
 												</xs:sequence>
 											</xs:complexType>
 										</xs:element>

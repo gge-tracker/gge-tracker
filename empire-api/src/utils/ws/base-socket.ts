@@ -74,6 +74,7 @@ class BaseSocket extends Log implements GgeMetricsSocket {
   public sendGblTimeout: NodeJS.Timeout;
   protected url: string;
   protected serverHeader: string;
+  protected readonly instanceName: string;
   protected messages: PendingResponse[];
   protected socket: net.Socket;
   protected ws: WebSocket;
@@ -97,8 +98,15 @@ class BaseSocket extends Log implements GgeMetricsSocket {
   protected onError: (error: unknown) => void;
   protected onClose: (code: number, reason: Buffer) => void;
 
-  constructor(url: string, serverHeader: string, serverType: GgeServerType, autoReconnect = true) {
-    super(serverHeader, serverType);
+  constructor(
+    url: string,
+    serverHeader: string,
+    serverType: GgeServerType,
+    autoReconnect = true,
+    instanceName = serverHeader,
+  ) {
+    super(instanceName, serverType);
+    this.instanceName = instanceName;
     this.url = url;
     this.serverType = serverType;
     this.serverHeader = serverHeader;
@@ -116,8 +124,12 @@ class BaseSocket extends Log implements GgeMetricsSocket {
     this.reconnect = autoReconnect;
   }
 
+  public get gameZone(): string {
+    return this.serverHeader;
+  }
+
   public get metricsLabels(): { server: string; type: string } {
-    return { server: this.serverHeader, type: this.serverType };
+    return { server: this.instanceName, type: this.serverType };
   }
 
   public get metricsConnected(): boolean {

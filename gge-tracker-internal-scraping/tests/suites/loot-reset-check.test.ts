@@ -25,6 +25,7 @@ function server(name: string, olap: string, timezone = 'Europe/Paris', kind = 'e
     limit: 1,
     dungeon: false,
     storm: false,
+    stormAccount: null,
     alertAfterFailures: null,
     kind,
     lootReset: parseLootReset(timezone, 'MON 00:00'),

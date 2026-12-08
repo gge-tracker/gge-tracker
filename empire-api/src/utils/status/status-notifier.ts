@@ -5,6 +5,7 @@ import { ServerObservation, StatusTracker, StatusTransition } from './status-tra
 export interface StatusSocket {
   connected: { isSet: boolean };
   metricsLabels: { server: string; type: string };
+  gameZone?: string;
   downReason: string | null;
   nextAttemptAtMs: number | null;
 }
@@ -141,7 +142,7 @@ export class StatusNotifier {
       const change = changes.get(zone);
       const up = change ? change.up : !reportedDown.has(zone);
       const downSinceMs = up ? null : change ? change.atMs : (this.tracker.downSinceMs(zone) ?? this.startedAtMs);
-      const identity = this.directory.identify(zone);
+      const identity = this.directory.identify(socket.gameZone ?? zone);
       return {
         zone,
         name: identity?.name ?? null,

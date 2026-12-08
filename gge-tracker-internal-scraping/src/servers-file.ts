@@ -23,6 +23,7 @@ export interface ScrapingServer {
   limit: number;
   dungeon: boolean;
   storm: boolean;
+  stormAccount: string | null;
   alertAfterFailures: number | null;
   kind: string;
   lootReset: LootReset | null;
@@ -59,6 +60,7 @@ function toServer(row: Record<string, unknown>): ScrapingServer | null {
     limit: Number(text(scraping['connection-limit'])) || 1,
     dungeon: flag(scraping.dungeon),
     storm: flag(scraping.storm),
+    stormAccount: text(scraping['storm-account']) || null,
     alertAfterFailures: Number(text(scraping['alert-after-failures'])) || null,
     kind: text(row.kind),
     lootReset: parseLootReset(text(row['reset-timezone']), text(row['reset-time'])),

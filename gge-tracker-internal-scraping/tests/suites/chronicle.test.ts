@@ -87,6 +87,7 @@ function server(overrides: Partial<ScrapingServer> = {}): ScrapingServer {
     limit: 1,
     dungeon: false,
     storm: false,
+    stormAccount: null,
     alertAfterFailures: null,
     kind: 'ep',
     lootReset: null,
