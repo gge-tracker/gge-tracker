@@ -9,6 +9,7 @@ import { GgeE4kLiveTemporaryServerTcp } from './utils/ws/e4k-live-temporary-serv
 import { GgeEmpire4KingdomsTcp } from './utils/ws/empire4kingdoms-tcp.js';
 import { JsonFramePayload } from './utils/ws/json-frame-payload.js';
 import { SocketService } from './utils/ws/sockets.js';
+import { answerBudgetKey } from './utils/answer-budget-key.js';
 import {
   GgeCommandOutcome,
   recordCommand,
@@ -308,6 +309,7 @@ export default function createApp(sockets: {
       responseHeaders = buildResponseHeaders(request.params.command, messageHeaders);
 
       const answeringCommand = ANSWERED_AS[requestedCommand] ?? requestedCommand;
+      const budgetKey = answerBudgetKey(requestedCommand, messageHeaders);
       const matchKey = `${requestedServer}|${answeringCommand}|${JSON.stringify(responseHeaders)}`;
       if (inFlight.has(matchKey)) recordCommandSerialized(requestedServer, requestedCommand);
 
@@ -316,11 +318,11 @@ export default function createApp(sockets: {
         return sockets[requestedServer].waitForJsonResponse(
           answeringCommand,
           responseHeaders,
-          sockets[requestedServer].answerBudgetMs(requestedCommand),
+          sockets[requestedServer].answerBudgetMs(budgetKey),
           BODYLESS_ERRORS[requestedCommand],
         );
       });
-      sockets[requestedServer].recordCommandAnswer(requestedCommand, Number(process.hrtime.bigint() - startedAt) / 1e6);
+      sockets[requestedServer].recordCommandAnswer(budgetKey, Number(process.hrtime.bigint() - startedAt) / 1e6);
       settle(jsonResponse.payload.status === 0 ? 'ok' : 'game_error');
       response
         .status(200)
