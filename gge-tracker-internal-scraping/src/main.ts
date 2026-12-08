@@ -3332,14 +3332,16 @@ export class GenericFetchAndSaveBackend {
     const objects: any[] = [];
     let answered = false;
     for (const quarter of this.splitStormTile(tile)) {
-      let area = await this.requestStormArea(quarter);
+      let area = await this.requestStormArea(quarter, tile);
+      if (area.answeredWholeTile) return this.keepLateWholeTile(area.objects);
       if (area.failed && !answered) {
         console.error('Storm tile and its first quarter both failed, giving up the tile:', tile);
         return { objects, failed: true };
       }
       if (area.failed) {
         await this.sleep(this.STORM_QUARTER_RETRY_DELAY_MS);
-        area = await this.requestStormArea(quarter);
+        area = await this.requestStormArea(quarter, tile);
+        if (area.answeredWholeTile) return this.keepLateWholeTile(area.objects);
       }
       if (area.failed) {
         console.error('Storm quarter failed twice:', quarter);
@@ -3348,6 +3350,13 @@ export class GenericFetchAndSaveBackend {
       answered = true;
       objects.push(...area.objects);
     }
+    return { objects, failed: false };
+  }
+
+  // The quarter's own answer is still on its way: let it arrive while nothing waits, or it reaches the next tile
+  private async keepLateWholeTile(objects: any[]): Promise<{ objects: any[]; failed: boolean }> {
+    console.log('Storm tile answered late, keeping its answer');
+    await this.sleep(this.STORM_QUARTER_RETRY_DELAY_MS);
     return { objects, failed: false };
   }
 
@@ -3362,7 +3371,10 @@ export class GenericFetchAndSaveBackend {
     ];
   }
 
-  private async requestStormArea(tile: StormTile): Promise<{ objects: any[]; failed: boolean }> {
+  private async requestStormArea(
+    tile: StormTile,
+    wholeTile?: StormTile,
+  ): Promise<{ objects: any[]; failed: boolean; answeredWholeTile?: boolean }> {
     const json = `"KID":${this.STORM_KID},"AX1":${tile.AX1},"AY1":${tile.AY1},"AX2":${tile.AX2},"AY2":${tile.AY2}`;
     console.log('Fetching zone: ' + json);
     const url: string = encodeURI(this.BASE_API_URL + 'gaa/' + json);
@@ -3371,6 +3383,9 @@ export class GenericFetchAndSaveBackend {
       if (response.data?.['return_code'] == '0') {
         const objects: any[] = response.data.content?.AI ?? [];
         if (this.holdsStormObjectOutside(objects, tile)) {
+          if (wholeTile && !this.holdsStormObjectOutside(objects, wholeTile)) {
+            return { objects, failed: false, answeredWholeTile: true };
+          }
           console.error('Storm answer belongs to another area, dropping it:', url);
           return { objects: [], failed: true };
         }

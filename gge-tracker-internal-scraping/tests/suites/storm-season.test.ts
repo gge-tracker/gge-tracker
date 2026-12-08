@@ -13,6 +13,7 @@ import { describe, it } from 'node:test';
 import {
   stormBorder,
   misdeliveredStormArea,
+  STORM_BORDER_OBJECT,
   ownCastles,
   ownPlayerInfo,
   stormArea,
@@ -474,6 +475,24 @@ describe('storm season', () => {
         const storedForts = sandbox.db.matching(/INSERT INTO storm_forts/).flatMap((call) => call.params);
         assert.ok(storedForts.includes(644), 'the tile is read from its quarters');
         assert.ok(!storedForts.includes(10), 'the misdelivered fort is never stored');
+      });
+    });
+
+    it('keeps the late answer of the whole tile when it reaches the first quarter request', async () => {
+      await withSandbox({}, async (sandbox) => {
+        sandbox.db.when(STORM_STATE, stormState(sandbox.now));
+        sandbox.api.on('gaa', (request, callIndex) =>
+          callIndex === 0
+            ? { return_code: -1, error: 'Timeout' }
+            : misdeliveredStormArea([stormFort(600, 600), stormFort(690, 690), [STORM_BORDER_OBJECT, 594, 594]]),
+        );
+
+        assert.equal(await sandbox.call('updateStormMap'), 'refreshed');
+
+        assert.equal(sandbox.api.callsFor('gaa').length, 2, 'the tile, then one quarter that got the whole answer');
+        const storedForts = sandbox.db.matching(/INSERT INTO storm_forts/).flatMap((call) => call.params);
+        assert.ok(storedForts.includes(690), 'objects outside the quarter but inside the tile are kept');
+        assert.equal(sandbox.db.matching(PRUNE_FORTS).length, 1, 'the whole tile answered, so the sweep is complete');
       });
     });
 
