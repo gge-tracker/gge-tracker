@@ -20,7 +20,7 @@ wait_while_fills_paused
 load_server_config "$SERVER"
 LOG_SUFFIX=$SERVER
 
-docker run --rm --network backend --env-file=$BASE_SCRIPT_DIR/.env \
+docker run --rm --network backend --env-file="${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env}" \
     --name ic-fetch-$SERVER \
     -v "$SERVERS_CONFIG_DIR:/app/config:ro" \
     -e ID_SERVER=$ID_SERVER \
@@ -29,5 +29,5 @@ docker run --rm --network backend --env-file=$BASE_SCRIPT_DIR/.env \
     -e CLICKHOUSE_DB=$CLICKHOUSE_DB \
     -e LOG_SUFFIX=$LOG_SUFFIX \
     -e CONNECTION_LIMIT=$CONNECTION_LIMIT \
-    --cpus="0.5" \
+    ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \
     gge-tracker-internal-scraping dist/fetch-and-save.js

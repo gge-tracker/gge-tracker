@@ -17,7 +17,7 @@ SERVER="$1"
 load_server_config "$SERVER"
 LOG_SUFFIX=$SERVER
 
-script -q -c "docker run -it --rm --network backend --env-file=$BASE_SCRIPT_DIR/.env \
+script -q -c "docker run -it --rm --network backend --env-file=${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env} \
     --name ic-dungeon-update-$SERVER \
     -e ID_SERVER=$ID_SERVER \
     -e PG_DB=$PG_DB \
@@ -25,5 +25,5 @@ script -q -c "docker run -it --rm --network backend --env-file=$BASE_SCRIPT_DIR/
     -e CONNECTION_LIMIT=$CONNECTION_LIMIT \
     --memory="300m" \
     --memory-swap="300m" \
-    --cpus="0.1" \
+    ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \
     gge-tracker-internal-scraping dist/dungeon-update.js" /dev/null

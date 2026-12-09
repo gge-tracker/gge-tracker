@@ -31,7 +31,7 @@ A comprehensive tracking tool for the game "<a href="https://empire.goodgamestud
 | **Empire-API** (`empire-api/`) | Node.js, fork of `danadum/empire-api` | REST <=> WebSocket bridge holding persistent connections to the game servers |
 | **Fetcher** (`gge-tracker-fetcher/`) | Cloudflare Worker | HTTP proxy to the GGE origins |
 | **Sitemap Generator** (`sitemap-generator/`) | Node.js | Builds the SEO sitemaps from PostgreSQL into the frontend's static assets |
-| **Monitoring** (`monitoring/`) | Prometheus, Loki, Alloy, Grafana, Tempo, cAdvisor, exporters | Metrics, logs, dashboards and the weekly recap agent |
+| **Loki** | Grafana Loki | Receives the structured logs of the backend and the collectors |
 
 ## Data stores
 
@@ -108,7 +108,8 @@ docker compose up -d backend-express-rest-api-dev frontend-angular-node
 ```
 
 `scripts/` holds the other collectors (dungeons, storms, outer realms...); a cron line per job
-is how the site runs them. To collect a server the example does not describe, add it to
+is how the site runs them. `GGE_ENV_FILE` points them at another `.env` and `SCRAPER_CPUS` caps each
+container. To collect a server the example does not describe, add it to
 `gge-tracker-backend-api/config/servers.xml` on the model of FR1 (`config/servers.xsd` is the schema),
 run `init-empty.sh` again, and enable it in `<api><beta|public><enabled>`. Once the file describes
 every server of `GgeTrackerServersEnum`, remove `<subset>true</subset>`: the API then refuses a file
@@ -136,7 +137,7 @@ development stack. It runs three backends side by side against the same Redis an
 | Backend API - mocked (fixture stack, Redis db 1) | `http://localhost:3002/api/v1` |
 | Swagger documentation | `http://localhost:3000/api/v1/docs` |
 | PostgreSQL / ClickHouse / Redis | `5432` / `8123` / `6379` |
-| Prometheus / Loki | `9090` / `3100` |
+| Loki | `3100` |
 
 ## Development
 
@@ -197,13 +198,11 @@ Contributions are welcome!
 │   ├── conf # ClickHouse and MariaDB configuration files
 │   ├── fixtures # Test fixture loader, empire-api mock, generated sets (git-ignored)
 │   │   └── generator # Random but coherent data for any server of servers.xml (generate.sh)
-│   ├── internal # Operational dump scripts
 │   ├── schema # The database schema the migrations start from
 │   ├── migrations # Every schema change since, applied by both loaders
 │   └── init-empty.sh # Empty schema for every server of servers.xml, to collect your own data
 ├── docker
 │   ├── docker-compose.common.yml # Service definitions shared by every environment
-│   ├── docker-compose.dev.yml # Development stack with the monitoring services
 │   ├── docker-compose.dev.override.yml # Default dev stack (three backends + fixture mocks)
 │   └── docker-compose.dev.live.yml # The real game bridge in place of the mock, for your own data
 ├── empire-api # REST ⇄ WebSocket bridge (custom fork of danadum/empire-api)
@@ -221,12 +220,10 @@ Contributions are welcome!
 │   ├── nginx # Nginx configuration for serving the Angular app
 │   └── src # Angular project source code
 ├── gge-tracker-internal-scraping
-│   ├── config # Server configuration files
 │   ├── scripts # Bash scripts for managing the scraping service (build image, basic fetch, dungeon fetch, etc.)
 │   ├── src # Scraping service source code and the dungeon/storm workers
 │   └── tests # Regression suite pinning the behaviour of src/main.ts
 ├── gge-tracker-tools # Various utility scripts and tools
-├── monitoring # Monitoring stack configuration (Prometheus, Loki, Alloy, Grafana, Tempo, exporters)
 ├── sitemap-generator # Sitemap project for SEO optimization and better indexing by search engines
 ├── .github/workflows # CI (per-project lint/build/test) and SonarCloud analysis
 ├── .env.example # Example environment variables file
@@ -237,7 +234,7 @@ Contributions are welcome!
 ## System Architecture Diagram
 
 Colours group services by role: <!-- legend -->
-**grey** third parties · **amber** collection · **green** serving · **purple** storage · **blue** observability.
+**grey** third parties · **amber** collection · **green** serving · **purple** storage · **blue** logs.
 
 ```mermaid
 graph TD
@@ -246,7 +243,6 @@ graph TD
     ext_http[🌐 Goodgame Empire<br>HTTP servers]
     ext_store[🌐 GGS cash offers store<br>via regional egress proxy]
     ext_github[🌐 GitHub Pages<br>i18n repository]
-    ext_cf[🌐 Cloudflare API]
 
     %% ==== DATA STORAGE ====
     subgraph datastack[Data Storage Stack]
@@ -268,24 +264,14 @@ graph TD
     frontend[Frontend<br>Angular SPA]
     nginx[Nginx<br>web server / reverse proxy]
 
-    %% ==== MONITORING ====
-    subgraph monitoring[Monitoring Stack]
-        alloy[Alloy]
-        cadvisor[cAdvisor]
-        nodeexp[node-exporter]
-        cfexp[Cloudflare exporters]
-        prometheus[Prometheus]
-        loki[Loki]
-        grafana[Grafana]
-        recap[Weekly Recap Agent]
-    end
+    %% ==== LOGS ====
+    loki[Loki<br>structured logs]
 
     %% ==== EXTERNAL LINKS ====
     ext_ws -. WebSocket .-> empireapi
     ext_ws -. WebSocket .-> empireapirt
     ext_http -. HTTP .-> fetcher
     ext_github -.-> frontend
-    ext_cf -.-> cfexp
 
     %% ==== COLLECTION ====
     scraping -->|HTTP requests| empireapi
@@ -309,17 +295,10 @@ graph TD
     frontend -->|HTTP| backend
     nginx --> frontend
 
-    %% ==== MONITORING CONNECTIONS ====
-    alloy -->|Container logs| loki
+    %% ==== LOGS ====
     backend -.->|Application logs| loki
     scraping -.->|Job logs| loki
-    cadvisor --> prometheus
-    nodeexp --> prometheus
-    cfexp --> prometheus
-    prometheus --> grafana
-    loki --> grafana
-    clickhouse -.->|Datasource| grafana
-    grafana --> recap
+    workers -.->|Job logs| loki
 
     %% ==== PUBLIC ENTRYPOINT ====
     user[Users]
@@ -335,13 +314,12 @@ graph TD
     classDef observe fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
     classDef people fill:#ffe4e6,stroke:#be123c,stroke-width:2px,color:#4c0519
 
-    class ext_ws,ext_http,ext_store,ext_github,ext_cf external
+    class ext_ws,ext_http,ext_store,ext_github external
     class postgres,clickhouse,redis store
     class empireapi,empireapirt,scraping,workers,fetcher collect
     class backend,sitemap,frontend,nginx serve
-    class alloy,cadvisor,nodeexp,cfexp,prometheus,loki,grafana,recap observe
+    class loki observe
     class user people
 
     style datastack fill:#faf5ff,stroke:#7c3aed,stroke-width:2px,color:#2e1065
-    style monitoring fill:#f0f7ff,stroke:#2563eb,stroke-width:2px,color:#172554
 ```

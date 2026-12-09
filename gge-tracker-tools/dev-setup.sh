@@ -31,7 +31,7 @@ if [ -f .env ]; then
   ok ".env exists, left alone"
 else
   cp .env.example .env
-  for key in SQL_ROOT_PASSWORD SQL_PASSWORD CLICKHOUSE_PASSWORD INTERNAL_SECRET; do
+  for key in SQL_PASSWORD CLICKHOUSE_PASSWORD INTERNAL_SECRET; do
     sed -i.bak -E "s/^${key}=put_your_.*/${key}=$(random_secret)/" .env
   done
   rm -f .env.bak

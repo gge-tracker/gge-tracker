@@ -1,2 +1,0 @@
-#!/usr/bin/env bash
-exec "$(git rev-parse --show-toplevel)/gge-tracker-tools/apply-config-changes.sh" ORIG_HEAD HEAD

@@ -30,11 +30,11 @@ if ! flock -n 9; then
 fi
 
 run_backfill() {
-    docker run --rm --network backend --env-file="$BASE_SCRIPT_DIR/.env" \
+    docker run --rm --network backend --env-file="${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env}" \
         --name ic-loot-backfill \
         -v "$SERVERS_CONFIG_DIR:/app/config:ro" \
         -v "$BACKUP_DIR:/app/backups" \
-        --cpus="1" \
+        ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \
         "$SERVERS_IMAGE" dist/loot-backfill.js "$@"
 }
 

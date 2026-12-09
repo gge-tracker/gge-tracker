@@ -1,7 +1,2 @@
-internal/
-backup/pull*
-fixtures/dump-fixtures.sh
-fixtures/remote-dump.sh
-fixtures/capture-empire-api.sh
 fixtures/generated/*
 !fixtures/generated/.gitkeep

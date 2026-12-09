@@ -9,8 +9,8 @@
 #                     This file is part of the gge-tracker project.                      #
 #        Copyrights (c) 2025 - gge-tracker.com & gge-tracker contributors                #
 #                                                                                        #
-# This docker-compose file defines common services used across different environments.   #
-# It is intended to be extended by other docker-compose files (e.g., dev, production).   #
+# The application services. Environments extend them and add what they need.             #
+# SERVERS_CONFIG_DIR and EMPIRE_API_CONFIG_DIR (absolute paths) move the private config. #
 #                                                                                        #
 ##########################################################################################
 name: gge-tracker
@@ -96,59 +96,6 @@ services:
     networks:
       - backend
 
-  db-backup:
-    build:
-      context: ./../database/backup
-    container_name: db-backup
-    restart: unless-stopped
-    init: true
-    environment:
-      - BACKUP_AT=${DB_BACKUP_AT:-03:15}
-      - BACKUP_OWNER=${DB_BACKUP_OWNER:-1000:1000}
-      - BACKUP_MIN_FREE_GB=${DB_BACKUP_MIN_FREE_GB:-80}
-      - PGHOST=postgres-container
-      - PGUSER=${SQL_USER}
-      - PGPASSWORD=${SQL_PASSWORD}
-      - PGDATABASE=${SQL_DATABASE}
-      - CLICKHOUSE_URL=http://clickhouse:8123
-      - CLICKHOUSE_USER=${CLICKHOUSE_USER}
-      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD}
-      - CLICKHOUSE_BACKUP_BANDWIDTH_MB=${DB_BACKUP_CLICKHOUSE_BANDWIDTH_MB:-40}
-      - CLICKHOUSE_BACKUP_THREADS=${DB_BACKUP_CLICKHOUSE_THREADS:-2}
-      - COPY_BANDWIDTH_MB=${DB_BACKUP_COPY_BANDWIDTH_MB:-60}
-    volumes:
-      - ${DB_BACKUP_DIR:-./../backups/db}:/backups
-      - type: volume
-        source: clickhouse_data
-        target: /clickhouse-backups
-        volume:
-          subpath: backups
-    networks:
-      - backend
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 512M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  clickhouse-webui:
-    image: spoonest/clickhouse-tabix-web-client@sha256:fd2b754a5d379e8bb9b0019e1c757ae02ab54c304f590ae2d0e856fbc05feae2
-    cpu_quota: 20000
-    cpu_period: 100000
-    mem_limit: 200m
-    container_name: clickhouse-ui
-    environment:
-      - CLICKHOUSE_SERVER=http://clickhouse:8123
-    depends_on:
-      - clickhouse
-    networks:
-      - backend
-
   backend-express-rest-api:
     image: backend-express-rest-api:latest
     container_name: backend-container
@@ -160,12 +107,8 @@ services:
     volumes:
       - backend-assets:/app/dist/assets
       - backend-datasets:/app/datasets
-      - ./../gge-tracker-backend-api/config:/app/config:ro
+      - ${SERVERS_CONFIG_DIR:-./../gge-tracker-backend-api/config}:/app/config:ro
     environment:
-      - MYSQL_HOST=${MARIADB_HOST}
-      - MYSQL_DATABASE=${SQL_DATABASE}
-      - MYSQL_USER=${SQL_USER}
-      - MYSQL_PASSWORD=${SQL_PASSWORD}
       - POSTGRES_HOST=${PG_HOST}
       - POSTGRES_DATABASE=${SQL_DATABASE}
       - POSTGRES_USER=${SQL_USER}
@@ -194,21 +137,21 @@ services:
       - RATE_LIMIT_POINTS=${RATE_LIMIT_POINTS:-}
       - RATE_LIMIT_DURATION=${RATE_LIMIT_DURATION:-}
       - POSTGRES_POOL_IDLE_SECONDS=${POSTGRES_POOL_IDLE_SECONDS:-300}
-      - ANONYMOUS_DAILY_REQUESTS=${ANONYMOUS_DAILY_REQUESTS:-25000}
-      - GAME_COMMANDS_PER_MINUTE=${GAME_COMMANDS_PER_MINUTE:-60}
-      - GAME_COMMANDS_PER_DAY=${GAME_COMMANDS_PER_DAY:-600}
-      - PARTNER_GAME_COMMANDS_PER_MINUTE=${PARTNER_GAME_COMMANDS_PER_MINUTE:-240}
-      - PARTNER_GAME_COMMANDS_PER_DAY=${PARTNER_GAME_COMMANDS_PER_DAY:-10000}
-      - REALTIME_GAME_COMMANDS_PER_MINUTE=${REALTIME_GAME_COMMANDS_PER_MINUTE:-30}
-      - REALTIME_GAME_COMMANDS_PER_DAY=${REALTIME_GAME_COMMANDS_PER_DAY:-300}
-      - PARTNER_REALTIME_GAME_COMMANDS_PER_MINUTE=${PARTNER_REALTIME_GAME_COMMANDS_PER_MINUTE:-120}
-      - PARTNER_REALTIME_GAME_COMMANDS_PER_DAY=${PARTNER_REALTIME_GAME_COMMANDS_PER_DAY:-5000}
-      - CHRONICLE_RENDERS_PER_MINUTE=${CHRONICLE_RENDERS_PER_MINUTE:-10}
-      - PARTNER_CHRONICLE_RENDERS_PER_MINUTE=${PARTNER_CHRONICLE_RENDERS_PER_MINUTE:-30}
-      - STORE_EGRESS_HOST=${STORE_EGRESS_HOST}
-      - STORE_EGRESS_PORT=${STORE_EGRESS_PORT}
-      - STORE_EGRESS_USER=${STORE_EGRESS_USER}
-      - STORE_EGRESS_PASSWORD=${STORE_EGRESS_PASSWORD}
+      - ANONYMOUS_DAILY_REQUESTS=${ANONYMOUS_DAILY_REQUESTS:-}
+      - GAME_COMMANDS_PER_MINUTE=${GAME_COMMANDS_PER_MINUTE:-}
+      - GAME_COMMANDS_PER_DAY=${GAME_COMMANDS_PER_DAY:-}
+      - PARTNER_GAME_COMMANDS_PER_MINUTE=${PARTNER_GAME_COMMANDS_PER_MINUTE:-}
+      - PARTNER_GAME_COMMANDS_PER_DAY=${PARTNER_GAME_COMMANDS_PER_DAY:-}
+      - REALTIME_GAME_COMMANDS_PER_MINUTE=${REALTIME_GAME_COMMANDS_PER_MINUTE:-}
+      - REALTIME_GAME_COMMANDS_PER_DAY=${REALTIME_GAME_COMMANDS_PER_DAY:-}
+      - PARTNER_REALTIME_GAME_COMMANDS_PER_MINUTE=${PARTNER_REALTIME_GAME_COMMANDS_PER_MINUTE:-}
+      - PARTNER_REALTIME_GAME_COMMANDS_PER_DAY=${PARTNER_REALTIME_GAME_COMMANDS_PER_DAY:-}
+      - CHRONICLE_RENDERS_PER_MINUTE=${CHRONICLE_RENDERS_PER_MINUTE:-}
+      - PARTNER_CHRONICLE_RENDERS_PER_MINUTE=${PARTNER_CHRONICLE_RENDERS_PER_MINUTE:-}
+      - STORE_EGRESS_HOST=${STORE_EGRESS_HOST:-}
+      - STORE_EGRESS_PORT=${STORE_EGRESS_PORT:-}
+      - STORE_EGRESS_USER=${STORE_EGRESS_USER:-}
+      - STORE_EGRESS_PASSWORD=${STORE_EGRESS_PASSWORD:-}
       - OFFERS_SNAPSHOT=${OFFERS_SNAPSHOT:-}
       - DAILY_DATASETS=${DAILY_DATASETS:-}
       - DATASETS_DIR=/app/datasets
@@ -228,7 +171,7 @@ services:
   redis-server:
     image: redis:8.8
     container_name: redis-container
-    command: redis-server --maxmemory 8192mb --maxmemory-policy allkeys-lru --lazyfree-lazy-eviction yes --lazyfree-lazy-expire yes --lazyfree-lazy-server-del yes --maxclients 1000
+    command: redis-server --maxmemory ${REDIS_MAXMEMORY:-1gb} --maxmemory-policy allkeys-lru
     networks:
       - backend
     healthcheck:
@@ -247,7 +190,7 @@ services:
     networks:
       - backend
     volumes:
-      - ./../gge-tracker-backend-api/config:/app/config:ro
+      - ${SERVERS_CONFIG_DIR:-./../gge-tracker-backend-api/config}:/app/config:ro
     command: ["dist/dungeon-update.worker.js"]
     environment:
       - INTERVAL_MS=${DUNGEON_UPDATE_INTERVAL_MS:-120000}
@@ -255,16 +198,6 @@ services:
       - ALERT_AFTER_FAILED_RUNS=${ALERT_AFTER_FAILED_RUNS:-5}
       - SQL_USER=${SQL_USER}
       - SQL_PASSWORD=${SQL_PASSWORD}
-    deploy:
-      resources:
-        limits:
-          cpus: "0.2"
-          memory: 300M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
 
   storm-update-worker:
     build:
@@ -275,23 +208,13 @@ services:
     networks:
       - backend
     volumes:
-      - ./../gge-tracker-backend-api/config:/app/config:ro
+      - ${SERVERS_CONFIG_DIR:-./../gge-tracker-backend-api/config}:/app/config:ro
     command: ["dist/storm-update.worker.js"]
     environment:
       - INTERVAL_MS=${STORM_UPDATE_INTERVAL_MS:-120000}
       - ALERT_AFTER_FAILED_RUNS=${ALERT_AFTER_FAILED_RUNS:-5}
       - SQL_USER=${SQL_USER}
       - SQL_PASSWORD=${SQL_PASSWORD}
-    deploy:
-      resources:
-        limits:
-          cpus: "0.2"
-          memory: 300M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
 
   empire-api:
     build:
@@ -300,8 +223,8 @@ services:
     container_name: empire-api-container
     volumes:
       - ./../empire-api/src/data:/app/data
-      - ./../empire-api/src/config:/app/config:ro
-      - ./../gge-tracker-backend-api/config:/app/servers:ro
+      - ${EMPIRE_API_CONFIG_DIR:-./../empire-api/src/config}:/app/config:ro
+      - ${SERVERS_CONFIG_DIR:-./../gge-tracker-backend-api/config}:/app/servers:ro
     environment:
       NODE_ENV: production
       RESPONSE_TIMEOUT_BASE_MS: ${RESPONSE_TIMEOUT_BASE_MS:-}
@@ -326,8 +249,8 @@ services:
     container_name: empire-api-container-realtime
     volumes:
       - ./../empire-api/src/data:/app/data
-      - ./../empire-api/src/config:/app/config:ro
-      - ./../gge-tracker-backend-api/config:/app/servers:ro
+      - ${EMPIRE_API_CONFIG_DIR:-./../empire-api/src/config}:/app/config:ro
+      - ${SERVERS_CONFIG_DIR:-./../gge-tracker-backend-api/config}:/app/servers:ro
     environment:
       NODE_ENV: production
       API_TYPE: realtime
@@ -356,336 +279,17 @@ services:
       MYSQL_PASSWORD: "${SQL_PASSWORD}"
     volumes:
       - ./../gge-tracker-frontend/dist/gge-tracker-frontend/browser/sitemaps:/usr/share/nginx/html/gge-tracker-frontend/browser/sitemaps
-      - ./../gge-tracker-backend-api/config:/app/config:ro
+      - ${SERVERS_CONFIG_DIR:-./../gge-tracker-backend-api/config}:/app/config:ro
     networks:
       - backend
     restart: "no"
-
-  grafana:
-    image: grafana/grafana:12.4
-    mem_limit: 600m
-    cpu_quota: 80000
-    cpu_period: 200000
-    container_name: grafana
-    volumes:
-      - grafana_data:/var/lib/grafana
-      - ./../monitoring/grafana/provisioning:/etc/grafana/provisioning
-      - ./../monitoring/grafana/dashboards:/var/lib/grafana/dashboards
-    depends_on:
-      - prometheus
-      - loki
-    networks:
-      - backend
-    environment:
-      - GF_SECURITY_ADMIN_USER=${GF_USERNAME}
-      - GF_SECURITY_ADMIN_PASSWORD=${GF_PASSWORD}
-      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
-      - GF_PLUGINS_PREINSTALL=grafana-clickhouse-datasource
-      - GF_LOG_LEVEL=${GF_LOG_LEVEL}
-      - GF_SERVER_ROOT_URL=${GRAFANA_ROOT_URL:-http://localhost:3001}
-      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
-      - CLICKHOUSE_HOST=${CLICKHOUSE_HOST}
-      - GRAFANA_CLICKHOUSE_USER=${GRAFANA_CLICKHOUSE_USER:-${CLICKHOUSE_USER}}
-      - GRAFANA_CLICKHOUSE_PASSWORD=${GRAFANA_CLICKHOUSE_PASSWORD:-${CLICKHOUSE_PASSWORD}}
-      - GF_INSTALL_PLUGINS=grafana-clickhouse-datasource
-      - GF_RENDERING_SERVER_URL=http://grafana-image-renderer:8081/render
-      - GF_RENDERING_CALLBACK_URL=http://grafana:3000
-      - GF_RENDERING_RENDERER_TOKEN=${GF_RENDERER_TOKEN}
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 20s
-    restart: "no"
-
-  grafana-image-renderer:
-    image: grafana/grafana-image-renderer:v5.12.12
-    container_name: grafana-image-renderer
-    mem_limit: 1500m
-    cpu_quota: 100000
-    cpu_period: 100000
-    networks:
-      - backend
-    environment:
-      - AUTH_TOKEN=${GF_RENDERER_TOKEN}
-      - LOG_LEVEL=${GF_RENDERER_LOG_LEVEL:-warn}
-      - TZ=${RECAP_RENDER_TZ:-UTC}
-      - GOMEMLIMIT=${GF_RENDERER_GOMEMLIMIT:-192MiB}
-      - BROWSER_READINESS_TIMEOUT=${GF_RENDERER_READINESS_TIMEOUT:-120s}
-      - API_SILENCE_REQUEST_LOG_PATH=/healthz
-    restart: always
-
-  grafana-weekly-recap:
-    image: alpine:3.24
-    container_name: grafana-weekly-recap
-    mem_limit: 128m
-    cpu_quota: 20000
-    cpu_period: 100000
-    depends_on:
-      grafana:
-        condition: service_healthy
-    networks:
-      - backend
-    volumes:
-      - ./../monitoring/grafana/reporting:/scripts:ro
-    environment:
-      - TZ=${RECAP_TZ:-UTC}
-      - GF_URL=http://grafana:3000
-      - GF_USERNAME=${GF_USERNAME}
-      - GF_PASSWORD=${GF_PASSWORD}
-      - PROM_URL=http://prometheus:9090
-      - CLICKHOUSE_HOST=${CLICKHOUSE_HOST}
-      - CLICKHOUSE_USER=${CLICKHOUSE_USER}
-      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD}
-      - DISCORD_WEBHOOK_URL=${DISCORD_MONITORING_WEBHOOK_URL}
-      - RECAP_WEBHOOK_URL=${RECAP_WEBHOOK_URL:-}
-      - RECAP_SCHEDULE=${RECAP_SCHEDULE:-0 9 * * 1}
-      - RECAP_WINDOW_DAYS=${RECAP_WINDOW_DAYS:-7}
-      - RECAP_RENDER_TZ=${RECAP_RENDER_TZ:-UTC}
-      - RECAP_THEME=${RECAP_THEME:-dark}
-      - RECAP_IMAGE_SCALE=${RECAP_IMAGE_SCALE:-2}
-      - RECAP_RENDER_TIMEOUT=${RECAP_RENDER_TIMEOUT:-180}
-      - RECAP_USERNAME=${RECAP_USERNAME:-gge-tracker}
-      - RECAP_EMBED_COLOR=${RECAP_EMBED_COLOR:-3447003}
-      - RECAP_CF_ZONE=${RECAP_CF_ZONE:-}
-      - RECAP_RUN_ON_START=${RECAP_RUN_ON_START:-0}
-    entrypoint: ["sh", "/scripts/entrypoint.sh"]
-    restart: always
-
-  grafana-provisioner:
-    image: alpine:3.24
-    container_name: grafana-provisioner
-    depends_on:
-      grafana:
-        condition: service_healthy
-    networks:
-      - backend
-    volumes:
-      - ./../monitoring/grafana/provisioning/scripts:/scripts:ro
-      - ./../monitoring/grafana/dashboards/partner:/partner-dashboards:ro
-    environment:
-      - GF_URL=http://grafana:3000
-      - GF_USERNAME=${GF_USERNAME}
-      - GF_PASSWORD=${GF_PASSWORD}
-      - GF_ADMIN_VIEWER_USER=${GF_ADMIN_VIEWER_USER}
-      - GF_ADMIN_VIEWER_PASSWORD=${GF_ADMIN_VIEWER_PASSWORD}
-      - GF_ADMIN_VIEWER_EMAIL=${GF_ADMIN_VIEWER_EMAIL:-}
-      - GF_MOD_VIEWER_USER=${GF_MOD_VIEWER_USER}
-      - GF_MOD_VIEWER_PASSWORD=${GF_MOD_VIEWER_PASSWORD}
-      - GF_MOD_VIEWER_EMAIL=${GF_MOD_VIEWER_EMAIL:-}
-      - GF_PARTNER_VIEWER_USER=${GF_PARTNER_VIEWER_USER:-}
-      - GF_PARTNER_VIEWER_PASSWORD=${GF_PARTNER_VIEWER_PASSWORD:-}
-      - GF_PARTNER_VIEWER_EMAIL=${GF_PARTNER_VIEWER_EMAIL:-}
-      - GF_PARTNER_ORG_NAME=${GF_PARTNER_ORG_NAME:-}
-      - CLICKHOUSE_HOST=${CLICKHOUSE_HOST}
-      - GRAFANA_PARTNER_CLICKHOUSE_USER=${GRAFANA_PARTNER_CLICKHOUSE_USER:-}
-      - GRAFANA_PARTNER_CLICKHOUSE_PASSWORD=${GRAFANA_PARTNER_CLICKHOUSE_PASSWORD:-}
-    entrypoint: ["sh", "-c", "apk upgrade --no-cache >/dev/null; apk add --no-cache curl jq >/dev/null && sh /scripts/provision-users.sh"]
-    restart: "no"
-
-  tempo:
-    image: grafana/tempo:2.10.10
-    mem_limit: 500m
-    cpu_quota: 50000
-    cpu_period: 100000
-    command: ["-config.file=/etc/tempo/tempo.yaml"]
-    volumes:
-      - ./../monitoring/tempo:/etc/tempo:ro
-      - tempo_data:/var/tempo
-    container_name: tempo
-    networks:
-      - backend
-    restart: always
-
-  prometheus:
-    image: prom/prometheus:v3.16.0
-    mem_limit: 512m
-    cpu_quota: 30000
-    cpu_period: 100000
-    container_name: prometheus
-    volumes:
-      - ./../monitoring/prometheus:/etc/prometheus-config:ro
-      - prometheus_data:/prometheus
-    networks:
-      - backend
-    restart: always
-    command:
-      - "--log.level=${PROMETHEUS_LOG_LEVEL:-warn}"
-      - "--config.file=/etc/prometheus-config/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
-      - "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME:-30d}"
-      - "--storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-6GB}"
-
-  pushgateway:
-    image: prom/pushgateway:v1.11.5
-    mem_limit: 64m
-    cpu_quota: 10000
-    cpu_period: 100000
-    container_name: pushgateway
-    command:
-      - "--persistence.file=/pushgateway/metrics"
-      - "--persistence.interval=1m"
-      - "--log.level=warn"
-    volumes:
-      - pushgateway_data:/pushgateway
-    networks:
-      - backend
-    restart: always
-
-  postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:v0.21.1
-    mem_limit: 128m
-    cpu_quota: 10000
-    cpu_period: 100000
-    container_name: postgres-exporter
-    networks:
-      - backend
-    environment:
-      - DATA_SOURCE_URI=postgres:5432/${SQL_DATABASE}?sslmode=disable
-      - DATA_SOURCE_USER=${SQL_USER}
-      - DATA_SOURCE_PASS=${SQL_PASSWORD}
-    command:
-      - "--log.level=warn"
-      - "--no-collector.wal"
-    restart: always
-
-  redis-exporter:
-    image: oliver006/redis_exporter:v1.99.0
-    mem_limit: 64m
-    cpu_quota: 10000
-    cpu_period: 100000
-    container_name: redis-exporter
-    networks:
-      - backend
-    environment:
-      - REDIS_ADDR=redis://redis-server:6379
-      - REDIS_EXPORTER_LOG_FORMAT=json
-    restart: always
-
-  falco:
-    image: falcosecurity/falco:0.45.2
-    mem_limit: 512m
-    cpu_quota: 50000
-    cpu_period: 100000
-    container_name: falco
-    privileged: true
-    pid: host
-    command:
-      - "falco"
-      - "-o"
-      - "engine.kind=modern_ebpf"
-      - "-o"
-      - "json_output=true"
-      - "-o"
-      - "log_level=warning"
-    volumes:
-      - /var/run/docker.sock:/host/var/run/docker.sock:ro
-      - /proc:/host/proc:ro
-      - /etc:/host/etc:ro
-      - ./../monitoring/falco:/etc/falco/rules.d:ro
-    networks:
-      - backend
-    restart: always
-
-  node-exporter:
-    image: prom/node-exporter:v1.13.1
-    mem_limit: 100m
-    cpu_quota: 10000
-    cpu_period: 100000
-    container_name: node-exporter
-    networks:
-      - backend
-    restart: always
-
-  cloudflare-exporter:
-    image: docker.io/lablabs/cloudflare_exporter@sha256:c213cded2db6b49d3199d1cfa660fba5469ca66309596fbc87c24acd269834a7
-    mem_limit: 128m
-    cpu_quota: 10000
-    cpu_period: 100000
-    container_name: cloudflare-exporter
-    networks:
-      - backend
-    environment:
-      - CF_API_TOKEN=${CF_API_TOKEN}
-      - CF_ZONES=${CF_ZONE_ID}
-      - FREE_TIER=true
-      - LISTEN=:8080
-      - SCRAPE_DELAY=${CF_SCRAPE_DELAY:-300}
-      - LOG_LEVEL=${CF_LOG_LEVEL:-error}
-    restart: always
-
-  cloudflare-zone-exporter:
-    image: python:3.15-alpine
-    mem_limit: 128m
-    cpu_quota: 10000
-    cpu_period: 100000
-    container_name: cloudflare-zone-exporter
-    command: ["sh", "-c", "apk upgrade --no-cache >/dev/null 2>&1; exec python -u /app/exporter.py"]
-    volumes:
-      - ./../monitoring/cloudflare-zone-exporter:/app:ro
-    networks:
-      - backend
-    environment:
-      - CF_API_TOKEN=${CF_API_TOKEN}
-      - CF_ZONES=${CF_ZONE_ID}
-      - CF_ACCOUNTS=${CF_ACCOUNT_ID}
-      - LISTEN_PORT=8081
-      - SCRAPE_INTERVAL=${CF_SCRAPE_INTERVAL:-300}
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8081/healthz || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
-    restart: always
-
-  alloy:
-    image: grafana/alloy:v1.22.0
-    mem_limit: 200m
-    cpu_quota: 30000
-    cpu_period: 100000
-    container_name: alloy
-    volumes:
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - ./../monitoring/alloy:/etc/alloy:ro
-      - alloy_data:/var/lib/alloy/data
-    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
-    networks:
-      - backend
-    restart: always
-
-  cadvisor:
-    image: ghcr.io/google/cadvisor:v0.61.1
-    container_name: cadvisor
-    mem_limit: 256m
-    cpu_quota: 50000
-    cpu_period: 100000
-    command:
-      - "--v=0"
-      - "--docker_only=true"
-      - "--housekeeping_interval=30s"
-      - "--store_container_labels=false"
-      - "--disable_metrics=advtcp,cpu_topology,cpuset,disk,diskIO,hugetlb,memory_numa,oom_event,percpu,perf_event,pressure,process,referenced_memory,resctrl,sched,tcp,udp"
-    volumes:
-      - /:/rootfs:ro
-      - /var/run:/var/run:ro
-      - /sys:/sys:ro
-      - /var/lib/docker/:/var/lib/docker:ro
-    networks:
-      - backend
-    restart: unless-stopped
 
   loki:
     image: grafana/loki:3.7.11
-    mem_limit: 1g
-    cpu_quota: 200000
-    cpu_period: 100000
     container_name: loki
+    command: -config.file=/etc/loki/local-config.yaml
     volumes:
       - loki_data:/loki
-      - ./../monitoring/loki:/etc/loki-config:ro
-    command: -config.file=/etc/loki-config/config.yml
     networks:
       - backend
     restart: always

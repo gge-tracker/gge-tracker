@@ -17,7 +17,7 @@ SERVER="$1"
 load_server_config "$SERVER"
 LOG_SUFFIX=$SERVER
 
-docker run -it --rm --network backend --env-file=$BASE_SCRIPT_DIR/.env \
+docker run -it --rm --network backend --env-file="${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env}" \
     --name ic-dungeon-init-$SERVER \
     -e ID_SERVER=$ID_SERVER \
     -e PG_DB=$PG_DB \
