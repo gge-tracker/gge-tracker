@@ -489,9 +489,9 @@ services:
     mem_limit: 500m
     cpu_quota: 50000
     cpu_period: 100000
-    command: ["-config.file=/etc/tempo.yaml"]
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
     volumes:
-      - ./../monitoring/tempo.yaml:/etc/tempo.yaml:ro
+      - ./../monitoring/tempo:/etc/tempo:ro
       - tempo_data:/var/tempo
     container_name: tempo
     networks:
@@ -505,14 +505,14 @@ services:
     cpu_period: 100000
     container_name: prometheus
     volumes:
-      - ./../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./../monitoring/prometheus:/etc/prometheus-config:ro
       - prometheus_data:/prometheus
     networks:
       - backend
     restart: always
     command:
       - "--log.level=${PROMETHEUS_LOG_LEVEL:-warn}"
-      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--config.file=/etc/prometheus-config/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
       - "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME:-30d}"
       - "--storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-6GB}"
@@ -583,7 +583,7 @@ services:
       - /var/run/docker.sock:/host/var/run/docker.sock:ro
       - /proc:/host/proc:ro
       - /etc:/host/etc:ro
-      - ./../monitoring/falco/falco_rules.local.yaml:/etc/falco/rules.d/gge-tracker.yaml:ro
+      - ./../monitoring/falco:/etc/falco/rules.d:ro
     networks:
       - backend
     restart: always
@@ -648,7 +648,7 @@ services:
     container_name: alloy
     volumes:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - ./../monitoring/alloy-config.alloy:/etc/alloy/config.alloy:ro
+      - ./../monitoring/alloy:/etc/alloy:ro
       - alloy_data:/var/lib/alloy/data
     command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
     networks:
@@ -684,8 +684,8 @@ services:
     container_name: loki
     volumes:
       - loki_data:/loki
-      - ./../monitoring/loki-config.yml:/etc/loki/local-config.yaml
-    command: -config.file=/etc/loki/local-config.yaml
+      - ./../monitoring/loki:/etc/loki-config:ro
+    command: -config.file=/etc/loki-config/config.yml
     networks:
       - backend
     restart: always

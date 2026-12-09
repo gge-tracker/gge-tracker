@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Arguments: previous HEAD, new HEAD, 1 for a branch checkout (0 for a file checkout).
+[ "${3:-0}" = 1 ] && [ "$1" != "$2" ] && [ "$1" != 0000000000000000000000000000000000000000 ] || exit 0
+exec "$(git rev-parse --show-toplevel)/gge-tracker-tools/apply-config-changes.sh" "$1" "$2"
