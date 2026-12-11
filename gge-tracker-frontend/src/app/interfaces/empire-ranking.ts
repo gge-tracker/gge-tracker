@@ -1353,6 +1353,7 @@ export interface ApiOffer {
   type?: string;
   approximatePrice?: boolean;
   priceUnknown?: boolean;
+  requirements?: string[];
 }
 
 export interface ApiOfferReward {

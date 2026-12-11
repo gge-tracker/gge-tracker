@@ -5,6 +5,7 @@ import { HttpCache } from '../helper/http-cache';
 import { RankingGame, RankingUniverse } from '../helper/ranking-universe';
 import { OfferPackagePrices, PackagePrices } from '../services/offer-package-prices';
 import { OfferPriceTables } from '../services/offer-price-tables';
+import { StoreAccountRegistry } from '../services/store-account-registry';
 import { CatalogProfile, StoreCatalogClient } from '../services/store-catalog-client';
 
 interface StoredReference {
@@ -42,6 +43,8 @@ export abstract class ApiOffers implements ApiHelper {
   private static readonly REFERENCE_KEY_PREFIX = 'offers:reference:v1:';
   private static readonly REFERENCE_FRESH_MS = 1800 * 1000;
   private static readonly REFERENCE_KEEP_SECONDS = 2 * 24 * 3600;
+  private static readonly DEGRADED_KEEP_PREVIOUS_MS = 6 * 3600 * 1000;
+  private static readonly DEGRADED_OFFER_RATIO = 0.5;
   private static readonly DEFAULT_CURRENCY = 'EUR';
   private static readonly CLIENT_MAX_AGE_SECONDS = 60;
 
@@ -115,10 +118,11 @@ export abstract class ApiOffers implements ApiHelper {
     if (!reference) return null;
     const { fetchedAt, hash } = reference;
     const packagePrices = game === 'ep' || reference.storePriced ? null : await this.readPackagePrices();
-    const referenceCatalog = packagePrices
-      ? OfferPackagePrices.apply(reference.catalog, packagePrices)
-      : reference.catalog;
-    const referenceHash = [game, hash ?? HttpCache.etagFromPayload(reference.catalog), packagePrices];
+    const requirements = await StoreAccountRegistry.readOfferRequirements(game);
+    const storeCatalog = packagePrices ? OfferPackagePrices.apply(reference.catalog, packagePrices) : reference.catalog;
+    const referenceCatalog = StoreAccountRegistry.applyRequirements(storeCatalog, requirements);
+    const requirementIds = [...requirements.keys()].sort();
+    const referenceHash = [game, hash ?? HttpCache.etagFromPayload(reference.catalog), packagePrices, requirementIds];
     const base = StoreCatalogClient.REFERENCE_CURRENCY;
     const unpriced: PricedCatalog = {
       catalog: referenceCatalog,
@@ -185,10 +189,16 @@ export abstract class ApiOffers implements ApiHelper {
     const gamePrefix = game === 'ep' ? '' : `${game}:`;
     const key = `${this.REFERENCE_KEY_PREFIX}${gamePrefix}${profile.locale}:${profile.level}:${profile.legendaryLevel}`;
     const stored = await this.readStoredReference(key);
-    if (stored && Date.now() - stored.fetchedAt < this.REFERENCE_FRESH_MS) return stored;
+    if (stored && this.isFresh(stored)) return stored;
     const refreshing = this.refreshReference(key, profile, game);
     if (stored && !requireFresh) return stored;
-    return refreshing;
+    if (!requireFresh) return refreshing;
+    const refreshed = await refreshing;
+    return refreshed && this.isFresh(refreshed) ? refreshed : null;
+  }
+
+  private static isFresh(reference: StoredReference): boolean {
+    return Date.now() - reference.fetchedAt < this.REFERENCE_FRESH_MS;
   }
 
   private static async readStoredReference(key: string): Promise<StoredReference | null> {
@@ -201,6 +211,14 @@ export abstract class ApiOffers implements ApiHelper {
     }
   }
 
+  private static isDegradedReplacement(candidate: unknown, previous: StoredReference | null): boolean {
+    // GGE issue: a store hiccup answers most categories empty, so keeping a recent complete catalog
+    if (!previous || Date.now() - previous.fetchedAt > this.DEGRADED_KEEP_PREVIOUS_MS) return false;
+    if (StoreCatalogClient.hasFailedCategories(candidate)) return true;
+    const previousCount = StoreCatalogClient.countOffers(previous.catalog);
+    return StoreCatalogClient.countOffers(candidate) < previousCount * this.DEGRADED_OFFER_RATIO;
+  }
+
   private static refreshReference(
     key: string,
     profile: CatalogProfile,
@@ -208,11 +226,16 @@ export abstract class ApiOffers implements ApiHelper {
   ): Promise<StoredReference | null> {
     const pending = this.pendingReferences.get(key);
     if (pending) return pending;
-    const refresh = StoreCatalogClient.fetchReferenceCatalog(profile, game)
+    const refresh = StoreAccountRegistry.fetchReferenceCatalog(profile, game)
       .then(async (reference) => {
         if (!reference) {
           console.warn('[offers] reference catalog unreadable for %s', key);
           return null;
+        }
+        const previous = await this.readStoredReference(key);
+        if (this.isDegradedReplacement(reference.catalog, previous)) {
+          console.warn('[offers] partial reference catalog for %s refused, previous one kept', key);
+          return previous;
         }
         if (!reference.storePriced)
           console.warn('[offers] %s read without a browser shop session, prices estimated', key);

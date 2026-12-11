@@ -186,6 +186,13 @@
                 @if (offer.isPurchased) {
                 <span class="offer-badge">{{ 'Acheté' | translate }}</span>
                 }
+                @if (offer.requiresPurchase) {
+                <span class="offer-badge offer-badge--exclusive"
+                  [attr.title]="'Offre réservée aux comptes ayant déjà fait un achat' | translate">
+                  <i class="fa-solid fa-lock"></i>
+                  {{ 'Achat requis' | translate }}
+                </span>
+                }
               </div>
             </div>
 

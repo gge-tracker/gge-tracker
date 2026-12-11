@@ -44,6 +44,7 @@ import { ApiHelper } from './helper/api-helper';
 import { createCacheStore } from './helper/cache/cache-namespace';
 import { OfferPriceTables } from './services/offer-price-tables';
 import { OfferSnapshot } from './services/offer-snapshot';
+import { StoreAccountRegistry } from './services/store-account-registry';
 import { DailyDatasets } from './services/daily-datasets';
 import { TemporaryServerSettings } from './helper/temporary-server-settings';
 import { DivisionRounds } from './helper/division-rounds';
@@ -9495,6 +9496,7 @@ async function main(): Promise<void> {
       OfferSnapshot.start();
       DailyDatasets.start();
       OfferPriceTables.start();
+      StoreAccountRegistry.start();
       TemporaryServerSettings.start();
       DivisionRounds.start();
     })

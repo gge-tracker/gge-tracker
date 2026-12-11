@@ -19,18 +19,22 @@ export abstract class StoreShopSession {
   private static readonly TIMEOUT_MS = 15_000;
   private static readonly pending = new Map<string, Promise<string | null>>();
 
-  public static async getToken(zone: string, accountToken: string, forceRefresh = false): Promise<string | null> {
-    const cacheKey = `${this.CACHE_KEY}:${zone}`;
+  public static async getToken(
+    accountName: string,
+    accountToken: string,
+    forceRefresh = false,
+  ): Promise<string | null> {
+    const cacheKey = `${this.CACHE_KEY}:${accountName}`;
     if (await ApiHelper.redisClient.get(`${cacheKey}:failed`)) return null;
     if (forceRefresh) await ApiHelper.redisClient.del(cacheKey);
     else {
       const cached = await ApiHelper.redisClient.get(cacheKey);
       if (cached) return cached;
     }
-    let pending = this.pending.get(zone);
+    let pending = this.pending.get(accountName);
     if (!pending) {
-      pending = this.openSession(cacheKey, accountToken).finally(() => this.pending.delete(zone));
-      this.pending.set(zone, pending);
+      pending = this.openSession(cacheKey, accountToken).finally(() => this.pending.delete(accountName));
+      this.pending.set(accountName, pending);
     }
     return pending;
   }
