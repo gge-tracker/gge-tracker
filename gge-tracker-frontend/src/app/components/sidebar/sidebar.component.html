@@ -1,7 +1,7 @@
 <aside #panel id="app-sidebar-panel" class="sidebar" [class.closed]="!isSidebarOpen()"
   [ngClass]="{'mobile-view': sidebarService.isMobileView }" [attr.inert]="isSidebarOpen() ? null : ''">
   <button type="button" class="sidebar-header button-reset" (click)="closeSidebar()">
-    <div class="sidebar-header-img"></div>
+    <app-mascot-banner />
   </button>
 
   <div #scroll class="sidebar-scroll">

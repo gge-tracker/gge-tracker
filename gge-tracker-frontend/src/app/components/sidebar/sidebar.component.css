@@ -209,7 +209,7 @@ img,
 
 .sidebar-header {
   align-items: center;
-  background: url("/assets/sidebar-header.webp") no-repeat center/cover;
+  background: #0b1d24;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   cursor: pointer;
   display: flex;
@@ -219,20 +219,15 @@ img,
   width: 100%;
 }
 
-.sidebar-header-img {
-  height: auto;
-  object-fit: cover;
-  width: 100%;
-  z-index: 2;
-}
-
 .sidebar-header::before {
   background: linear-gradient(to right, rgba(251, 191, 36, 0.1), transparent);
   content: "";
   inset: 0;
   opacity: 0;
+  pointer-events: none;
   position: absolute;
   transition: opacity 0.3s;
+  z-index: 2;
 }
 
 .sidebar-header:hover::before {

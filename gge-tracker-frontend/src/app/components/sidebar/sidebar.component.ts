@@ -13,6 +13,7 @@ import package_ from '../../../../package.json';
 import { SidebarService } from '@ggetracker-services/sidebar.service';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { TranslatePipe } from '@ngx-translate/core';
+import { MascotBannerComponent } from '@ggetracker-components/mascot-banner/mascot-banner.component';
 import {
   SITE_NAVIGATION,
   SITE_NAVIGATION_TAG_LABELS,
@@ -27,7 +28,7 @@ type OrderedSection = SiteNavigationSection & {
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, TranslatePipe, NgClass, TitleCasePipe],
+  imports: [RouterLink, TranslatePipe, NgClass, TitleCasePipe, MascotBannerComponent],
   standalone: true,
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css'],
