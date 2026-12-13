@@ -182,7 +182,8 @@ export default function createApp(sockets: {
 
   /**
    * Reconciles the live sockets with the mounted configuration volume
-   * connects the instances that were added to instances.json, kills the ones that were removed
+   * connects the instances that were added to instances.json, kills the ones that were removed,
+   * and reconnects the ones whose credentials changed
    * Pass '?dryRun=1' to get the delta without applying it
    */
   app.post('/instances/sync', async (request, response) => {
@@ -196,6 +197,7 @@ export default function createApp(sockets: {
       const result = await SocketService.syncInstances(sockets, dryRun);
       console.log(
         `[instances/sync]${dryRun ? ' [dry-run]' : ''} added: ${result.summary.added}, ` +
+          `updated: ${result.summary.updated}, ` +
           `removed: ${result.summary.removed}, unchanged: ${result.summary.unchanged}, ` +
           `skipped: ${result.summary.skipped}, unmanaged: ${result.summary.unmanaged}`,
       );

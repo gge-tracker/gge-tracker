@@ -50,7 +50,7 @@ export interface GgeManagedSocket {
   connectMethod: () => Promise<void>;
 }
 
-export type GgeInstanceSyncActionType = 'added' | 'removed' | 'unchanged' | 'skipped' | 'unmanaged';
+export type GgeInstanceSyncActionType = 'added' | 'updated' | 'removed' | 'unchanged' | 'skipped' | 'unmanaged';
 
 export interface GgeInstanceSyncAction {
   server: string;
@@ -68,17 +68,25 @@ export interface GgeInstanceSyncResult {
     allowed: number;
     active: number;
     added: number;
+    updated: number;
     removed: number;
     unchanged: number;
     skipped: number;
     unmanaged: number;
   };
   added: string[];
+  updated: string[];
   removed: string[];
   unchanged: string[];
   skipped: { server: string; reason: string }[];
   unmanaged: string[];
   actions: GgeInstanceSyncAction[];
+}
+
+interface PlannedSocket {
+  name: string;
+  descriptor: GgeInstanceDescriptor;
+  replaces: boolean;
 }
 
 interface GgeNetworkDefinition {
@@ -185,6 +193,12 @@ export abstract class SocketService {
     return zone;
   }
 
+  public static credentialsChanged(previous: any, next: any, name: string): boolean {
+    const login = (entry: any): string =>
+      JSON.stringify([entry?.USERNAME, entry?.PASSWORD, SocketService.zoneOfInstance(name, { [name]: entry })]);
+    return login(previous?.[name]) !== login(next?.[name]);
+  }
+
   public static createSocket(
     name: string,
     descriptor: GgeInstanceDescriptor,
@@ -246,7 +260,7 @@ export abstract class SocketService {
     const allowed = config.instances;
     const activeBeforeSync = Object.keys(sockets);
     const actions: GgeInstanceSyncAction[] = [];
-    const toAdd: { name: string; descriptor: GgeInstanceDescriptor }[] = [];
+    const toAdd: PlannedSocket[] = [];
     const toRemove: string[] = [];
 
     SocketService.planAdditions(allowed, activeBeforeSync, descriptors, config, actions, toAdd);
@@ -259,10 +273,10 @@ export abstract class SocketService {
       actions.push({ server: zone, action: 'removed', applied: !dryRun });
     }
 
-    for (const { name, descriptor } of toAdd) {
+    for (const { name, descriptor, replaces } of toAdd) {
       const action: GgeInstanceSyncAction = {
         server: name,
-        action: 'added',
+        action: replaces ? 'updated' : 'added',
         applied: false,
         network: descriptor.network,
         url: descriptor.url,
@@ -271,6 +285,7 @@ export abstract class SocketService {
         actions.push(action);
         continue;
       }
+      if (replaces) SocketService.killManagedSocket(sockets, name);
       const socket = SocketService.createSocket(name, descriptor);
       if (!socket) {
         actions.push({ ...action, action: 'skipped', reason: 'missing or incomplete credentials' });
@@ -326,10 +341,15 @@ export abstract class SocketService {
     descriptors: Map<string, GgeInstanceDescriptor>,
     config: { credentials: any },
     actions: GgeInstanceSyncAction[],
-    toAdd: { name: string; descriptor: GgeInstanceDescriptor }[],
+    toAdd: PlannedSocket[],
   ): void {
     for (const name of allowed) {
-      if (activeBeforeSync.includes(name)) {
+      const active = activeBeforeSync.includes(name);
+      const replaces =
+        active &&
+        SocketService.managedInstances.has(name) &&
+        SocketService.credentialsChanged(SocketService.credentials, config.credentials, name);
+      if (active && !replaces) {
         actions.push({ server: name, action: 'unchanged', applied: false });
         continue;
       }
@@ -348,7 +368,7 @@ export abstract class SocketService {
         });
         continue;
       }
-      toAdd.push({ name, descriptor: described.descriptor });
+      toAdd.push({ name, descriptor: described.descriptor, replaces });
     }
   }
 
@@ -435,6 +455,7 @@ export abstract class SocketService {
     const byAction = (action: GgeInstanceSyncActionType): GgeInstanceSyncAction[] =>
       actions.filter((entry) => entry.action === action);
     const added = byAction('added').map((entry) => entry.server);
+    const updated = byAction('updated').map((entry) => entry.server);
     const removed = byAction('removed').map((entry) => entry.server);
     const unchanged = byAction('unchanged').map((entry) => entry.server);
     const skipped = byAction('skipped').map((entry) => ({ server: entry.server, reason: entry.reason }));
@@ -446,12 +467,14 @@ export abstract class SocketService {
         allowed: allowedCount,
         active: activeCount,
         added: added.length,
+        updated: updated.length,
         removed: removed.length,
         unchanged: unchanged.length,
         skipped: skipped.length,
         unmanaged: unmanaged.length,
       },
       added,
+      updated,
       removed,
       unchanged,
       skipped,

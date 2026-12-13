@@ -51,8 +51,29 @@ function secondarySocketIdentity(section: Section): void {
   });
 }
 
+function credentialChanges(section: Section): void {
+  const before = { [ZONE]: ACCOUNT, [SECONDARY]: { ...ACCOUNT, ZONE } };
+  const changed = (after: object, name = ZONE): boolean => SocketService.credentialsChanged(before, after, name);
+  section.expect('the same account needs no new socket', {
+    ok: !changed({ [ZONE]: { ...ACCOUNT } }),
+  });
+  section.expect('a new password needs a new socket', {
+    ok: changed({ [ZONE]: { ...ACCOUNT, PASSWORD: 'new' } }),
+  });
+  section.expect('a new username needs a new socket', {
+    ok: changed({ [ZONE]: { ...ACCOUNT, USERNAME: 'new' } }),
+  });
+  section.expect('a secondary account moved to another zone needs a new socket', {
+    ok: changed({ [SECONDARY]: { ...ACCOUNT, ZONE: 'EmpirefourkingdomsExGG_30' } }, SECONDARY),
+  });
+  section.expect('a ZONE naming the account itself is the same login', {
+    ok: !changed({ [ZONE]: { ...ACCOUNT, ZONE } }),
+  });
+}
+
 export async function runInstances(report: Report): Promise<void> {
   const section = report.section('instances');
   zoneResolution(section);
   secondarySocketIdentity(section);
+  credentialChanges(section);
 }
