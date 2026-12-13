@@ -132,6 +132,7 @@ services:
     volumes:
       - ./gge-tracker-backend-api:/app
       - /app/node_modules
+      - ./gge-tracker-backend-api/config:/app/config:ro
       - ${I18N_DIR:-../i18n}:/i18n-local:ro
 
   backend-express-rest-api-dev:
