@@ -21,6 +21,8 @@ import { CooldownPipe } from '@ggetracker-pipes/cooldown.pipe';
 import { DurationPipe } from '@ggetracker-pipes/duration.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
+import { AttackMarksService, AttackMarkTarget } from '@ggetracker-services/attack-marks.service';
+import { AttackMarkToggleComponent } from '@ggetracker-components/attack-mark-toggle/attack-mark-toggle.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideMessageCircleQuestionMark, LucideSearch, LucideX } from '@ggetracker-components/icon/lucide-icons';
@@ -52,6 +54,7 @@ import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
     DungeonAttackHistoryComponent,
     ViewSwitchComponent,
     LayeredSceneComponent,
+    AttackMarkToggleComponent,
   ],
   standalone: true,
   templateUrl: './tracker.component.html',
@@ -103,6 +106,7 @@ export class TrackerComponent extends GenericComponent {
   public selectedRealm: string[] = ['2'];
   public filterByKid: string[] = ['2'];
   private readonly localStorage = inject(LocalStorageService);
+  private readonly attackMarks = inject(AttackMarksService);
   private isListStale = false;
 
   constructor() {
@@ -340,6 +344,14 @@ export class TrackerComponent extends GenericComponent {
     return availableAt > now;
   }
 
+  public isAttacked(dungeon: Dungeon): boolean {
+    return this.attackMarks.isAttacked('dungeon', this.markTarget(dungeon));
+  }
+
+  public toggleAttacked(dungeon: Dungeon): void {
+    this.attackMarks.toggle('dungeon', this.markTarget(dungeon));
+  }
+
   public onStateChange(state: keyof typeof this.states): void {
     this.selectedState = state;
     this.filterByAttackCooldown = this.states[state];
@@ -495,6 +507,13 @@ export class TrackerComponent extends GenericComponent {
     return { label, value: String(value) };
   }
 
+  private markTarget(dungeon: Dungeon): AttackMarkTarget {
+    return {
+      key: `${dungeon.kid}:${dungeon.positionX}:${dungeon.positionY}`,
+      availableAt: new Date(dungeon.effectiveCooldownUntil).getTime(),
+    };
+  }
+
   private mapDungeonsFromApi(dungeons: ApiDungeonsResponse, rankFunction: (rank: number) => number): Dungeon[] {
     if (dungeons.pagination) {
       this.maxPage = dungeons.pagination.total_pages;
@@ -568,6 +587,7 @@ export class TrackerComponent extends GenericComponent {
       ['state', 'Etat', '', true],
       ['playerName', 'Attaqué par', '', true],
       ['availableDurationSeconds', 'Durée de disponibilité', '', true],
+      ['attacked', 'Attaquée', '', true],
     ];
   }
 }

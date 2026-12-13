@@ -129,7 +129,7 @@
               </tr>
               }
               @for (fort of forts; track fort.position) {
-              <tr [ngClass]="{'table-custom': isInCooldown(fort)}">
+              <tr [ngClass]="{'table-custom': isInCooldown(fort), 'storm-row--attacked': isAttacked(fort)}">
                 <td class="col-rank">
                   <span class="mobile-only">#</span>
                   {{ fort.rank }}
@@ -243,6 +243,12 @@
                   <div class="storm-sub">{{ 'unités' | translate }}</div>
                   } @else {
                   <span class="storm-sub">?</span>
+                  }
+                </td>
+                <td class="col-mark">
+                  @if (isAttacked(fort) || (!isSunk(fort) && !isInCooldown(fort))) {
+                  <span class="cell-label">{{ 'Attaquée' | translate }}</span>
+                  <app-attack-mark-toggle [attacked]="isAttacked(fort)" (toggled)="toggleAttacked(fort)" />
                   }
                 </td>
               </tr>

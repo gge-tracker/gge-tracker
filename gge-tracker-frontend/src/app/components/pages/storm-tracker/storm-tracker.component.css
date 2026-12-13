@@ -592,6 +592,10 @@ th {
   font-weight: 600;
 }
 
+.storm-row--attacked td:not(.col-mark) {
+  opacity: 0.45;
+}
+
 .storm-avail-progress {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 3px;
@@ -700,6 +704,18 @@ th {
     margin-left: auto;
     order: -1;
     text-align: right !important;
+  }
+
+  :host ::ng-deep #table-component .table-custom td.col-mark {
+    align-self: flex-end;
+    flex: 0 0 auto;
+    margin-left: auto;
+    order: 1;
+    text-align: right !important;
+  }
+
+  :host ::ng-deep #table-component .table-custom td.col-mark:empty {
+    display: none;
   }
 
   :host ::ng-deep #table-component .table-custom td.col-state .mono {

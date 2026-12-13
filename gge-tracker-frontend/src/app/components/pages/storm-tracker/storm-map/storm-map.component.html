@@ -72,6 +72,14 @@
         </dd>
         }
       </dl>
+      @if (fortCategoryOf(fort) === 'ready' || isAttacked(fort)) {
+      <button type="button" class="rmd-mark" [class.rmd-mark--on]="isAttacked(fort)"
+        [attr.aria-pressed]="isAttacked(fort)" [title]="'storm-attacked-hint' | translate"
+        (click)="toggleAttacked(fort)">
+        <svg class="rmd-mark-icon" [lucideIcon]="isAttacked(fort) ? CircleCheck : Circle"></svg>
+        {{ (isAttacked(fort) ? 'Attaquée' : 'Marquer comme attaquée') | translate }}
+      </button>
+      }
     </div>
     }
     @if (selectedIsle(); as isle) {

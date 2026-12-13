@@ -379,7 +379,23 @@ td, th {
   }
 }
 
+.dungeon-row--attacked td:not(.col-mark) {
+  opacity: 0.45;
+}
+
 @container tracker-table (max-width: 899.98px) {
+  :host ::ng-deep #table-component .table-custom td.col-mark {
+    align-self: flex-end;
+    flex: 0 0 auto;
+    margin-left: auto;
+    order: 1;
+    text-align: right !important;
+  }
+
+  :host ::ng-deep #table-component .table-custom td.col-mark:empty {
+    display: none;
+  }
+
   :host ::ng-deep #table-component .table-custom td.col-stat {
     align-self: flex-start;
     flex: 1 1 22%;

@@ -18,6 +18,8 @@ import {
   LucideChevronsDown as ChevronsDownData,
   LucideChevronsUp as ChevronsUpData,
   LucideChevronsUpDown as ChevronsUpDownData,
+  LucideCircle as CircleData,
+  LucideCircleCheck as CircleCheckData,
   LucideCircleX as CircleXData,
   LucideClock as ClockData,
   LucideCodeXml as CodeXmlData,
@@ -69,6 +71,8 @@ export const LucideChevronRight = ChevronRightData as LucideIconData;
 export const LucideChevronsDown = ChevronsDownData as LucideIconData;
 export const LucideChevronsUp = ChevronsUpData as LucideIconData;
 export const LucideChevronsUpDown = ChevronsUpDownData as LucideIconData;
+export const LucideCircle = CircleData as LucideIconData;
+export const LucideCircleCheck = CircleCheckData as LucideIconData;
 export const LucideCircleX = CircleXData as LucideIconData;
 export const LucideClock = ClockData as LucideIconData;
 export const LucideCodeXml = CodeXmlData as LucideIconData;

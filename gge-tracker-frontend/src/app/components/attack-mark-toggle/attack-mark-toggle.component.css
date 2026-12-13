@@ -1,0 +1,50 @@
+:host {
+  display: inline-flex;
+}
+
+.attack-mark {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.62);
+  display: inline-flex;
+  height: 40px;
+  justify-content: center;
+  transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  width: 40px;
+}
+
+.attack-mark .lucide {
+  height: 26px;
+  width: 26px;
+}
+
+.attack-mark:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #93c5fd;
+}
+
+.attack-mark:active {
+  transform: scale(0.9);
+}
+
+.attack-mark:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+  outline: none;
+}
+
+.attack-mark--on {
+  color: #eff6ff;
+}
+
+.attack-mark--on ::ng-deep circle {
+  fill: #3b82f6;
+  stroke: #3b82f6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attack-mark {
+    transition: none;
+  }
+}
