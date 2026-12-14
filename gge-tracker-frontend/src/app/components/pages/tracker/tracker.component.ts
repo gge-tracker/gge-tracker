@@ -34,6 +34,15 @@ import {
 import Modal from 'bootstrap/js/src/modal.js';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
+const RANK_COLUMN_WIDTH = '56px';
+const DUNGEON_COLUMN_WIDTHS: Record<string, string> = {
+  position: '152px',
+  distance: '96px',
+  state: '24%',
+  availableDurationSeconds: '136px',
+  attacked: '104px',
+};
+
 @Component({
   selector: 'app-tracker',
   imports: [
@@ -87,6 +96,7 @@ export class TrackerComponent extends GenericComponent {
   public maxPage: number | null = null;
   public page = 1;
   public headers: [string, string, string, boolean][] = [];
+  public columnWidths: (string | null)[] = [];
   public dungeons: Dungeon[] = [];
   public dungeonsMeta: ApiDungeonsMetaResponse | null = null;
   public filterByPlayerName: string | null = null;
@@ -589,5 +599,6 @@ export class TrackerComponent extends GenericComponent {
       ['availableDurationSeconds', 'Durée de disponibilité', '', true],
       ['attacked', 'Attaquée', '', true],
     ];
+    this.columnWidths = [RANK_COLUMN_WIDTH, ...this.headers.map(([key]) => DUNGEON_COLUMN_WIDTHS[key] ?? null)];
   }
 }

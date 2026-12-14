@@ -96,7 +96,7 @@
         } @else {
         <div class="flex flex-col justify-between gap-6 mt-2">
           <app-table [sort]="''" [reverse]="false" [isInLoading]="isInLoading" [maxPage]="maxPage!" [page]="page"
-            [search]="''" [headers]="headers" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()"
+            [search]="''" [headers]="headers" [columnWidths]="columnWidths" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()"
             (nextPage)="nextPage()">
             @if (dungeons.length === 0 && !isInLoading) {
             <tr>
@@ -104,7 +104,7 @@
             </tr>
             }
             @for (dungeon of dungeons; track dungeon) {
-            <tr [ngClass]="{'table-custom': isInCooldown(dungeon), 'dungeon-row--attacked': isAttacked(dungeon)}">
+            <tr class="dungeon-row" [ngClass]="{'table-custom': isInCooldown(dungeon), 'dungeon-row--attacked': isAttacked(dungeon)}">
               <td class="col-rank">
                 <span class="mobile-only">#</span>
                 {{ dungeon.rank }}
@@ -151,8 +151,8 @@
               <td class="col-stat">
                 <span class="cell-label">{{ 'Attaqué par' | translate }}</span>
                 @if (isInCooldown(dungeon)) {
-                <span>
-                  {{ dungeon.playerName }}
+                <span class="dungeon-attacker">
+                  <span class="dungeon-attacker__name" [title]="dungeon.playerName">{{ dungeon.playerName }}</span>
                   <button type="button" class="pointer modal-info button-reset"
                     [title]="'Cliquez pour plus d\'informations' | translate"
                     (click)="selectAttackHistoryPlayer(dungeon.playerId, dungeon.playerName)"

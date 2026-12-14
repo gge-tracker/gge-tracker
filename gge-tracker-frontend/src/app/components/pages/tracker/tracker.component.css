@@ -383,6 +383,54 @@ td, th {
   opacity: 0.45;
 }
 
+.dungeon-attacker {
+  align-items: center;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.dungeon-attacker__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dungeon-attacker .modal-info {
+  flex-shrink: 0;
+}
+
+@container tracker-table (min-width: 900px) {
+  :host ::ng-deep #table-component .table-custom {
+    table-layout: fixed;
+  }
+
+  .dungeon-row {
+    height: 51px;
+  }
+
+  :host ::ng-deep #table-component .table-custom .dungeon-row td {
+    overflow: hidden;
+    padding-left: 6px;
+    padding-right: 6px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :host ::ng-deep #table-component .table-custom .dungeon-row td.col-name {
+    white-space: normal;
+  }
+
+  .col-name span {
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    display: -webkit-box;
+    line-height: 1.2;
+    overflow: hidden;
+    text-align: left;
+  }
+}
+
 @container tracker-table (max-width: 899.98px) {
   :host ::ng-deep #table-component .table-custom td.col-mark {
     align-self: flex-end;

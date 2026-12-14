@@ -15,8 +15,17 @@
       }
     </div>
   }
-  <div class="col-12 overflow-auto">
-    <table class="table-custom position-relative">
+  <div class="col-12 overflow-auto table-scroll">
+    <div class="table-progress" [class.is-active]="dimmed()" aria-hidden="true"></div>
+    <table class="table-custom position-relative" [class.is-dimmed]="dimmed()" [class.is-settled]="settled()"
+      [attr.aria-busy]="isInLoading() ? 'true' : null">
+      @if (columnWidths().length > 0) {
+        <colgroup>
+          @for (width of columnWidths(); track $index) {
+            <col [style.width]="width" />
+          }
+        </colgroup>
+      }
       <ng-template #sortTemplate let-currentSort="sort" let-currentReverse="reverse">
         <span class="sort d-md-inline-block d-block">
           @if (sort() === currentSort && !reverse()) {
@@ -57,7 +66,7 @@
           }
         </tr>
       </thead>
-      <tbody>
+      <tbody #body>
         <ng-content></ng-content>
       </tbody>
     </table>
