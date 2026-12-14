@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
+import { DecimalPipe, NgClass } from '@angular/common';
+import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
@@ -73,7 +74,7 @@ interface StormIsleRow extends StormIsle {
     CooldownPipe,
     DurationPipe,
     FormsModule,
-    DatePipe,
+    TimeAgoComponent,
     DecimalPipe,
     ModalFormGroupComponent,
     StormMapComponent,

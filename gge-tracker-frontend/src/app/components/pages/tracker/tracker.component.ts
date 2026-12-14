@@ -1,4 +1,5 @@
-import { DatePipe, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
+import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.component';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
@@ -57,7 +58,7 @@ const DUNGEON_COLUMN_WIDTHS: Record<string, string> = {
     CooldownPipe,
     DurationPipe,
     FormsModule,
-    DatePipe,
+    TimeAgoComponent,
     ModalFormGroupComponent,
     DungeonMapComponent,
     DungeonAttackHistoryComponent,

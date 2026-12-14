@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
+import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -34,7 +35,7 @@ const SUGGESTION_DELAY_MS = 250;
 @Component({
   selector: 'app-realm-map-shell',
   standalone: true,
-  imports: [PunctuationPipe, FormsModule, TranslatePipe, DatePipe, DecimalPipe, RealmMapComponent],
+  imports: [PunctuationPipe, FormsModule, TranslatePipe, DecimalPipe, RealmMapComponent, TimeAgoComponent],
   templateUrl: './realm-map-shell.component.html',
   styleUrl: './realm-map-shell.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
