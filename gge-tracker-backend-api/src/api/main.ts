@@ -5184,6 +5184,16 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *           type: integer
  *           minimum: 1
  *           maximum: 30
+ *       - name: switchedAllianceDays
+ *         in: query
+ *         description: |
+ *           Only players now in an alliance other than one they left within this many days
+ *           A value outside 1-30 is ignored
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 30
  *       - name: protectionFilter
  *         in: query
  *         description: |

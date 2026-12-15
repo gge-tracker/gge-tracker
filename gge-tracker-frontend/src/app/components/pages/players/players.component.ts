@@ -30,9 +30,10 @@ type PlayersScope = 'server' | 'global';
 
 type FilterField = 'honor' | 'loot' | 'level' | 'might' | 'mightAllTime' | 'fame' | 'castleCount' | 'allianceMight';
 
-type PlayersPreset = 'recruits' | 'recentlyLeft' | 'inactiveTargets';
+type PlayersPreset = 'recruits' | 'recentlyLeft' | 'switchedAlliance' | 'inactiveTargets';
 
 const RECENTLY_LEFT_DAYS = '7';
+const SWITCHED_ALLIANCE_DAYS = '7';
 
 interface FormFilters {
   minHonor: string;
@@ -58,6 +59,7 @@ interface FormFilters {
   inactiveFilter: string;
   ruinFilter: string;
   leftAllianceDays: string;
+  switchedAllianceDays: string;
   playerCastleDistance: string;
   allianceRankFilter: string[];
 }
@@ -185,6 +187,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     inactiveFilter: '1',
     ruinFilter: '-1',
     leftAllianceDays: '',
+    switchedAllianceDays: '',
     playerCastleDistance: '',
     allianceRankFilter: ['0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
     kingdomFilter: ['999'],
@@ -194,6 +197,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   public readonly ArrowBigRightDash = LucideArrowBigRightDash;
   public readonly serverService = inject(ServerService);
   public readonly recentlyLeftDays = RECENTLY_LEFT_DAYS;
+  public readonly switchedAllianceDays = SWITCHED_ALLIANCE_DAYS;
   public displayFormValues = {
     might: { min: '', max: '' },
     mightAllTime: { min: '', max: '' },
@@ -478,7 +482,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
 
   public get activePreset(): PlayersPreset | null {
     const current = JSON.stringify({ ...this.formFilters, isFiltered: false });
-    const presets: PlayersPreset[] = ['recruits', 'recentlyLeft', 'inactiveTargets'];
+    const presets: PlayersPreset[] = ['recruits', 'recentlyLeft', 'switchedAlliance', 'inactiveTargets'];
     return presets.find((preset) => JSON.stringify(this.presetState(preset)) === current) ?? null;
   }
 
@@ -488,6 +492,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
 
   public onAllianceFilterChanged(value: string): void {
     if (value !== '0') this.formFilters.leftAllianceDays = '';
+    if (value !== '1') this.formFilters.switchedAllianceDays = '';
   }
 
   public togglePreset(preset: PlayersPreset): void {
@@ -707,6 +712,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     base.inactiveFilter = '1';
     base.playerCastleDistance = '';
     base.leftAllianceDays = '';
+    base.switchedAllianceDays = '';
     base.allianceRankFilter = base.allianceRankFilter.map(() => '0');
     base.kingdomFilter = ['999'];
     base.isFiltered = false;
@@ -717,6 +723,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     const filters = {
       recruits: { allianceFilter: '0', banFilter: '0' },
       recentlyLeft: { allianceFilter: '0', banFilter: '0', leftAllianceDays: RECENTLY_LEFT_DAYS },
+      switchedAlliance: { allianceFilter: '1', banFilter: '0', switchedAllianceDays: SWITCHED_ALLIANCE_DAYS },
       inactiveTargets: {
         inactiveFilter: '0',
         protectionFilter: '0',
@@ -815,6 +822,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     }
     if (this.formFilters.playerCastleDistance) filters['playerNameForDistance'] = this.formFilters.playerCastleDistance;
     if (this.formFilters.leftAllianceDays) filters['leftAllianceDays'] = this.formFilters.leftAllianceDays;
+    if (this.formFilters.switchedAllianceDays) filters['switchedAllianceDays'] = this.formFilters.switchedAllianceDays;
     if (this.formFilters.allianceRankFilter.includes('1')) {
       filters['allianceRankFilter'] = this.formFilters.allianceRankFilter
         .map((value, index) => (value === '1' ? index : null))

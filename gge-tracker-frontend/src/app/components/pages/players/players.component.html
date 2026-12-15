@@ -70,6 +70,14 @@
                   <span class="filter-preset-hint">{{ 'recently-left-hint' | translate: { days: recentlyLeftDays } }}</span>
                 </span>
               </button>
+              <button type="button" class="filter-preset" [class.filter-preset--on]="activePreset === 'switchedAlliance'"
+                [attr.aria-pressed]="activePreset === 'switchedAlliance'" (click)="togglePreset('switchedAlliance')">
+                <i class="fa-solid fa-right-left filter-preset-icon" aria-hidden="true"></i>
+                <span class="filter-preset-text">
+                  <span class="filter-preset-name">{{ 'Changements d\'alliance' | translate }}</span>
+                  <span class="filter-preset-hint">{{ 'switched-alliance-hint' | translate: { days: switchedAllianceDays } }}</span>
+                </span>
+              </button>
               <button type="button" class="filter-preset" [class.filter-preset--on]="activePreset === 'inactiveTargets'"
                 [attr.aria-pressed]="activePreset === 'inactiveTargets'" (click)="togglePreset('inactiveTargets')">
                 <i class="fa-solid fa-crosshairs filter-preset-icon" aria-hidden="true"></i>
@@ -258,6 +266,19 @@
                   <label class="filter-switch-option is-filter" for="leftAlliance7">{{ 'Derniers 7 jours' | translate }}</label>
                   <input type="radio" class="filter-switch-input" id="leftAlliance30" name="leftAlliance" value="30" [(ngModel)]="formFilters.leftAllianceDays">
                   <label class="filter-switch-option is-filter" for="leftAlliance30">{{ 'Derniers 30 jours' | translate }}</label>
+                </div>
+              </div>
+              }
+              @if (formFilters.allianceFilter === '1') {
+              <div class="filter-switch">
+                <span class="filter-switch-label"><img src="/assets/min-alliance.png" alt="">{{ 'A changé d\'alliance' | translate }}</span>
+                <div class="filter-switch-options" role="radiogroup" [attr.aria-label]="'A changé d\'alliance' | translate">
+                  <input type="radio" class="filter-switch-input" id="switchedAllianceAny" name="switchedAlliance" value="" [(ngModel)]="formFilters.switchedAllianceDays">
+                  <label class="filter-switch-option" for="switchedAllianceAny">{{ 'Pas de filtre' | translate }}</label>
+                  <input type="radio" class="filter-switch-input" id="switchedAlliance7" name="switchedAlliance" value="7" [(ngModel)]="formFilters.switchedAllianceDays">
+                  <label class="filter-switch-option is-filter" for="switchedAlliance7">{{ 'Derniers 7 jours' | translate }}</label>
+                  <input type="radio" class="filter-switch-input" id="switchedAlliance30" name="switchedAlliance" value="30" [(ngModel)]="formFilters.switchedAllianceDays">
+                  <label class="filter-switch-option is-filter" for="switchedAlliance30">{{ 'Derniers 30 jours' | translate }}</label>
                 </div>
               </div>
               }

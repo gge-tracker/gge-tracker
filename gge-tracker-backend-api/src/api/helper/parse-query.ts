@@ -169,6 +169,7 @@ export interface QuerySchema {
   kingdomFilter: QueryField<number[] | undefined>;
   stormyIslandsFilter: QueryField<number | undefined>;
   leftAllianceDays: QueryField<number | undefined>;
+  switchedAllianceDays: QueryField<number | undefined>;
 }
 
 export const querySchema = (limits: {
@@ -215,6 +216,7 @@ export const querySchema = (limits: {
   maxActivePlayerCount: qNumber({ min: 0, max: 65 }),
   search: qString({ max: 40 }),
   leftAllianceDays: qNumber({ min: 1, max: 30 }),
+  switchedAllianceDays: qNumber({ min: 1, max: 30 }),
 });
 
 type InferSchema<T> = {
