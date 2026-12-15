@@ -145,6 +145,7 @@ export class EventsComponent extends GenericComponent {
 
   private async loadList(): Promise<void> {
     this.cardLoading = true;
+    if (this.events.length === 0) this.isInLoading = true;
     try {
       const response = await this.apiRestService.getEventList(this.page, this.listType ?? undefined, this.game);
       if (!response.success) throw new Error(response.error);
