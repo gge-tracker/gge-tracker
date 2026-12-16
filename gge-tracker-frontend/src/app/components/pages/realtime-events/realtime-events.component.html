@@ -1,0 +1,249 @@
+<div class="realtime">
+  <header class="realtime-hero">
+    <h1>{{ 'Classements en direct' | translate }}</h1>
+    <p>{{ 'realtime-intro' | translate }}</p>
+  </header>
+
+  <nav class="realtime-events" [attr.aria-label]="'Événement' | translate">
+    @for (event of events; track event.slug) {
+    <button type="button" class="realtime-event" [class.is-on]="event.slug === selectedEvent"
+      [attr.aria-pressed]="event.slug === selectedEvent" (click)="selectEvent(event.slug)">
+      <span class="realtime-event-icon">
+        <img [src]="event.icon" alt="" width="34" height="34">
+        @if (overview.get(event.slug)?.running) {
+        <span class="realtime-event-live" [attr.title]="'En cours' | translate"></span>
+        }
+      </span>
+      <span>{{ event.label | translate }}</span>
+    </button>
+    }
+  </nav>
+
+  <section class="realtime-status" [class.is-live]="selectedOverview?.running">
+    <span class="realtime-status-event">
+      <img [src]="selectedTab.icon" alt="" width="40" height="40">
+      <strong>{{ selectedTab.label | translate }}</strong>
+    </span>
+    @if (selectedOverview?.running) {
+    <span class="realtime-badge is-live"><span class="realtime-dot" aria-hidden="true"></span>{{ 'En cours' | translate }}</span>
+    } @else if (overviewLoaded) {
+    <span class="realtime-badge">{{ 'realtime-not-running' | translate }}</span>
+    }
+    @if (selectedOverview?.last_reading_at; as lastReading) {
+    <span class="realtime-muted">
+      {{ 'Dernière lecture' | translate | punctuation: ':' }} <app-time-ago [at]="lastReading" />
+    </span>
+    }
+    <span class="realtime-status-actions">
+      <a class="realtime-link" routerLink="/event-thresholds" [queryParams]="{ event: selectedEvent }">
+        {{ 'Seuils des événements' | translate }}
+      </a>
+      <button type="button" class="realtime-toggle" [class.is-on]="autoRefresh" [attr.aria-pressed]="autoRefresh"
+        (click)="toggleAutoRefresh()">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        {{ 'Actualisation auto' | translate }}
+      </button>
+    </span>
+  </section>
+
+  <div class="realtime-toolbar">
+    <div class="realtime-views" role="group" [attr.aria-label]="'Affichage' | translate">
+      <button type="button" [class.is-on]="view === 'live'" [attr.aria-pressed]="view === 'live'"
+        [disabled]="!isLiveAvailable" [title]="isLiveAvailable ? '' : ('realtime-not-running' | translate)"
+        (click)="selectView('live')">
+        <span class="realtime-dot" [class.is-idle]="!isLiveAvailable" aria-hidden="true"></span>{{ 'En direct' | translate }}
+      </button>
+      <button type="button" [class.is-on]="view === 'hourly'" [attr.aria-pressed]="view === 'hourly'"
+        (click)="selectView('hourly')">
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>{{ 'Historique horaire' | translate }}
+      </button>
+    </div>
+    <form class="realtime-search" (ngSubmit)="search()">
+      <input type="search" name="searchName" maxlength="40" [(ngModel)]="searchName"
+        [placeholder]="'Rechercher un joueur' | translate" [attr.aria-label]="'Rechercher un joueur' | translate">
+      <button type="submit" [disabled]="!searchName.trim()" [attr.aria-label]="'Rechercher' | translate">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      </button>
+    </form>
+  </div>
+
+  @if (searchMessage) {
+  <p class="realtime-notice">{{ searchMessage | translate: { name: searchName } }}</p>
+  }
+
+  @if (view === 'live') {
+  @if (bracketsStrongestFirst; as brackets) {
+  <div class="realtime-brackets" role="group" [attr.aria-label]="'Catégorie' | translate">
+    @for (item of brackets; track item.bracket) {
+    <button type="button" class="realtime-bracket" [class.is-on]="item.bracket === bracket"
+      [attr.aria-pressed]="item.bracket === bracket" [disabled]="!item.participants"
+      [style.--tier]="item.bracket / brackets.length" (click)="selectBracket(item.bracket)">
+      <span class="realtime-bracket-name">{{ 'Catégorie' | translate }} {{ item.bracket }}</span>
+      <span class="realtime-bracket-count">{{ item.participants ?? 0 | number }} {{ 'participants' | translate }}</span>
+      @if (item.leader; as leader) {
+      <span class="realtime-bracket-leader" [title]="full(leader.points)">
+        <i class="fa-solid fa-crown" aria-hidden="true"></i> {{ leader.player_name }} · {{ compact(leader.points) }}
+      </span>
+      }
+    </button>
+    }
+  </div>
+  }
+  @if (isFallback) {
+  <p class="realtime-notice is-warning">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    {{ (failureKey ?? 'realtime-failure-unreachable') | translate }}
+    {{ 'realtime-fallback' | translate }}
+    @if (ranking?.read_at; as readAt) {
+    <strong>{{ readAt | date: 'EEE HH:mm' }}</strong>
+    }
+  </p>
+  } @else if (ranking?.read_at; as readAt) {
+  <p class="realtime-read-at">
+    <span class="realtime-dot" aria-hidden="true"></span>
+    {{ 'Lu dans le jeu' | translate }} <app-time-ago [at]="readAt" />
+  </p>
+  }
+  } @else {
+  <form class="realtime-filters" (ngSubmit)="applyHourlyFilters()">
+    @if (hourly?.occurrences?.length) {
+    <label>
+      <span>{{ 'Édition' | translate }}</span>
+      <select name="occurrence" [ngModel]="selectedOccurrence?.started_at"
+        (ngModelChange)="selectOccurrence($event)">
+        @for (occurrence of hourly!.occurrences; track occurrence.started_at) {
+        <option [value]="occurrence.started_at">{{ occurrence.started_at | date: 'd MMM yy' }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>{{ 'Lecture' | translate }}</span>
+      <select name="reading" [ngModel]="hourlyAt" (ngModelChange)="selectReading($event)">
+        @for (reading of selectedOccurrence?.readings ?? []; track reading) {
+        <option [value]="reading">{{ reading | date: 'EEE d HH:mm' }}</option>
+        }
+      </select>
+    </label>
+    }
+    <label>
+      <span>{{ 'Niveau' | translate }}</span>
+      <span class="realtime-range">
+        <input type="number" name="levelMin" min="0" max="70" [(ngModel)]="hourlyForm.levelMin" placeholder="min">
+        <input type="number" name="levelMax" min="0" max="70" [(ngModel)]="hourlyForm.levelMax" placeholder="max">
+      </span>
+    </label>
+    <label>
+      <span>{{ 'Niveau légendaire' | translate }}</span>
+      <span class="realtime-range">
+        <input type="number" name="legendaryMin" min="0" max="2000" [(ngModel)]="hourlyForm.legendaryMin"
+          placeholder="min">
+        <input type="number" name="legendaryMax" min="0" max="2000" [(ngModel)]="hourlyForm.legendaryMax"
+          placeholder="max">
+      </span>
+    </label>
+    <label>
+      <span>{{ 'Joueur' | translate }}</span>
+      <input type="search" name="hourlyName" maxlength="40" [(ngModel)]="hourlyForm.name">
+    </label>
+    <span class="realtime-filters-actions">
+      <button type="submit" class="realtime-apply">{{ 'Appliquer' | translate }}</button>
+      <button type="button" class="realtime-link" (click)="clearHourlyFilters()">{{ 'Réinitialiser' | translate }}</button>
+    </span>
+  </form>
+  <p class="realtime-note">{{ 'realtime-hourly-note' | translate }}</p>
+  }
+
+  <section class="realtime-card">
+    <app-table sort="" [reverse]="false" search="" [page]="page" [maxPage]="maxPage" [isInLoading]="isInLoading"
+      [headers]="tableHeaders" (navigateToPage)="goToPage($event)" (previousPage)="goToPage(page - 1)"
+      (nextPage)="goToPage(page + 1)">
+      @for (row of rows; track row.player_id) {
+      <tr class="realtime-row" [class.is-highlighted]="row.player_id === highlightedPlayerId">
+        <td class="col-rank">
+          <span class="mobile-only">#</span>
+          {{ row.rank }}
+          @if (row.overall_rank && row.overall_rank !== row.rank) {
+          <span class="realtime-overall" [title]="'Rang global' | translate">{{ row.overall_rank }}</span>
+          }
+        </td>
+        <td class="col-name">
+          <span class="realtime-player">
+            @if (row.tracked) {
+            <a class="name-link" [routerLink]="['/player', row.player_id]">{{ row.player_name }}</a>
+            } @else {
+            <span class="name">{{ row.player_name }}</span>
+            }
+            @if (row.alliance_name) {
+            <a class="realtime-alliance" [routerLink]="['/alliance', row.alliance_id]"
+             >{{ row.alliance_name }}</a>
+            }
+          </span>
+        </td>
+        <td class="col-level">
+          @if (row.level !== null) {
+          <div class="level-box" [class.level-legendary]="row.legendary_level">
+            <span class="level-main">{{ row.level }}</span>
+            @if (row.legendary_level) {
+            <div class="level-separator"></div>
+            <span class="level-legendary" [attr.data-level]="row.legendary_level">{{ row.legendary_level }}</span>
+            }
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="realtime-points" [title]="full(row.points)">
+          <span class="cell-label">{{ 'Points' | translate }}</span>
+          {{ compact(row.points) }}
+          @if (isPersonalBest(row)) {
+          <span class="realtime-record" [title]="'Nouveau record' | translate">
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
+          </span>
+          }
+          @if (row.gained_since_reading && row.progress; as progress) {
+          <span class="realtime-gain" [class.is-up]="row.gained_since_reading > 0"
+            [title]="'realtime-gain-hint' | translate: { time: (progress.last_reading_at | date: 'HH:mm') }">
+            {{ signedCompact(row.gained_since_reading) }}
+          </span>
+          }
+        </td>
+        @if (showProgress) {
+        <td>
+          @if (row.progress; as progress) {
+          <span class="realtime-progress"
+            [title]="progress.pace_since ? ('realtime-pace-hint' | translate: { time: (progress.pace_since | date: 'HH:mm') }) : ''">
+            <app-realtime-sparkline [values]="sparklineOf(row)" />
+            @if (progress.points_per_hour !== null) {
+            <span class="realtime-pace" [class.is-up]="progress.points_per_hour > 0">{{ progress.points_per_hour === 0 ? '0' : compact(progress.points_per_hour) }}/h</span>
+            }
+          </span>
+          }
+        </td>
+        }
+        <td class="col-metric">
+          @if (row.past; as past) {
+          <div class="metric"
+            [title]="'realtime-record-hint' | translate: { share: recordShare(row), played: past.occurrences_played, count: past.occurrences_count }">
+            <div class="metric-header">
+              <span class="metric-current">{{ recordShare(row) }}%</span>
+              <span class="metric-max" [title]="full(past.best_points)">{{ compact(past.best_points) }}</span>
+            </div>
+            <div class="metric-bar-bg">
+              <div class="metric-bar bar-yellow" [style.width.%]="recordShare(row)"></div>
+            </div>
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+      </tr>
+      } @empty {
+      <tr>
+        <td [attr.colspan]="tableHeaders.length + 1" class="no-data">
+          {{ (isInLoading ? 'Chargement' : 'Aucun joueur trouvé') | translate }}
+        </td>
+      </tr>
+      }
+    </app-table>
+  </section>
+</div>

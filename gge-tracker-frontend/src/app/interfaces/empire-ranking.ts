@@ -2075,6 +2075,114 @@ export interface ApiEventThresholdsResponse {
   comparable_since?: string | null;
 }
 
+export type ApiRealtimeEventSlug = 'nomad' | 'samurai' | 'bloodcrow' | 'war-realms' | 'berimond-kingdom';
+
+export type ApiRealtimeSource = 'live' | 'hourly';
+
+export type ApiRealtimeFailure = 'game_unreachable' | 'no_answer' | 'busy' | 'not_running';
+
+export interface ApiRealtimeBracket {
+  bracket: number;
+  participants: number | null;
+  leader: { player_name: string; points: number } | null;
+}
+
+export interface ApiRealtimeEventOverview {
+  event: ApiRealtimeEventSlug;
+  running: boolean;
+  source: ApiRealtimeSource;
+  failure?: ApiRealtimeFailure;
+  last_reading_at: string | null;
+  brackets: ApiRealtimeBracket[] | null;
+}
+
+export interface ApiRealtimeOverviewResponse {
+  server: string;
+  game: 'ep' | 'e4k';
+  read_at: string;
+  events: ApiRealtimeEventOverview[];
+}
+
+export interface ApiRealtimeReading {
+  at: string;
+  points: number;
+}
+
+export interface ApiRealtimeRow {
+  rank: number;
+  overall_rank?: number | null;
+  points: number;
+  player_id: string;
+  player_name: string;
+  level: number | null;
+  legendary_level: number | null;
+  might: number | null;
+  alliance_id: string | null;
+  alliance_name: string | null;
+  castle: { x: number; y: number } | null;
+  tracked: boolean;
+  gained_since_reading: number | null;
+  progress: {
+    last_reading_at: string;
+    last_reading_points: number;
+    points_per_hour: number | null;
+    pace_since: string | null;
+    series: ApiRealtimeReading[];
+  } | null;
+  past: { best_points: number; occurrences_played: number; occurrences_count: number } | null;
+}
+
+export interface ApiRealtimeOccurrence {
+  started_at: string;
+  ended_at: string;
+  running: boolean;
+  readings: string[];
+}
+
+export interface ApiRealtimeRankingResponse {
+  event: ApiRealtimeEventSlug;
+  source: ApiRealtimeSource;
+  failure?: ApiRealtimeFailure;
+  read_at: string | null;
+  bracket: number | null;
+  running?: boolean;
+  pagination: ApiPagination;
+  rows: ApiRealtimeRow[];
+}
+
+export interface ApiRealtimeSearchResponse {
+  event: ApiRealtimeEventSlug;
+  source: ApiRealtimeSource;
+  failure?: ApiRealtimeFailure;
+  found: boolean;
+  bracket?: number | null;
+  rank?: number;
+  page?: number;
+  rows: ApiRealtimeRow[];
+}
+
+export interface ApiRealtimeHourlyResponse {
+  event: ApiRealtimeEventSlug;
+  source: 'hourly';
+  read_at: string | null;
+  running: boolean;
+  occurrence: ApiRealtimeOccurrence | null;
+  occurrences: ApiRealtimeOccurrence[];
+  pagination: ApiPagination;
+  total_participants: number;
+  rows: ApiRealtimeRow[];
+}
+
+export interface ApiRealtimeHourlyFilters {
+  at?: string;
+  level_min?: number;
+  level_max?: number;
+  legendary_min?: number;
+  legendary_max?: number;
+  name?: string;
+  page: number;
+}
+
 export type ApiReleaseItemKind = 'new' | 'improved' | 'servers' | 'translations' | 'fixed';
 
 export type ApiReleaseChangeKind = 'new' | 'changed' | 'legacy' | 'removed';

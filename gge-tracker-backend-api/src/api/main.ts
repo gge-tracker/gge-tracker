@@ -4149,6 +4149,332 @@ protectedRoutes.get('/event-thresholds/:eventName', routingInstance.getEventThre
 
 /**
  * @swagger
+ * /realtime/events:
+ *   get:
+ *     summary: Kingdom events running now, read from the game
+ *     description: |
+ *       For every kingdom event of the server named by the `gge-server` header: whether it runs, and while it does,
+ *       each bracket's participant count and leader as the game ranks them now
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *     responses:
+ *       '200':
+ *         description: The events of the server
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [server, game, read_at, events]
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 game:
+ *                   type: string
+ *                   enum: [ep, e4k]
+ *                 read_at:
+ *                   type: string
+ *                   format: date-time
+ *                 events:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [event, running, source, last_reading_at, brackets]
+ *                     properties:
+ *                       event:
+ *                         type: string
+ *                       running:
+ *                         type: boolean
+ *                       source:
+ *                         type: string
+ *                         enum: [live, hourly]
+ *                       failure:
+ *                         type: string
+ *                         enum: [game_unreachable, no_answer, busy]
+ *                         description: Why the game could not be read, when source is hourly
+ *                       last_reading_at:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: The last stored hourly reading
+ *                       brackets:
+ *                         type: array
+ *                         nullable: true
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             bracket:
+ *                               type: integer
+ *                             participants:
+ *                               type: integer
+ *                               nullable: true
+ *                             leader:
+ *                               type: object
+ *                               nullable: true
+ *                               properties:
+ *                                 player_name:
+ *                                   type: string
+ *                                 points:
+ *                                   type: number
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/realtime/events', routingInstance.getRealtimeOverview.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events/{eventName}/ranking:
+ *   get:
+ *     summary: One bracket of a kingdom event as the game ranks it now
+ *     description: |
+ *       Fifteen ranks of one bracket, read from the game, each joined with what GGE Tracker
+ *       stored: the hourly readings of the running occurrence and the best score of the past ones.
+ *       When the game cannot be read, `source` is `hourly`, `failure` says why, `bracket` is null and the rows are
+ *       the last stored reading ranked by points across every bracket.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: bracket
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 5
+ *           default: 1
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       '200':
+ *         description: The ranking page
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, source, read_at, bracket, pagination, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 source:
+ *                   type: string
+ *                   enum: [live, hourly]
+ *                 failure:
+ *                   type: string
+ *                   enum: [game_unreachable, no_answer, busy]
+ *                 read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 bracket:
+ *                   type: integer
+ *                   nullable: true
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeRankingRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/realtime/events/:eventName/ranking', routingInstance.getRealtimeRanking.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events/{eventName}/search:
+ *   get:
+ *     summary: Find a player in the live ranking of a kingdom event
+ *     description: |
+ *       Asks every bracket for the exact player name and answers the ranks around them, with their bracket, rank
+ *       and page. When no bracket ranks that exact name, or the game cannot be read, it answers the players of
+ *       the last stored reading whose name contains it, with `source` `hourly`.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: name
+ *         required: true
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *     responses:
+ *       '200':
+ *         description: The search result
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, source, found, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 source:
+ *                   type: string
+ *                   enum: [live, hourly]
+ *                 failure:
+ *                   type: string
+ *                   enum: [game_unreachable, no_answer, busy]
+ *                 found:
+ *                   type: boolean
+ *                 bracket:
+ *                   type: integer
+ *                   nullable: true
+ *                 rank:
+ *                   type: integer
+ *                 page:
+ *                   type: integer
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeRankingRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/realtime/events/:eventName/search', routingInstance.searchRealtimePlayer.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events/{eventName}/hourly:
+ *   get:
+ *     summary: A stored hourly reading of a kingdom event, filtered by level
+ *     description: |
+ *       Every player of one stored reading, ranked by points, with their current level, legendary level and
+ *       alliance.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: at
+ *         schema:
+ *           type: string
+ *           format: date-time
+ *       - in: query
+ *         name: level_min
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 70
+ *       - in: query
+ *         name: level_max
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 70
+ *       - in: query
+ *         name: legendary_min
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2000
+ *       - in: query
+ *         name: legendary_max
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2000
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - in: query
+ *         name: alliance_id
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       '200':
+ *         description: The reading
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, source, read_at, running, occurrence, occurrences, pagination, total_participants, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 source:
+ *                   type: string
+ *                   enum: [hourly]
+ *                 read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 running:
+ *                   type: boolean
+ *                 occurrence:
+ *                   allOf:
+ *                     - $ref: '#/components/schemas/RealtimeOccurrence'
+ *                   nullable: true
+ *                 occurrences:
+ *                   type: array
+ *                   description: The latest occurrences, newest first
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeOccurrence'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 total_participants:
+ *                   type: integer
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeRankingRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/realtime/events/:eventName/hourly', routingInstance.getRealtimeHourly.bind(routingInstance));
+
+/**
+ * @swagger
  * /cartography/size/{size}:
  *   get:
  *     summary: Retrieve cartography information based on the size

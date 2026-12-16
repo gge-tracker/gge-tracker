@@ -9,6 +9,12 @@ import {
   ApiResponse,
   ApiEventThresholdSlug,
   ApiEventThresholdsResponse,
+  ApiRealtimeEventSlug,
+  ApiRealtimeHourlyFilters,
+  ApiRealtimeHourlyResponse,
+  ApiRealtimeOverviewResponse,
+  ApiRealtimeRankingResponse,
+  ApiRealtimeSearchResponse,
   ApiTop3EventsById,
   ApiPlayersResponse,
   ApiGlobalAlliancesResponse,
@@ -974,6 +980,44 @@ export class ApiRestService {
       `${ApiRestService.apiUrl}event-thresholds/${event}`,
       true,
       options,
+    );
+  }
+
+  public async getRealtimeOverview(): Promise<ApiResponse<ApiRealtimeOverviewResponse>> {
+    return this.apiFetch<ApiRealtimeOverviewResponse>(`${ApiRestService.apiUrl}realtime/events`);
+  }
+
+  public async getRealtimeRanking(
+    event: ApiRealtimeEventSlug,
+    bracket: number,
+    page: number,
+  ): Promise<ApiResponse<ApiRealtimeRankingResponse>> {
+    const query = new URLSearchParams({ bracket: String(bracket), page: String(page) });
+    return this.apiFetch<ApiRealtimeRankingResponse>(
+      `${ApiRestService.apiUrl}realtime/events/${event}/ranking?${query.toString()}`,
+    );
+  }
+
+  public async searchRealtimePlayer(
+    event: ApiRealtimeEventSlug,
+    name: string,
+  ): Promise<ApiResponse<ApiRealtimeSearchResponse>> {
+    const query = new URLSearchParams({ name });
+    return this.apiFetch<ApiRealtimeSearchResponse>(
+      `${ApiRestService.apiUrl}realtime/events/${event}/search?${query.toString()}`,
+    );
+  }
+
+  public async getRealtimeHourly(
+    event: ApiRealtimeEventSlug,
+    filters: ApiRealtimeHourlyFilters,
+  ): Promise<ApiResponse<ApiRealtimeHourlyResponse>> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+    }
+    return this.apiFetch<ApiRealtimeHourlyResponse>(
+      `${ApiRestService.apiUrl}realtime/events/${event}/hourly?${query.toString()}`,
     );
   }
 

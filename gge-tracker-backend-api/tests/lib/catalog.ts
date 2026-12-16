@@ -519,6 +519,17 @@ export const CATALOG: Endpoint[] = [
   { id: 'event-thresholds', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/event-thresholds/nomad', okStatuses: [200], needs: ['server'], fuzzPathParamIndex: 2 },
   { id: 'event-thresholds-unknown', method: 'GET', scope: 'protected', path: () => '/event-thresholds/unknown-event', okStatuses: [400], needs: ['server'] },
 
+  // Realtime events (protected): the live answers come from the bridge and move with the clock
+  { id: 'realtime-overview', snapshot: 'none', method: 'GET', scope: 'protected', path: () => '/realtime/events', okStatuses: [200], needs: ['server'] },
+  { id: 'realtime-ranking', snapshot: 'none', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/ranking' + q({ bracket: 1, page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['bracket', 'page'], fuzzPathParamIndex: 3 },
+  { id: 'realtime-ranking-bad-bracket', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/ranking' + q({ bracket: 9 }), okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-ranking-unknown', method: 'GET', scope: 'protected', path: () => '/realtime/events/unknown-event/ranking', okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-search', snapshot: 'none', method: 'GET', scope: 'protected', path: (s) => '/realtime/events/nomad/search' + q({ name: s.playerName ?? 'a' }), okStatuses: [200, 400], needs: ['server', 'player'], fuzzQuery: ['name'] },
+  { id: 'realtime-search-missing-name', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/search', okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-hourly', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ level_min: 1, level_max: 70 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['at', 'level_min', 'level_max', 'legendary_min', 'legendary_max', 'name', 'alliance_id', 'page'] },
+  { id: 'realtime-hourly-bad-filter', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ legendary_min: 'abc' }), okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-hourly-bad-reading', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ at: '2001-01-01T00:00:00.000Z' }), okStatuses: [200, 400], needs: ['server'] },
+
   // Cartography (protected + public id)
   { id: 'cartography-size', method: 'GET', scope: 'protected', path: () => '/cartography/size/100', okStatuses: [200, 400], needs: ['server'], fuzzPathParamIndex: 3 },
   { id: 'cartography-name', method: 'GET', scope: 'protected', path: (s) => `/cartography/name/${encodeURIComponent(s.allianceName ?? 'a')}`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'], fuzzPathParamIndex: 3 },

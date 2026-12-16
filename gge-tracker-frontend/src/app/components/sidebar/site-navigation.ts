@@ -66,6 +66,12 @@ export const SITE_NAVIGATION: readonly SiteNavigationSection[] = [
         iconUrl: '/assets/tools/kleague.webp',
         frequency: 'Par jour',
       },
+      {
+        label: 'Classements en direct',
+        id: 'realtime',
+        iconUrl: '/assets/event-logo-id-44.png',
+        frequency: 'Temps réel',
+      },
       { label: 'Scores finaux', id: 'events', iconUrl: '/assets/tools/events.webp' },
       {
         label: 'Seuils des événements',

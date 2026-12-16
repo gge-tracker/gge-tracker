@@ -236,6 +236,16 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'realtime',
+        loadComponent: () =>
+          import('@ggetracker-pages/realtime-events/realtime-events.component').then((m) => m.RealtimeEventsComponent),
+        resolve: { titleResolver },
+        data: {
+          description: 'Goodgame Empire kingdom event rankings, with the hourly history of every player',
+          titleKey: 'Classements en direct',
+        },
+      },
+      {
         path: 'event-thresholds',
         loadComponent: () =>
           import('@ggetracker-pages/event-thresholds/event-thresholds.component').then(
