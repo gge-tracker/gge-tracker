@@ -1056,9 +1056,8 @@ export class GenericFetchAndSaveBackend {
     try {
       const stamped = await this.withDungeonLock('dungeon discovery', async () => {
         const castlesByKid = await this.collectRealmCastlesByKid();
-        const knownByKid = await this.collectKnownDungeonsByKid();
         for (const kid of this.DUNGEON_REALM_KIDS) {
-          const tiles = this.computeDungeonDiscoveryTiles(castlesByKid.get(kid) ?? [], knownByKid.get(kid) ?? []);
+          const tiles = this.computeDungeonDiscoveryTiles(castlesByKid.get(kid) ?? []);
           if (tiles.length === 0) continue;
           const scan = await this.scanDungeonDiscoveryTiles(kid, tiles);
           tilesScanned += tiles.length;
@@ -2468,24 +2467,12 @@ export class GenericFetchAndSaveBackend {
     return byKid;
   }
 
-  private async collectKnownDungeonsByKid(): Promise<Map<number, MapPosition[]>> {
-    const { rows } = await this.pgSqlQuery('SELECT kid, position_x, position_y FROM dungeons');
-    const byKid = new Map<number, MapPosition[]>();
-    for (const kid of this.DUNGEON_REALM_KIDS) byKid.set(kid, []);
-    for (const row of rows) {
-      byKid.get(Number(row.kid))?.push({ x: Number(row.position_x), y: Number(row.position_y) });
-    }
-    return byKid;
-  }
-
-  private computeDungeonDiscoveryTiles(castles: MapPosition[], known: MapPosition[]): MapPosition[] {
+  private computeDungeonDiscoveryTiles(castles: MapPosition[]): MapPosition[] {
     const radius = this.DUNGEON_SPAWN_RADIUS + this.DUNGEON_DISCOVERY_MARGIN;
-    const cells = this.indexPositionsByCell(known, radius);
     const lastTile = Math.floor(this.MAP_SIZE / this.DUNGEON_SCAN_ZONE);
     const tiles = new Map<string, MapPosition>();
 
     for (const castle of castles) {
-      if (this.hasPositionWithinRadius(castle, radius, cells)) continue;
       const firstX = Math.max(0, Math.floor((castle.x - radius) / this.DUNGEON_SCAN_ZONE));
       const lastX = Math.min(lastTile, Math.floor((castle.x + radius) / this.DUNGEON_SCAN_ZONE));
       const firstY = Math.max(0, Math.floor((castle.y - radius) / this.DUNGEON_SCAN_ZONE));
@@ -2499,30 +2486,6 @@ export class GenericFetchAndSaveBackend {
       }
     }
     return [...tiles.values()];
-  }
-
-  private indexPositionsByCell(positions: MapPosition[], cellSize: number): Map<string, MapPosition[]> {
-    const cells = new Map<string, MapPosition[]>();
-    for (const position of positions) {
-      const key = `${Math.floor(position.x / cellSize)}-${Math.floor(position.y / cellSize)}`;
-      const bucket = cells.get(key);
-      if (bucket) bucket.push(position);
-      else cells.set(key, [position]);
-    }
-    return cells;
-  }
-
-  private hasPositionWithinRadius(origin: MapPosition, radius: number, cells: Map<string, MapPosition[]>): boolean {
-    const cellX = Math.floor(origin.x / radius);
-    const cellY = Math.floor(origin.y / radius);
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        for (const position of cells.get(`${cellX + dx}-${cellY + dy}`) ?? []) {
-          if (Math.abs(position.x - origin.x) <= radius && Math.abs(position.y - origin.y) <= radius) return true;
-        }
-      }
-    }
-    return false;
   }
 
   private async scanDungeonDiscoveryTiles(

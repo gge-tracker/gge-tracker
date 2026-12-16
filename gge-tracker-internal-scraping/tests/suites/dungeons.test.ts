@@ -22,7 +22,6 @@ const UPDATE_DUNGEONS = /UPDATE dungeons d/;
 const INSERT_HISTORY = /INSERT INTO dungeons_history/;
 const INSERT_COOLDOWNS = /INSERT INTO dungeon_player_cooldowns/;
 const SCAN_PARAMETER = /INSERT INTO parameters|UPDATE parameters/;
-const KNOWN_DUNGEONS = /SELECT kid, position_x, position_y FROM dungeons/;
 const TRY_LOCK = /pg_try_advisory_lock/;
 const UNLOCK = /pg_advisory_unlock/;
 const PLAYER_COOLDOWN_SECONDS = 4 * 24 * 60 * 60;
@@ -35,10 +34,6 @@ const LONE_TILE_ORIGIN = 505;
 
 function realmCastles(...positions: [number, number][]): { rows: { castles_realm: unknown }[] } {
   return { rows: positions.map(([x, y]) => ({ castles_realm: [[WORLD, x, y, 12]] })) };
-}
-
-function knownDungeons(...positions: [number, number][]): { rows: unknown[] } {
-  return { rows: positions.map(([x, y]) => ({ kid: WORLD, position_x: x, position_y: y })) };
 }
 
 function discoveryStamp(sandbox: Sandbox): number | undefined {
@@ -361,32 +356,21 @@ describe('isDungeonDiscoveryDue', () => {
 });
 
 describe('discoverNewDungeons', () => {
-  it('scans nothing when every castle already has a dungeon inside the search radius', async () => {
-    await withSandbox({}, async (sandbox) => {
-      sandbox.db.when(CASTLES, realmCastles([600, 600], [640, 640]));
-      sandbox.db.when(KNOWN_DUNGEONS, knownDungeons([620, 620]));
-      await sandbox.call('discoverNewDungeons');
-      assert.deepEqual(sandbox.api.callsFor('gaa'), [], 'settled territory costs no request');
-      assert.deepEqual(sandbox.db.matching(INSERT_DUNGEONS), []);
-    });
-  });
-
-  it('scans a castle whose nearest known dungeon sits just outside the radius', async () => {
+  it('rescans settled territory, so a dungeon spawned next to a known one is still found', async () => {
     await withSandbox({}, async (sandbox) => {
       sandbox.db.when(CASTLES, realmCastles([LONE_TILE_CASTLE, LONE_TILE_CASTLE]));
-      sandbox.db.when(KNOWN_DUNGEONS, knownDungeons([LONE_TILE_CASTLE + 51, LONE_TILE_CASTLE]));
-      sandbox.api.on('gaa', () => areaResponse([]));
+      sandbox.api.on('gaa', () =>
+        areaResponse([dungeonAt(LONE_TILE_CASTLE + 5, LONE_TILE_CASTLE, 60, 7), dungeonAt(570, 540, 60, 8)]),
+      );
       await sandbox.call('discoverNewDungeons');
       assert.deepEqual(scannedTiles(sandbox), [[LONE_TILE_ORIGIN, LONE_TILE_ORIGIN]]);
-    });
-  });
-
-  it('leaves that same castle alone once the dungeon is one tile closer', async () => {
-    await withSandbox({}, async (sandbox) => {
-      sandbox.db.when(CASTLES, realmCastles([LONE_TILE_CASTLE, LONE_TILE_CASTLE]));
-      sandbox.db.when(KNOWN_DUNGEONS, knownDungeons([LONE_TILE_CASTLE + 50, LONE_TILE_CASTLE]));
-      await sandbox.call('discoverNewDungeons');
-      assert.deepEqual(sandbox.api.callsFor('gaa'), []);
+      const inserted = sandbox.db.one(INSERT_DUNGEONS).params;
+      assert.deepEqual([inserted[5], inserted[6]], [570, 540], 'the new dungeon is inserted next to the known one');
+      assert.match(
+        sandbox.db.one(INSERT_DUNGEONS).sql,
+        /ON CONFLICT DO NOTHING/,
+        'a dungeon already stored is left as it is',
+      );
     });
   });
 
