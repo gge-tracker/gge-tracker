@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { LanguageService } from '@ggetracker-services/language.service';
 
 const TICK_MS = 15_000;
@@ -13,14 +13,18 @@ const TICK_MS = 15_000;
 })
 export class TimeAgoComponent {
   public readonly at = input.required<string>();
+  public readonly tickMs = input(TICK_MS);
   public readonly label = computed(() => this.format(new Date(this.at()).getTime(), this.now()));
 
   private readonly language = inject(LanguageService);
   private readonly now = signal(Date.now());
 
   constructor() {
-    const timer = setInterval(() => this.now.set(Date.now()), TICK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    effect((onCleanup) => {
+      this.now.set(Date.now());
+      const timer = setInterval(() => this.now.set(Date.now()), this.tickMs());
+      onCleanup(() => clearInterval(timer));
+    });
   }
 
   private format(instant: number, now: number): string {

@@ -29,11 +29,6 @@
     } @else if (overviewLoaded) {
     <span class="realtime-badge">{{ 'realtime-not-running' | translate }}</span>
     }
-    @if (selectedOverview?.last_reading_at; as lastReading) {
-    <span class="realtime-muted">
-      {{ 'Dernière lecture' | translate | punctuation: ':' }} <app-time-ago [at]="lastReading" />
-    </span>
-    }
     <span class="realtime-status-actions">
       <a class="realtime-link" routerLink="/event-thresholds" [queryParams]="{ event: selectedEvent }">
         {{ 'Seuils des événements' | translate }}
@@ -101,7 +96,7 @@
   } @else if (ranking?.read_at; as readAt) {
   <p class="realtime-read-at">
     <span class="realtime-dot" aria-hidden="true"></span>
-    {{ 'Lu dans le jeu' | translate }} <app-time-ago [at]="readAt" />
+    {{ 'Lu dans le jeu' | translate }} <app-time-ago [at]="readAt" [tickMs]="1000" />
   </p>
   }
   } @else {
@@ -150,7 +145,12 @@
       <button type="button" class="realtime-link" (click)="clearHourlyFilters()">{{ 'Réinitialiser' | translate }}</button>
     </span>
   </form>
-  <p class="realtime-note">{{ 'realtime-hourly-note' | translate }}</p>
+  @if (selectedOverview?.last_reading_at; as lastReading) {
+  <p class="realtime-read-at">
+    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+    {{ 'Dernière lecture' | translate | punctuation: ':' }} <app-time-ago [at]="lastReading" />
+  </p>
+  }
   }
 
   <section class="realtime-card">
@@ -194,7 +194,7 @@
         </td>
         <td class="realtime-points" [title]="full(row.points)">
           <span class="cell-label">{{ 'Points' | translate }}</span>
-          {{ compact(row.points) }}
+          <span class="realtime-number" [appTweenNumber]="row.points" [tweenFormat]="compactFormat"></span>
           @if (isPersonalBest(row)) {
           <span class="realtime-record" [title]="'Nouveau record' | translate">
             <i class="fa-solid fa-star" aria-hidden="true"></i>
@@ -202,9 +202,8 @@
           }
           @if (row.gained_since_reading && row.progress; as progress) {
           <span class="realtime-gain" [class.is-up]="row.gained_since_reading > 0"
-            [title]="'realtime-gain-hint' | translate: { time: (progress.last_reading_at | date: 'HH:mm') }">
-            {{ signedCompact(row.gained_since_reading) }}
-          </span>
+            [title]="'realtime-gain-hint' | translate: { time: (progress.last_reading_at | date: 'HH:mm') }"
+            [appTweenNumber]="row.gained_since_reading" [tweenFormat]="signedCompactFormat"></span>
           }
         </td>
         @if (showProgress) {

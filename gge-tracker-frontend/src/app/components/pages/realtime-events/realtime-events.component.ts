@@ -21,6 +21,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { RealtimeSparklineComponent } from './realtime-sparkline.component';
+import { TweenNumberDirective } from './tween-number.directive';
 
 type View = 'live' | 'hourly';
 type TableHeader = [string, string, string?, boolean?];
@@ -58,7 +59,9 @@ const FAILURE_KEYS: Record<Exclude<ApiRealtimeFailure, 'not_running'>, string> =
   busy: 'realtime-failure-busy',
 };
 
-const REFRESH_MS = 15_000;
+const READING_LIFETIME_MS = 15_000;
+const REFRESH_MARGIN_MS = 1000;
+const MIN_REFRESH_MS = 3000;
 
 @Component({
   selector: 'app-realtime-events',
@@ -72,6 +75,7 @@ const REFRESH_MS = 15_000;
     PunctuationPipe,
     TimeAgoComponent,
     RealtimeSparklineComponent,
+    TweenNumberDirective,
     TableComponent,
   ],
   templateUrl: './realtime-events.component.html',
@@ -96,7 +100,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public highlightedPlayerId: string | null = null;
   public autoRefresh = true;
 
-  private refreshTimer: ReturnType<typeof setInterval> | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private loadToken = 0;
   private compactFormatter = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -104,6 +108,9 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     super();
     inject(DestroyRef).onDestroy(() => this.stopRefresh());
   }
+
+  public readonly compactFormat = (value: number): string => this.compact(value);
+  public readonly signedCompactFormat = (value: number): string => this.signedCompact(value);
 
   public get selectedTab(): RealtimeEventTab {
     return this.events.find((event) => event.slug === this.selectedEvent) ?? this.events[0];
@@ -375,12 +382,22 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   private startRefresh(): void {
     this.stopRefresh();
     if (!this.autoRefresh) return;
-    this.refreshTimer = setInterval(() => void this.refresh(), REFRESH_MS);
+    this.refreshTimer = setTimeout(async () => {
+      await this.refresh();
+      if (this.refreshTimer !== null) this.startRefresh();
+    }, this.nextRefreshDelay());
   }
 
   private stopRefresh(): void {
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     this.refreshTimer = null;
+  }
+
+  private nextRefreshDelay(): number {
+    const readAt = this.view === 'live' ? Date.parse(this.ranking?.read_at ?? '') : Number.NaN;
+    if (Number.isNaN(readAt)) return READING_LIFETIME_MS;
+    const untilExpiry = readAt + READING_LIFETIME_MS + REFRESH_MARGIN_MS - Date.now();
+    return Math.min(READING_LIFETIME_MS, Math.max(MIN_REFRESH_MS, untilExpiry));
   }
 
   private async refresh(): Promise<void> {
