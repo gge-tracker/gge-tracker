@@ -60,6 +60,7 @@ interface RankingRow {
   level: number | null;
   legendary_level: number | null;
   might: number | null;
+  might_all_time: number | null;
   alliance_id: string | null;
   alliance_name: string | null;
   castle: { x: number; y: number } | null;
@@ -77,6 +78,7 @@ interface StoredParticipant {
   level: number | null;
   legendary_level: number | null;
   might: number | null;
+  might_all_time: number | null;
   alliance_id: number | null;
   alliance_name: string | null;
 }
@@ -378,7 +380,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     const [progress, past, tracked] = await Promise.all([
       this.readProgress(clickhouse, context, event, ids, occurrences[0] ?? null),
       this.readPast(clickhouse, context, event, ids, occurrences),
-      this.readTracked(context.pool, ids),
+      this.readTrackedMight(context.pool, ids),
     ]);
     return rows.map((row) => {
       const info = row[2];
@@ -395,6 +397,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
         level: this.numberOrNull(info.L),
         legendary_level: this.numberOrNull(info.LL),
         might: this.numberOrNull(info.MP),
+        might_all_time: this.allTimeMight(this.numberOrNull(info.MP), tracked.get(id)),
         alliance_id: allianceId > 0 ? ApiHelper.addCountryCode(String(allianceId), context.code) : null,
         alliance_name: allianceId > 0 && info.AN ? String(info.AN) : null,
         castle: this.mainCastleOf(info.AP),
@@ -434,6 +437,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       level: participant.level,
       legendary_level: participant.legendary_level,
       might: participant.might,
+      might_all_time: participant.might_all_time ?? null,
       alliance_id: participant.alliance_id
         ? ApiHelper.addCountryCode(String(participant.alliance_id), context.code)
         : null,
@@ -502,6 +506,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       level: this.numberOrNull(row?.level),
       legendary_level: this.numberOrNull(row?.legendary_level),
       might: this.numberOrNull(row?.might_current),
+      might_all_time: this.numberOrNull(row?.might_all_time),
       alliance_id: this.numberOrNull(row?.alliance_id),
       alliance_name: row?.alliance_name ?? null,
     };
@@ -510,7 +515,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
   private static async readPlayers(pool: pg.Pool, ids: number[]): Promise<Map<number, any>> {
     if (ids.length === 0) return new Map();
     const result = await pool.query(
-      `SELECT P.id, P.name, P.level, P.legendary_level, P.might_current, P.alliance_id, A.name AS alliance_name
+      `SELECT P.id, P.name, P.level, P.legendary_level, P.might_current, P.might_all_time, P.alliance_id, A.name AS alliance_name
        FROM players P LEFT JOIN alliances A ON A.id = P.alliance_id
        WHERE P.id = ANY($1::int[])`,
       [ids],
@@ -518,10 +523,16 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     return new Map(result.rows.map((row) => [Number(row.id), row]));
   }
 
-  private static async readTracked(pool: pg.Pool, ids: number[]): Promise<Set<number>> {
-    if (ids.length === 0) return new Set();
-    const result = await pool.query('SELECT id FROM players WHERE id = ANY($1::int[])', [ids]);
-    return new Set(result.rows.map((row) => Number(row.id)));
+  private static async readTrackedMight(pool: pg.Pool, ids: number[]): Promise<Map<number, number | null>> {
+    if (ids.length === 0) return new Map();
+    const result = await pool.query('SELECT id, might_all_time FROM players WHERE id = ANY($1::int[])', [ids]);
+    return new Map(result.rows.map((row) => [Number(row.id), this.numberOrNull(row.might_all_time)]));
+  }
+
+  // The stored peak lags the live might by up to an hour
+  private static allTimeMight(live: number | null, stored: number | null | undefined): number | null {
+    if (stored === null || stored === undefined) return live;
+    return live === null ? stored : Math.max(live, stored);
   }
 
   private static async readProgress(

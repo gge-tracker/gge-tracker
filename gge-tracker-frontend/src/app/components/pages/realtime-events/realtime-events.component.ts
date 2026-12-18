@@ -149,6 +149,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     return [
       ['player', 'Joueur', '', true],
       ['level', 'Niveau', '', true],
+      ['might', 'Puissance', '', true],
       ['points', 'Points', '', true],
       ...(this.showProgress ? [['pace', 'realtime-col-pace', '', true] as TableHeader] : []),
       ['record', 'Record', '', true],
@@ -278,6 +279,11 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public recordShare(row: ApiRealtimeRow): number {
     const best = this.bestOf(row);
     return best ? Math.min(100, Math.round((row.points / best) * 100)) : 0;
+  }
+
+  public mightShare(row: ApiRealtimeRow): number {
+    const peak = row.might_all_time ?? row.might;
+    return row.might && peak ? Math.min(100, (row.might / peak) * 100) : 0;
   }
 
   public isPersonalBest(row: ApiRealtimeRow): boolean {

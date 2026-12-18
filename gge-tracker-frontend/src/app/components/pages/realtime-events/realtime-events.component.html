@@ -192,6 +192,21 @@
           <span class="realtime-muted">-</span>
           }
         </td>
+        <td class="col-metric realtime-cell-might px-3">
+          @if (row.might !== null) {
+          <div class="metric" [title]="full(row.might_all_time ?? row.might)">
+            <div class="metric-header">
+              <span class="metric-current"><span class="cell-label">{{ 'Puissance' | translate }}</span>{{ compact(row.might) }}</span>
+              <span class="metric-max">{{ compact(row.might_all_time ?? row.might) }}</span>
+            </div>
+            <div class="metric-bar-bg">
+              <div class="metric-bar bar-yellow" [style.width.%]="mightShare(row)"></div>
+            </div>
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
         <td class="realtime-points" [title]="full(row.points)">
           <span class="cell-label">{{ 'Points' | translate }}</span>
           <span class="realtime-number" [appTweenNumber]="row.points" [tweenFormat]="compactFormat"></span>
@@ -207,7 +222,8 @@
           }
         </td>
         @if (showProgress) {
-        <td>
+        <td class="realtime-cell-pace">
+          <span class="cell-label">{{ 'realtime-col-pace' | translate }}</span>
           @if (row.progress; as progress) {
           <span class="realtime-progress"
             [title]="progress.pace_since ? ('realtime-pace-hint' | translate: { time: (progress.pace_since | date: 'HH:mm') }) : ''">
@@ -219,7 +235,8 @@
           }
         </td>
         }
-        <td class="col-metric">
+        <td class="col-metric realtime-cell-record px-3">
+          <span class="cell-label">{{ 'Record' | translate }}</span>
           @if (row.past; as past) {
           <div class="metric"
             [title]="'realtime-record-hint' | translate: { share: recordShare(row), played: past.occurrences_played, count: past.occurrences_count }">

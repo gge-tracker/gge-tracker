@@ -474,6 +474,8 @@
 
 .realtime-points {
   font-weight: 700;
+  padding-left: 0.75rem !important;
+  white-space: nowrap;
 }
 
 .realtime-number,
@@ -528,6 +530,53 @@
   .realtime-number.is-changed,
   .realtime-gain.is-changed {
     animation: none;
+  }
+}
+
+@container tracker-table (max-width: 899.98px) {
+  :host ::ng-deep #table-component .table-custom tbody tr.realtime-row {
+    align-items: start;
+    column-gap: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 12px;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row td.col-rank {
+    align-self: center;
+    grid-area: 1 / 1;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row td.col-name {
+    grid-area: 1 / 1 / 2 / 3;
+    padding-left: 2.6rem !important;
+    padding-right: 5.5rem !important;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row td.col-level {
+    align-self: center;
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row td.realtime-cell-might {
+    grid-area: 2 / 1;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row td.realtime-points {
+    grid-area: 2 / 2;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row td.realtime-cell-pace {
+    grid-area: 3 / 1;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row td.realtime-cell-record {
+    grid-area: 3 / 2;
+  }
+
+  .realtime-player {
+    min-width: 0;
   }
 }
 

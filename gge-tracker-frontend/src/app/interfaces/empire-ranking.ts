@@ -2117,6 +2117,7 @@ export interface ApiRealtimeRow {
   level: number | null;
   legendary_level: number | null;
   might: number | null;
+  might_all_time: number | null;
   alliance_id: string | null;
   alliance_name: string | null;
   castle: { x: number; y: number } | null;
