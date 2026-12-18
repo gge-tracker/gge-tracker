@@ -5,7 +5,13 @@ import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
 import { RankingUniverse } from '../helper/ranking-universe';
 import { RealtimeEvent, RealtimeEventCatalog } from '../helper/realtime-event-catalog';
-import { BridgeFailure, BridgeRankingClient, GameRankingRow } from '../services/bridge-ranking-client';
+import {
+  BridgeAnswer,
+  BridgeFailure,
+  BridgeRankingClient,
+  GameRankingPage,
+  GameRankingRow,
+} from '../services/bridge-ranking-client';
 
 type Source = 'live' | 'hourly';
 type RealtimeFailure = BridgeFailure | 'not_running';
@@ -235,6 +241,10 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       }
       return { ...base, running: storedRunning, source: 'hourly', failure: failure ?? 'no_answer', brackets: null };
     }
+    if (!storedRunning && this.allEmpty(answers)) {
+      await this.markSilent(context, event);
+      return { ...base, running: false, source: 'live', brackets: null };
+    }
     const brackets = answers.map((answer, index) => {
       const leader = answer.ok ? answer.value.rows.find((row) => row[0] === 1) : undefined;
       return {
@@ -259,6 +269,10 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     if (connected === true) {
       const first = (page - 1) * PAGE_SIZE + 1;
       const answer = await client.readRanks(context.zone, event.highscoreType, bracket, first, PAGE_SIZE);
+      if (answer.ok && answer.value!.total === 0 && (await this.storedEnded(context, event))) {
+        await this.markSilent(context, event);
+        return this.hourlyFallback(context, event, page, 'not_running');
+      }
       if (answer.ok) {
         const rows = await this.enrichLiveRows(context, event, answer.value.rows);
         return {
@@ -784,6 +798,17 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
 
   private static async markSilent(context: ServerContext, event: RealtimeEvent): Promise<void> {
     await ApiHelper.updateCache(this.silentKey(context, event), true, SILENT_RECHECK_SECONDS);
+  }
+
+  private static allEmpty(answers: BridgeAnswer<GameRankingPage>[]): boolean {
+    return answers.every((answer) => !answer.ok || answer.value!.total === 0);
+  }
+
+  private static async storedEnded(context: ServerContext, event: RealtimeEvent): Promise<boolean> {
+    const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
+    const lastReadings = await this.readLastReadings(clickhouse, context.olap, [event]);
+    const lastReading = lastReadings[event.table] ?? null;
+    return lastReading === null || !this.isRunning(lastReading);
   }
 
   private static isRunning(lastReading: string): boolean {
