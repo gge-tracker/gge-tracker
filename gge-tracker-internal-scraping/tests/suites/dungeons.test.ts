@@ -8,6 +8,9 @@
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
 import { strict as assert } from 'node:assert';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { ApiRequest } from '../harness/fake-api';
@@ -313,6 +316,22 @@ describe('updateDungeonsList', () => {
       sandbox.api.on('gaa', () => areaResponse([dungeonAt(700, 710, 60, 1)]));
       await sandbox.call('updateDungeonsList');
       assert.equal(sandbox.redis.store.get('dungeon-version:TEST1'), '1');
+    });
+  });
+
+  it('bumps the scan version under the API server name, not the scraping section', async () => {
+    const serversFile = join(mkdtempSync(join(tmpdir(), 'dungeon-version-')), 'servers.xml');
+    writeFileSync(
+      serversFile,
+      `<root><servers><server><name>E4K_DE1</name><kind>e4k</kind><zone>EmpirefourkingdomsExGG</zone>
+        <scraping><section>E4KDE1</section><dungeon>true</dungeon></scraping></server></servers></root>`,
+    );
+    await withSandbox({ server: 'E4KDE1', env: { SERVERS_FILE: serversFile } }, async (sandbox) => {
+      sandbox.db.when(READY_DUNGEONS, { rows: [readyRow] });
+      sandbox.api.on('gaa', () => areaResponse([dungeonAt(700, 710, 60, 1)]));
+      await sandbox.call('updateDungeonsList');
+      assert.equal(sandbox.redis.store.get('dungeon-version:E4K_DE1'), '1');
+      assert.equal(sandbox.redis.store.get('dungeon-version:E4KDE1'), undefined);
     });
   });
 

@@ -75,7 +75,7 @@ function readServerRows(file: string): Record<string, unknown>[] {
   return Array.isArray(rows) ? rows : [rows];
 }
 
-export function readScrapingServers(file: string = SERVERS_FILE): ScrapingServer[] {
+export function readScrapingServers(file: string = process.env.SERVERS_FILE || SERVERS_FILE): ScrapingServer[] {
   return readServerRows(file)
     .map((row: Record<string, unknown>) => toServer(row))
     .filter((server: ScrapingServer | null): server is ScrapingServer => server !== null && server.name !== '');
@@ -85,7 +85,10 @@ export function readScrapingServers(file: string = SERVERS_FILE): ScrapingServer
  * Resolves by section first so a cron line written for servers.conf keeps working, then by the
  * server name, which is what a new one would use
  */
-export function findScrapingServer(wanted: string, file: string = SERVERS_FILE): ScrapingServer | null {
+export function findScrapingServer(
+  wanted: string,
+  file: string = process.env.SERVERS_FILE || SERVERS_FILE,
+): ScrapingServer | null {
   const servers = readScrapingServers(file);
   const target = wanted.trim().toUpperCase();
   return (

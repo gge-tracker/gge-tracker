@@ -451,6 +451,7 @@ export class GenericFetchAndSaveBackend {
   private playerLootAndMightPointHistoryList: { [key: string]: any[] } = {};
   private lootReset: LootReset | null | undefined;
   private serverKind: string | undefined;
+  private apiServerName: string | undefined;
   private playerEventPointHistoryList: { [key: string]: { [key: string]: number | null } } = {};
   private customPlayersAttributesList: { [key: string]: any } = {};
   private currentPlayers: PlayerDatabase[] = [];
@@ -1252,7 +1253,7 @@ export class GenericFetchAndSaveBackend {
         url: 'redis://redis-server:6379',
       });
       await redisClient.connect();
-      await redisClient.incr(`fill-version:${this.server}`);
+      await redisClient.incr(`fill-version:${this.resolveApiServerName()}`);
       await this.updateParameter('is_currently_updating', 0);
       await this.updateParameter('duration', Math.round((end.getTime() - start.getTime()) / 1000));
       Utils.logMessage('');
@@ -1336,7 +1337,7 @@ export class GenericFetchAndSaveBackend {
 
         await this.upsertParameter(this.DUNGEON_SCAN_PARAMETER, dungeonsToUpdate.length);
         await this.persistDungeonUpdates(pgPool, dungeonsToUpdate);
-        await this.bumpScanVersion(`dungeon-version:${this.server}`);
+        await this.bumpScanVersion(`dungeon-version:${this.resolveApiServerName()}`);
       });
     } catch (error) {
       this.recordJobFailure('dungeon cooldown sweep', error, '430');
@@ -3526,7 +3527,7 @@ export class GenericFetchAndSaveBackend {
     await this.pgSqlQuery('UPDATE storm_meta SET scan_radius = $1, last_scan_at = NOW() WHERE id = TRUE', [
       scan.radius,
     ]);
-    await this.bumpScanVersion(`storm-version:${this.server}`);
+    await this.bumpScanVersion(`storm-version:${this.resolveApiServerName()}`);
   }
 
   private async pruneVanishedStormObjects(scanStartedAt: Date): Promise<void> {
@@ -4329,6 +4330,18 @@ export class GenericFetchAndSaveBackend {
       }
     }
     return this.serverKind;
+  }
+
+  private resolveApiServerName(): string {
+    if (this.apiServerName === undefined) {
+      try {
+        this.apiServerName = findScrapingServer(this.server)?.server || this.server;
+      } catch (error) {
+        Utils.logMessage(' [warn] Cannot read the servers file:', (error as Error).message);
+        this.apiServerName = this.server;
+      }
+    }
+    return this.apiServerName;
   }
 
   private resolveLootReset(): LootReset | null {

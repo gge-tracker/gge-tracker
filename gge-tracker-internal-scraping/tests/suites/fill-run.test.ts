@@ -8,6 +8,9 @@
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
 import { strict as assert } from 'node:assert';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { fixtures, ranking } from '../harness/fixtures';
@@ -88,6 +91,21 @@ describe('executeFillInOrder', () => {
       serveQuietHour(sandbox);
       await sandbox.backend.executeFillInOrder();
       assert.equal(sandbox.redis.store.get('fill-version:FR1'), '1');
+    });
+  });
+
+  it('bumps the fill version under the API server name, not the scraping section', async () => {
+    const serversFile = join(mkdtempSync(join(tmpdir(), 'fill-version-')), 'servers.xml');
+    writeFileSync(
+      serversFile,
+      `<root><servers><server><name>WORLD1</name><kind>ep</kind><zone>EmpireEx_1</zone>
+        <scraping><section>LIVE</section></scraping></server></servers></root>`,
+    );
+    await withSandbox({ server: 'LIVE', env: { SERVERS_FILE: serversFile } }, async (sandbox) => {
+      serveQuietHour(sandbox);
+      await sandbox.backend.executeFillInOrder();
+      assert.equal(sandbox.redis.store.get('fill-version:WORLD1'), '1');
+      assert.equal(sandbox.redis.store.get('fill-version:LIVE'), undefined);
     });
   });
 
