@@ -190,6 +190,7 @@ img,
   font-size: 15px;
   height: 32px;
   justify-content: center;
+  text-decoration: none;
   transition: background 150ms ease, color 150ms ease;
   width: 32px;
 }
@@ -198,6 +199,7 @@ img,
 .sidebar-link:focus-visible {
   background: rgba(255, 255, 255, 0.08);
   color: white;
+  text-decoration: none;
 }
 
 .sidebar-link .fa-discord {
