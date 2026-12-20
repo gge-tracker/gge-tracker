@@ -690,25 +690,6 @@ app-layered-scene.alliance-hero-backdrop::after {
   background-color: #f4433652;
 }
 
-.event-details {
-  font-size: 0.85rem;
-}
-
-.event-icon {
-  font-size: 1.2rem;
-  height: 40px;
-  line-height: 38px;
-  width: 40px;
-}
-
-.event-icon.bg-danger {
-  background: #dc3545;
-}
-
-.event-icon.bg-success {
-  background: #28a745;
-}
-
 .flex-auto {
   flex: auto;
 }
@@ -898,46 +879,6 @@ app-layered-scene.alliance-hero-backdrop::after {
   color: #ff9800;
 }
 
-.timeline {
-  font-size: 0.9rem;
-}
-
-.timeline .day-title {
-  border-left: 5px solid #cca300;
-  font-weight: bold;
-  padding-left: 1rem;
-}
-
-.timeline-day-container {
-  min-height: 300px;
-}
-
-.timeline-event {
-  border-bottom: 1px solid #ddd;
-  transition: all 0.1s;
-}
-
-.timeline-event:hover i {
-  transform: scale(1.1);
-}
-
-.timeline-event:last-child {
-  border-bottom: none;
-}
-
-.timeline-header h2 {
-  font-size: 1.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.timeline-section {
-  background: linear-gradient(180deg, var(--gge-parchment-light), var(--gge-parchment) 40%, var(--gge-parchment-deep));
-  border-radius: 10px;
-  border: 2px solid var(--gge-parchment-line);
-  color: var(--gge-parchment-ink);
-  padding: 1.5rem;
-}
-
 .title {
   color: white;
   font-size: clamp(1.75rem, 5.5vw, 3rem);
@@ -990,18 +931,8 @@ app-layered-scene.alliance-hero-backdrop::after {
 }
 
 @media (max-width: 768px) {
-  .event-details {
-    flex-direction: column;
-    gap: 5px;
-  }
-
   .stats-title {
     font-size: 1.5rem;
-  }
-
-  .timeline-event {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }
 

@@ -9,6 +9,7 @@ import {
   LucideBriefcaseConveyorBelt as BriefcaseConveyorBeltData,
   LucideCalendarCheck as CalendarCheckData,
   LucideCalendarDays as CalendarDaysData,
+  LucideCalendarRange as CalendarRangeData,
   LucideCastle as CastleData,
   LucideChartSpline as ChartSplineData,
   LucideCheck as CheckData,
@@ -33,6 +34,8 @@ import {
   LucideHardDrive as HardDriveData,
   LucideInfo as InfoData,
   LucideLock as LockData,
+  LucideLogIn as LogInData,
+  LucideLogOut as LogOutData,
   LucideMapPin as MapPinData,
   LucideMenu as MenuData,
   LucideMessageCircleQuestionMark as MessageCircleQuestionMarkData,
@@ -49,6 +52,7 @@ import {
   LucideTrophy as TrophyData,
   LucideUsers as UsersData,
   LucideX as XData,
+  LucideZoomIn as ZoomInData,
   LucideZap as ZapData,
 } from '@lucide/icons';
 
@@ -62,6 +66,7 @@ export const LucideArrowUpRight = ArrowUpRightData as LucideIconData;
 export const LucideBriefcaseConveyorBelt = BriefcaseConveyorBeltData as LucideIconData;
 export const LucideCalendarCheck = CalendarCheckData as LucideIconData;
 export const LucideCalendarDays = CalendarDaysData as LucideIconData;
+export const LucideCalendarRange = CalendarRangeData as LucideIconData;
 export const LucideCastle = CastleData as LucideIconData;
 export const LucideChartSpline = ChartSplineData as LucideIconData;
 export const LucideCheck = CheckData as LucideIconData;
@@ -86,6 +91,8 @@ export const LucideGlobe = GlobeData as LucideIconData;
 export const LucideHardDrive = HardDriveData as LucideIconData;
 export const LucideInfo = InfoData as LucideIconData;
 export const LucideLock = LockData as LucideIconData;
+export const LucideLogIn = LogInData as LucideIconData;
+export const LucideLogOut = LogOutData as LucideIconData;
 export const LucideMapPin = MapPinData as LucideIconData;
 export const LucideMenu = MenuData as LucideIconData;
 export const LucideMessageCircleQuestionMark = MessageCircleQuestionMarkData as LucideIconData;
@@ -102,4 +109,5 @@ export const LucideTriangleExclamationPoint = TriangleExclamationPointData as Lu
 export const LucideTrophy = TrophyData as LucideIconData;
 export const LucideUsers = UsersData as LucideIconData;
 export const LucideX = XData as LucideIconData;
+export const LucideZoomIn = ZoomInData as LucideIconData;
 export const LucideZap = ZapData as LucideIconData;

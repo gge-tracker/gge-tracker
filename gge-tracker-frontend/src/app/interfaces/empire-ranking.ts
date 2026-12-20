@@ -955,24 +955,15 @@ export interface ApiUpdateAlliancePlayers {
   level: number | null;
   loot_current: number;
   might_current: number;
-  new_alliance_id: number | null;
-  old_alliance_id: number | null;
-  player_id: number;
-  player_name: string;
+  new_alliance_id: string | null;
+  new_alliance_name: string | null;
+  old_alliance_id: string | null;
+  old_alliance_name: string | null;
+  player_id: string | null;
+  player_name: string | null;
 }
 
 export type ISelectedTab = 'movement' | 'description' | 'stats' | 'progress' | 'members' | 'movements' | 'health';
-
-export interface GroupedUpdatesByDate {
-  date: string;
-  updates: {
-    created_at: string;
-    action: 'joined' | 'left';
-    player_name: string;
-    level: string;
-    might_change: string;
-  }[];
-}
 
 export interface ApiGenericResponse {
   duration: string;

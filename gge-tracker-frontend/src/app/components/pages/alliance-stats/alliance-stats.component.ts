@@ -1,4 +1,4 @@
-import { DatePipe, NgClass, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
+import { DatePipe, NgClass, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
+import { AllianceMemberFlowComponent } from '@ggetracker-components/alliance-member-flow/alliance-member-flow.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { DivisionBadgeComponent } from '@ggetracker-components/division-badge/division-badge.component';
 import { ShareLinkComponent } from '@ggetracker-components/share-link/share-link.component';
@@ -32,7 +33,6 @@ import {
   ErrorType,
   EventGenericVariation,
   FavoritePlayer,
-  GroupedUpdatesByDate,
   ISelectedTab,
   Movement,
   Player,
@@ -40,7 +40,7 @@ import {
   ApiTournamentStanding,
 } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { formatThousands, monthInSentence } from '@ggetracker-services/text-format.utilities';
+import { formatThousands } from '@ggetracker-services/text-format.utilities';
 import { LanguageService } from '@ggetracker-services/language.service';
 import { FollowService } from '@ggetracker-services/follow.service';
 import {
@@ -184,7 +184,6 @@ const WHITESPACE = /\s/;
     NgClass,
     NgTemplateOutlet,
     DatePipe,
-    TitleCasePipe,
     TranslatePipe,
     PlayerStatsCardComponent,
     StatsPanelComponent,
@@ -199,6 +198,7 @@ const WHITESPACE = /\s/;
     DivisionBadgeComponent,
     ShareLinkComponent,
     LayeredSceneComponent,
+    AllianceMemberFlowComponent,
   ],
   standalone: true,
   templateUrl: './alliance-stats.component.html',
@@ -318,8 +318,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     samurai: undefined,
     war_realms: undefined,
   };
-  public groupedUpdatedByMonths: Record<string, GroupedUpdatesByDate[]> = {};
-  public nbMovementsByMonth: Record<string, { movements: number; leaves: number; joins: number }> = {};
   public progressByPlayer: {
     event: ApiPlayerStatsType;
     data: { playerName: string; progress: number }[];
@@ -336,8 +334,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     { key: 'health', label: "Rythme de l'alliance", icon: LucideActivity },
     { key: 'movements', label: 'Mouvements', icon: LucideFlag },
   ];
-  public actualMonth = new Date().toISOString().split('T')[0].slice(0, 7);
-  public groupedUpdates: GroupedUpdatesByDate[] = [];
   public playerNameForDistance = '';
   public selectedKingdomId = 0;
   public readonly availableWorlds = [
@@ -448,20 +444,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     },
   ];
   public eventDataSegments: Record<string, ApiGenericData[][]> = {};
-  public readonly monthNames = [
-    'Janvier',
-    'Février',
-    'Mars',
-    'Avril',
-    'Mai',
-    'Juin',
-    'Juillet',
-    'Août',
-    'Septembre',
-    'Octobre',
-    'Novembre',
-    'Décembre',
-  ];
   public ApiPlayerStatsType: typeof ApiPlayerStatsType = ApiPlayerStatsType;
   public chartsTabs: Record<keyof typeof ApiPlayerStatsType, ChartTypes | null> = {
     glory: null,
@@ -757,30 +739,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     this.cdr.detectChanges();
   }
 
-  public previousMonth(): void {
-    const [year, month] = this.actualMonth.split('-');
-    const previousMonth = Number(month) - 1;
-    if (previousMonth < 1) {
-      this.actualMonth = `${Number(year) - 1}-12`;
-    } else {
-      this.actualMonth = `${year}-${previousMonth.toString().padStart(2, '0')}`;
-    }
-    this.cdr.detectChanges();
-  }
-
-  public nextMonth(): void {
-    const [year, month] = this.actualMonth.split('-');
-    const nextMonth = Number(month) + 1;
-    if (new Date(Number(year), nextMonth - 1) > new Date()) {
-      return;
-    } else if (nextMonth > 12) {
-      this.actualMonth = `${Number(year) + 1}-01`;
-    } else {
-      this.actualMonth = `${year}-${nextMonth.toString().padStart(2, '0')}`;
-    }
-    this.cdr.detectChanges();
-  }
-
   public selectKingdom(id: number): void {
     this.selectedKingdomId = id;
     this.cdr.detectChanges();
@@ -951,15 +909,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     );
   }
 
-  public getMonthNameByDate(date: string): string {
-    const [year, month] = date.split('-');
-    return this.translateService.instant(this.monthNames[Number(month) - 1]) + ' ' + year;
-  }
-
-  public getMonthNameInSentence(date: string): string {
-    return monthInSentence(date, this.langageService.getCurrentLocale());
-  }
-
   public async changeTab(tab: ISelectedTab): Promise<void> {
     this.selectedTab = tab;
     if ((tab === 'stats' || tab === 'progress') && !this.statsFinished && !this.statsInProgress) {
@@ -1062,7 +1011,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
       return;
     }
     this.updatesPlayers = updatesPlayers.data.updates;
-    this.processUpdatesData();
     const globalResponse = await this.apiRestService.getServerGlobalStats();
     this.initLedgers(globalResponse.success ? (globalResponse.data.at(-1) ?? null) : null);
     // A hero that grows once shown shifts the whole page
@@ -1150,63 +1098,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
         void this.router.navigate(['/']);
       }
     });
-  }
-
-  private processUpdatesData(): void {
-    const groupedByDate = new Map<string, GroupedUpdatesByDate>();
-    const currentAllianceId = this.allianceId;
-
-    this.updatesPlayers.forEach((update) => {
-      const action = update.new_alliance_id == currentAllianceId ? 'joined' : 'left';
-
-      const levelTranslate = this.translateService.instant('Niveau');
-      const mightTranslate = this.translateService.instant('Points de puissance').toLowerCase();
-
-      const level =
-        update.level && update.level >= 70 && update.legendary_level
-          ? `${levelTranslate} ${update.level}/${update.legendary_level}`
-          : `${levelTranslate} ${update.level}`;
-
-      const { v, unit } = this.getUnitByValue(update.might_current);
-
-      const might_change = action === 'joined' ? `+${v}${unit} ${mightTranslate}` : `-${v}${unit} ${mightTranslate}`;
-
-      const eventDate = new Date(update.created_at);
-      eventDate.setHours(eventDate.getHours(), 0, 0, 0);
-      const eventDateString = this.utilitiesService.toLocalDayKey(eventDate);
-      if (!groupedByDate.has(eventDateString)) {
-        groupedByDate.set(eventDateString, {
-          date: eventDate.toISOString(),
-          updates: [],
-        });
-      }
-      const date = new Date(update.created_at);
-      date.setHours(date.getHours(), 0, 0, 0);
-      groupedByDate.get(eventDateString)?.updates.push({
-        created_at: date.toISOString(),
-        action,
-        player_name: update.player_name,
-        level,
-        might_change,
-      });
-    });
-
-    this.groupedUpdates = [...groupedByDate.values()].sort((a, b) => b.date.localeCompare(a.date));
-    this.groupedUpdatedByMonths = this.groupedUpdates.reduce(
-      (accumulator, update) => {
-        const date = new Date(update.date);
-        const year = date.getFullYear();
-        const month = (date.getMonth() + 1).toString().padStart(2, '0');
-        const key = `${year}-${month}`;
-        if (!accumulator[key]) {
-          accumulator[key] = [];
-        }
-        accumulator[key].push(update);
-        return accumulator;
-      },
-      {} as Record<string, GroupedUpdatesByDate[]>,
-    );
-    this.setNbMovementsForDates();
   }
 
   private addVariations(data: { date: string; point: number }[]): { date: string; point: number; variation: number }[] {
@@ -1373,25 +1264,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     } finally {
       this.isInMovementLoading = false;
       this.cdr.detectChanges();
-    }
-  }
-
-  private setNbMovementsForDates(): void {
-    const nbByDates = this.groupedUpdatedByMonths;
-    for (const key in nbByDates) {
-      this.nbMovementsByMonth[key] = { movements: 0, leaves: 0, joins: 0 };
-      this.nbMovementsByMonth[key].movements = nbByDates[key].reduce(
-        (accumulator, update) => accumulator + update.updates.length,
-        0,
-      );
-      this.nbMovementsByMonth[key].leaves = nbByDates[key].reduce(
-        (accumulator, update) => accumulator + update.updates.filter((u) => u.action === 'left').length,
-        0,
-      );
-      this.nbMovementsByMonth[key].joins = nbByDates[key].reduce(
-        (accumulator, update) => accumulator + update.updates.filter((u) => u.action === 'joined').length,
-        0,
-      );
     }
   }
 

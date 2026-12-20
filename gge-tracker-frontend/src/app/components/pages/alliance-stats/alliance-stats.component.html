@@ -344,72 +344,13 @@
     }
   </div>
   <div [ngClass]="selectedTab === 'movement' ? 'd-block' : 'd-none'" class="alliances-stats-content pb-3 pt-3">
-    <div class="timeline-section container pt-3">
-      <div class="timeline-header text-center mb-3">
-        <div class="row">
-          <div class="col text-start">
-            <button class="btn" (click)="previousMonth();" [title]="'Aller au mois précédent' | translate">
-              <i class="fas fa-chevron-left"></i>
-            </button>
-          </div>
-          <div class="col text-center">
-            <h3>{{ getMonthNameByDate(actualMonth) }}</h3>
-            <h5>{{ allianceName }}</h5>
-          </div>
-          <div class="col text-end">
-            <button class="btn" (click)="nextMonth()" [title]="'Aller au mois suivant' | translate">
-              <i class="fas fa-chevron-right"></i>
-            </button>
-          </div>
-          @if (nbMovementsByMonth[actualMonth]) {
-            <p class="text-muted">{{ 'Arrivées et départs' | translate }} ({{
-              nbMovementsByMonth[actualMonth].movements}},
-              {{ 'dont 0 arrivées et 0 départs' | translate: { arrivals: nbMovementsByMonth[actualMonth].joins, departures:
-              nbMovementsByMonth[actualMonth].leaves } }}
-            </p>
-          }
+    <div class="container">
+      <app-stats-panel class="ps-painted panel-night" [title]="'Arrivées et départs' | translate" [subtitle]="allianceName"
+        [bannerImage]="'/assets/site/header-members.webp'" [style.--ps-head-position]="'center 60%'">
+        <div class="alliance-panel-body">
+          <app-alliance-member-flow [updates]="updatesPlayers" [allianceId]="allianceId" [allianceName]="allianceName" />
         </div>
-        @if (!groupedUpdatedByMonths[actualMonth] || groupedUpdatedByMonths[actualMonth].length === 0) {
-          <div
-            class="text-center">
-            <em>{{ 'Aucun départ ou arrivée en 0' | translate: { time: getMonthNameInSentence(actualMonth) }
-            }}</em>
-          </div>
-        }
-        <div class="timeline-day-container">
-          @for (group of groupedUpdatedByMonths[actualMonth]; track group) {
-            <div class="timeline-day mb-4">
-              <div class="day-title text-light bg-custom p-2 rounded">{{ group.date | date:'fullDate':'':langageService.getCurrentLocale() | titlecase }} <small>({{
-              group.updates.length }})</small></div>
-              @for (update of group.updates; track update) {
-                <div class="timeline-event d-flex align-items-center my-2 p-2">
-                  <div class="event-icon rounded-circle text-center text-light me-2"
-                    [ngClass]="{ 'bg-success': update.action === 'joined', 'bg-danger': update.action === 'left' }">
-                    <i [ngClass]="update.action === 'joined' ? 'fas fa-door-open' : 'fas fa-door-closed'"></i>
-                  </div>
-                  <div class="event-details w-100 d-flex justify-content-between">
-                    <span>
-                      <strong class="text-dark">{{ update.player_name }}</strong>&nbsp;<small>({{ update.level }})</small>
-                    </span>
-                    <span [ngClass]="{ 'text-success': update.action === 'joined', 'text-danger': update.action === 'left' }">
-                      <i class="far fa-clock"></i>&nbsp;{{ update.created_at | date: 'shortTime' }} •
-                      @if (update.action === 'joined') {
-                        {{ 'A rejoint l\'alliance' | translate
-                        }}&nbsp;
-                      }
-                      @if (update.action === 'left') {
-                        {{ 'A quitté l\'alliance' | translate
-                        }}&nbsp;
-                      }
-                      <strong>{{ update.might_change }}</strong>
-                    </span>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
+      </app-stats-panel>
     </div>
   </div>
 }
