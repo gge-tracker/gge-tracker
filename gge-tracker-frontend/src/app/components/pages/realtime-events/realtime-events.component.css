@@ -253,8 +253,7 @@
 }
 
 .realtime-search input,
-.realtime-filters input,
-.realtime-filters select {
+.realtime-filters input {
   background: var(--rt-surface);
   border: 1px solid var(--rt-border);
   color: var(--rt-text);
@@ -379,9 +378,32 @@
   font-size: 0.78rem;
 }
 
-.realtime-filters input,
-.realtime-filters select {
+.realtime-filters input {
   border-radius: 8px;
+}
+
+.realtime-period {
+  --period-surface: var(--rt-surface);
+  --period-border: var(--rt-border);
+  --period-text: var(--rt-text);
+  --period-muted: var(--rt-muted);
+  --period-accent: var(--rt-gold);
+  --period-live: var(--rt-live);
+  --period-height: 36px;
+
+  min-width: 210px;
+}
+
+.realtime-period--reading {
+  min-width: 270px;
+}
+
+@media (max-width: 575px) {
+  .realtime-period,
+  .realtime-period--reading {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
 }
 
 .realtime-range {

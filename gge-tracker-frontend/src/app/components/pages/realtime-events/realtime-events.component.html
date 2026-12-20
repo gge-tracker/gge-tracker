@@ -102,23 +102,11 @@
   } @else {
   <form class="realtime-filters" (ngSubmit)="applyHourlyFilters()">
     @if (hourly?.occurrences?.length) {
-    <label>
-      <span>{{ 'Édition' | translate }}</span>
-      <select name="occurrence" [ngModel]="selectedOccurrence?.started_at"
-        (ngModelChange)="selectOccurrence($event)">
-        @for (occurrence of hourly!.occurrences; track occurrence.started_at) {
-        <option [value]="occurrence.started_at">{{ occurrence.started_at | date: 'd MMM yy' }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      <span>{{ 'Lecture' | translate }}</span>
-      <select name="reading" [ngModel]="hourlyAt" (ngModelChange)="selectReading($event)">
-        @for (reading of selectedOccurrence?.readings ?? []; track reading) {
-        <option [value]="reading">{{ reading | date: 'EEE d HH:mm' }}</option>
-        }
-      </select>
-    </label>
+    <app-period-picker class="realtime-period" [label]="'Édition' | translate" [options]="occurrenceOptions"
+      [value]="selectedOccurrence?.started_at" (valueChange)="selectOccurrence($event)" />
+    <app-period-picker class="realtime-period realtime-period--reading" [label]="'Lecture' | translate"
+      precision="hour" [stepper]="true" [options]="readingOptions" [value]="hourlyAt"
+      (valueChange)="selectReading($event)" />
     }
     <label>
       <span>{{ 'Niveau' | translate }}</span>

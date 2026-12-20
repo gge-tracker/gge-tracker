@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.component';
+import { PeriodOption, PeriodPickerComponent } from '@ggetracker-components/period-picker/period-picker.component';
 import {
   ApiPlayerStatsType,
   ApiRealtimeEventOverview,
@@ -71,6 +72,7 @@ const MIN_REFRESH_MS = 3000;
     DecimalPipe,
     FormsModule,
     RouterLink,
+    PeriodPickerComponent,
     TranslatePipe,
     PunctuationPipe,
     TimeAgoComponent,
@@ -100,6 +102,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public highlightedPlayerId: string | null = null;
   public autoRefresh = true;
 
+  private readonly periodOptions = new WeakMap<object, PeriodOption[]>();
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private loadToken = 0;
   private compactFormatter = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -159,6 +162,31 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public get failureKey(): string | null {
     const failure = this.ranking?.failure ?? this.selectedOverview?.failure;
     return failure && failure !== 'not_running' ? FAILURE_KEYS[failure] : null;
+  }
+
+  public get occurrenceOptions(): PeriodOption[] {
+    const occurrences = this.hourly?.occurrences ?? [];
+    return this.memoizedOptions(occurrences, () =>
+      occurrences.map((occurrence) => ({
+        value: occurrence.started_at,
+        start: occurrence.started_at,
+        end: occurrence.ended_at,
+        live: occurrence.running,
+      })),
+    );
+  }
+
+  public get readingOptions(): PeriodOption[] {
+    const occurrence = this.selectedOccurrence;
+    if (!occurrence) return [];
+    const latest = occurrence.readings.at(-1);
+    return this.memoizedOptions(occurrence.readings, () =>
+      occurrence.readings.map((reading) => ({
+        value: reading,
+        start: reading,
+        live: occurrence.running && reading === latest,
+      })),
+    );
   }
 
   public get selectedOccurrence(): ApiRealtimeOccurrence | null {
@@ -266,6 +294,15 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public selectReading(at: string): void {
     this.hourlyAt = at;
     this.applyHourlyFilters();
+  }
+
+  private memoizedOptions(source: object, build: () => PeriodOption[]): PeriodOption[] {
+    let options = this.periodOptions.get(source);
+    if (!options) {
+      options = build();
+      this.periodOptions.set(source, options);
+    }
+    return options;
   }
 
   public sparklineOf(row: ApiRealtimeRow): number[] {

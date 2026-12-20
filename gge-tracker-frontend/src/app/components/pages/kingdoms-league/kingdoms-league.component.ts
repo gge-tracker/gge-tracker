@@ -11,6 +11,7 @@ import {
   LeagueTitleFamily,
   leagueTitleFamilies,
 } from '@ggetracker-components/league-title/league-title.component';
+import { PeriodOption, PeriodPickerComponent } from '@ggetracker-components/period-picker/period-picker.component';
 import { MyStandingComponent } from '@ggetracker-components/my-standing/my-standing.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
@@ -155,6 +156,7 @@ function emptyFilterForm(): LeagueFilterForm {
   standalone: true,
   imports: [
     CommonModule,
+    PeriodPickerComponent,
     FormsModule,
     RouterModule,
     TranslatePipe,
@@ -209,6 +211,9 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
   public readonly serverService = inject(ServerService);
   private readonly localStorage = inject(LocalStorageService);
   private readonly follow = inject(FollowService);
+  private seasonOptionsCache: { seasons: ApiKingdomsLeagueSeason[]; language: string; options: PeriodOption[] } | null =
+    null;
+  private dayOptionsCache: { days: string[]; options: PeriodOption[] } | null = null;
   private myHistory: { key: string; history: ApiKingdomsLeaguePlayerHistoryResponse } | null = null;
 
   constructor() {
@@ -233,12 +238,26 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
     return this.pagination.total_items_count;
   }
 
-  public get seasonsNewestFirst(): ApiKingdomsLeagueSeason[] {
-    return [...this.seasons].reverse();
+  public get seasonOptions(): PeriodOption[] {
+    const language = this.translateService.currentLang() ?? '';
+    const cached = this.seasonOptionsCache;
+    if (cached?.seasons === this.seasons && cached.language === language) return cached.options;
+    const options = this.seasons.map((season) => ({
+      value: String(season.season_id),
+      start: season.first_day ?? season.days[0] ?? '',
+      end: season.last_day ?? undefined,
+      caption: this.translateService.instant('kingdoms-league-season', { season: season.season_id }),
+    }));
+    this.seasonOptionsCache = { seasons: this.seasons, language, options };
+    return options;
   }
 
-  public get daysNewestFirst(): string[] {
-    return this.scope === 'global' ? this.globalDays : [...(this.season?.days ?? [])].reverse();
+  public get dayOptions(): PeriodOption[] {
+    const days = this.scope === 'global' ? this.globalDays : (this.season?.days ?? []);
+    if (this.dayOptionsCache?.days !== days) {
+      this.dayOptionsCache = { days, options: days.map((day) => ({ value: day, start: day })) };
+    }
+    return this.dayOptionsCache.options;
   }
 
   public get isGlobal(): boolean {

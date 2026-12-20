@@ -110,10 +110,16 @@
 }
 
 .timeline-edition {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0;
+  --period-surface: var(--tl-raised);
+  --period-border: var(--tl-border);
+  --period-text: var(--tl-text);
+  --period-muted: var(--tl-muted);
+  --period-accent: var(--tl-gold);
+  --period-live: var(--tl-live);
+  --period-label-size: 0.74rem;
+  --period-label-weight: 600;
+  --period-label-spacing: 0.06em;
+  --period-label-case: uppercase;
 }
 
 .timeline-label {
@@ -122,27 +128,6 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-
-.timeline-select {
-  appearance: none;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e7e7e7' stroke-width='1.6'/%3E%3C/svg%3E")
-      no-repeat right 0.8rem center,
-    var(--tl-raised);
-  border: 1px solid var(--tl-border);
-  border-radius: 10px;
-  color: var(--tl-text);
-  cursor: pointer;
-  font-size: 0.92rem;
-  height: 42px;
-  padding: 0 2.2rem 0 0.8rem;
-  width: 100%;
-}
-
-.timeline-select option {
-  background: #1b2129;
-  color: var(--tl-text);
 }
 
 .timeline-scrubber {
@@ -253,7 +238,6 @@
   opacity: 0.5;
 }
 
-.timeline-select:focus-visible,
 .timeline-step:focus-visible,
 .timeline-latest:focus-visible,
 .timeline-range:focus-visible {

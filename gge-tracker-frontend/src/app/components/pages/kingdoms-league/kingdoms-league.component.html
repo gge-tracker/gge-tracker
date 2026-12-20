@@ -31,27 +31,11 @@
         <div class="league-controls">
           <div class="league-pickers">
             @if (!isGlobal) {
-            <label class="league-picker">
-              <span>{{ 'Saison' | translate }}</span>
-              <select class="form-select" [ngModel]="seasonId" (ngModelChange)="changeSeason($event)"
-                [disabled]="isDataLoading">
-                @for (option of seasonsNewestFirst; track option.season_id) {
-                  <option [ngValue]="option.season_id">
-                    {{ 'kingdoms-league-season' | translate: { season: option.season_id } }}
-                    · {{ option.first_day | date: 'd MMM' }} – {{ option.last_day | date: 'd MMM y' }}
-                  </option>
-                }
-              </select>
-            </label>
+            <app-period-picker class="league-picker" [label]="'Saison' | translate" [options]="seasonOptions"
+              [value]="seasonId.toString()" [disabled]="isDataLoading" (valueChange)="changeSeason(+$event)" />
             }
-            <label class="league-picker">
-              <span>{{ 'Date' | translate }}</span>
-              <select class="form-select" [ngModel]="day" (ngModelChange)="changeDay($event)" [disabled]="isDataLoading">
-                @for (option of daysNewestFirst; track option) {
-                  <option [ngValue]="option">{{ option | date: 'EEEE d MMMM y' }}</option>
-                }
-              </select>
-            </label>
+            <app-period-picker class="league-picker" [label]="'Date' | translate" precision="day" [stepper]="true"
+              [options]="dayOptions" [value]="day" [disabled]="isDataLoading" (valueChange)="changeDay($event)" />
           </div>
           <div class="league-tabs" role="tablist">
             <button type="button" role="tab" class="btn btn-ghost" [class.active]="tab === 'players'"
