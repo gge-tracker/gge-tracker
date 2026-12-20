@@ -1,0 +1,67 @@
+<div class="server-picker">
+  <span class="server-picker-label text-nowrap" id="server-picker-label">{{ 'Serveur actuel' | translate }}</span>
+  @let current = serverService.currentServer;
+  <button #trigger type="button" class="server-trigger" [class.open]="isOpen()" (click)="toggle()"
+    aria-haspopup="dialog" aria-controls="server-panel" [attr.aria-expanded]="isOpen()"
+    [attr.aria-label]="('Changer de serveur' | translate) + ' - ' + (current?.ggeServerName ?? '')"
+    [title]="'Changer de serveur' | translate">
+    <img [src]="current?.flagUrl" width="20" height="15" alt="">
+    <span class="server-trigger-name">{{ current?.label }}</span>
+    <span class="server-code">{{ current?.code }}</span>
+    <app-icon name="ChevronDown" class="chevron" [size]="16"></app-icon>
+  </button>
+
+  @if (isOpen()) {
+    <div class="server-panel" id="server-panel" role="dialog" aria-labelledby="server-picker-label"
+      (keydown)="onPanelKeydown($event)">
+      <div class="server-search">
+        <app-icon name="Search" class="server-search-icon" [size]="15"></app-icon>
+        <input #search type="search" class="server-search-input" [ngModel]="query()" (ngModelChange)="query.set($event)"
+          [placeholder]="'Serveur ou pays' | translate" [attr.aria-label]="'Serveur ou pays' | translate"
+          autocomplete="off" spellcheck="false" (keydown.enter)="selectFirst()">
+      </div>
+      <div class="server-sections">
+        @for (section of sections(); track section.id) {
+          <section class="server-section" [attr.aria-label]="sectionTitleKeys[section.id] | translate">
+            <h3 class="server-section-title">
+              @if (section.id === 'ep' || section.id === 'e4k') {
+                {{ sectionTitleKeys[section.id] }}
+              } @else {
+                {{ sectionTitleKeys[section.id] | translate }}
+              }
+            </h3>
+            <div class="server-options" role="list">
+              @for (server of section.servers; track server.name) {
+                <div class="server-row" role="listitem">
+                  <button type="button" class="server-option"
+                    [class.active]="isCurrent(server)" [class.pending]="pendingServer() === server.name"
+                    [attr.aria-current]="isCurrent(server) ? 'true' : null" (click)="select(server)">
+                    <img [src]="server.flagUrl" width="20" height="15" alt="" loading="lazy">
+                    <span class="server-names">
+                      <span class="server-name">{{ server.label }}</span>
+                      <span class="server-option-code">{{ section.id === 'recent' ? server.code : server.shortCode }}</span>
+                    </span>
+                    @if (pendingServer() === server.name) {
+                      <i class="fa-solid fa-spinner fa-spin server-mark" aria-hidden="true"></i>
+                    } @else if (isCurrent(server)) {
+                      <i class="fa-solid fa-check server-mark" aria-hidden="true"></i>
+                    }
+                  </button>
+                  @if (section.id === 'recent' && !isCurrent(server)) {
+                    <button type="button" class="server-forget" (click)="forgetRecent(server)"
+                      [attr.aria-label]="('Retirer des récents' | translate) + ' - ' + server.label"
+                      [title]="'Retirer des récents' | translate">
+                      <app-icon name="X" [size]="14"></app-icon>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        } @empty {
+          <span class="server-empty">{{ 'Aucun résultat' | translate }}</span>
+        }
+      </div>
+    </div>
+  }
+</div>

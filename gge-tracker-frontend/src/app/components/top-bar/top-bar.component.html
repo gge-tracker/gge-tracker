@@ -16,48 +16,7 @@
         <img src="/assets/seo/signature-logo.png" alt="" width="36" height="36" />
       </a>
     }
-    <div class="hidden md:flex flex-col">
-      <span class="breadcrumb-label text-nowrap">{{ 'Serveur actuel' | translate }}</span>
-
-      <div class="position-relative" id="server-menu">
-        <button class="server-selector" [class.rotate]="isServerMenuOpen()" (click)="toggleServerMenu()"
-          [title]="serverService.currentServer?.name">
-          <span>{{serverService.currentServer?.name}}</span>
-          <img [src]="serverService.currentServer?.flagUrl" width="20" class="me-2" alt="">
-
-          <app-icon name="ChevronDown" class="chevron" [size]="16"></app-icon>
-        </button>
-
-        @if (isServerMenuOpen()) {
-          <div class="server-dropdown">
-            <input type="text" #searchServerInput id="searchServerInput" name="searchServerInput" class="form-control"
-              placeholder="{{ 'Rechercher' | translate }}" [(ngModel)]="filteredServerInput" aria-label="{{ 'Rechercher' | translate }}">
-            <div class="separator"></div>
-            @for (srv of serverService.xmlServers; track srv) {
-              <button
-                (click)="selectServer(srv.name)"
-            [hidden]="!srv.enabled ||
-              (filteredServerInput
-                && !srv.name.toLowerCase().includes(filteredServerInput.toLowerCase())
-                && !srv.ggeServerName.toLowerCase().includes(filteredServerInput.toLowerCase())
-              )">
-                <div>
-                  <img [src]="srv.flagUrl" width="20" class="me-2" alt="">
-                  <span class="server-badge">{{srv.name}}</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <div class="font-bold text-sm">{{ srv.ggeServerName }}</div>
-                  @if (srv.advancedCastle) {
-                    <i class="fa-solid fa-chess-rook advanced-castle-icon" title="{{ 'Analyse avancée des châteaux' | translate }}"
-                      [attr.aria-label]="'Analyse avancée des châteaux' | translate"></i>
-                  }
-                </div>
-              </button>
-            }
-          </div>
-        }
-      </div>
-    </div>
+    <app-server-picker></app-server-picker>
   </div>
   <div class="flex items-center gap-4 actions h-100 overflow-hidden">
     <div #topbarHost></div>

@@ -744,8 +744,8 @@ publicRoutes.get('/servers', routingInstance.getServers.bind(routingInstance));
  *   get:
  *     summary: Retrieve the catalog of Goodgame Empire servers as an XML document
  *     description: |
- *       Each server carries its display name, whether GGE Tracker advertises it (`enabled`) and
- *       whether it serves the storm and fortress trackers
+ *       Each server carries its display name, its game (`kind`: ep, e4k, partner, global), its country code,
+ *       whether GGE Tracker advertises it (`enabled`) and whether it serves the storm and fortress trackers
  *       Send the `ETag` back as `If-None-Match` to be answered `304` while nothing changed
  *     tags:
  *       - Servers
@@ -765,6 +765,8 @@ publicRoutes.get('/servers', routingInstance.getServers.bind(routingInstance));
  *                       <fortress>true</fortress>
  *                       <gge-server-name>France</gge-server-name>
  *                       <name>FR1</name>
+ *                       <kind>ep</kind>
+ *                       <country>FR</country>
  *                     </server>
  *                   </servers>
  *                 </root>

@@ -174,6 +174,8 @@ export abstract class ApiStatus implements ApiHelper {
 \t\t\t<advanced-castle>${server.api.advancedCastle}</advanced-castle>
 \t\t\t<gge-server-name>${this.escapeXml(server.ggeServerName)}</gge-server-name>
 \t\t\t<name>${this.escapeXml(server.name)}</name>
+\t\t\t<kind>${server.kind}</kind>
+\t\t\t<country>${this.escapeXml(server.country)}</country>
 \t\t</server>`,
     );
     return `<root>\n\t<servers>\n${servers.join('\n')}\n\t</servers>\n</root>\n`;
