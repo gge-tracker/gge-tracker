@@ -2,6 +2,7 @@ import { NodeClickHouseClient } from '@clickhouse/client/dist/client';
 import * as express from 'express';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
+import { EventScoreScale } from '../helper/event-score-scale';
 
 interface RankingSnapshot {
   occurrence: number;
@@ -76,10 +77,6 @@ export abstract class ApiEventThresholds implements ApiHelper {
   private static readonly HISTORY_SIZE = 12;
   private static readonly PACE_OCCURRENCES = 6;
   private static readonly TYPICAL_OCCURRENCES = 5;
-  // A game update moved the score scale: top 100 to 1000 needed ~1.7x the points on the first run after it
-  private static readonly SCORE_SCALE_CHANGES: Readonly<Record<string, string>> = {
-    'berimond-kingdom': '2026-10-20T00:00:00.000Z',
-  };
 
   public static async getThresholds(request: express.Request, response: express.Response): Promise<void> {
     try {
@@ -157,7 +154,7 @@ export abstract class ApiEventThresholds implements ApiHelper {
   }
 
   private static comparableSince(event: string, completed: RankingSnapshot[]): string | null {
-    const changedAt = Object.hasOwn(this.SCORE_SCALE_CHANGES, event) ? this.SCORE_SCALE_CHANGES[event] : null;
+    const changedAt = EventScoreScale.changedAt(event);
     return changedAt && completed.some((snapshot) => snapshot.startedAt >= changedAt) ? changedAt : null;
   }
 

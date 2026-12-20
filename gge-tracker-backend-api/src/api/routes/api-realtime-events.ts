@@ -3,6 +3,7 @@ import * as express from 'express';
 import * as pg from 'pg';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
+import { EventScoreScale } from '../helper/event-score-scale';
 import { RankingUniverse } from '../helper/ranking-universe';
 import { RealtimeEvent, RealtimeEventCatalog } from '../helper/realtime-event-catalog';
 import {
@@ -99,7 +100,7 @@ function isWithin(value: number | null, min: number | null, max: number | null):
 const LIVE_TTL_SECONDS = 15;
 const STORED_TTL_SECONDS = 3600;
 const PAGE_SIZE = 10;
-const PAST_OCCURRENCES = 12;
+const LISTED_OCCURRENCES = 13;
 const OCCURRENCE_GAP_SECONDS = 86_400;
 // The fill runs hourly: an event whose last reading is older than this has ended
 const RUNNING_WINDOW_MS = 3 * 3600 * 1000;
@@ -208,7 +209,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
         read_at: at,
         running: this.isRunning(current.ended_at),
         occurrence: this.describeOccurrence(occurrence),
-        occurrences: occurrences.map((candidate) => this.describeOccurrence(candidate)),
+        occurrences: occurrences.slice(0, LISTED_OCCURRENCES).map((candidate) => this.describeOccurrence(candidate)),
         ...hourly,
       });
     } catch (error) {
@@ -585,7 +586,10 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     ids: number[],
     occurrences: Occurrence[],
   ): Promise<Map<number, PlayerPast>> {
-    const finished = occurrences.filter((occurrence) => !this.isRunning(occurrence.ended_at));
+    const finished = occurrences.filter(
+      (occurrence) =>
+        !this.isRunning(occurrence.ended_at) && EventScoreScale.isComparable(event.slug, occurrence.started_at),
+    );
     const oldest = finished.at(-1);
     const newest = finished[0];
     if (ids.length === 0 || !oldest || !newest) return new Map();
@@ -626,7 +630,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     event: RealtimeEvent,
   ): Promise<Occurrence[]> {
     const fillVersion = (await ApiHelper.redisClient.get(`fill-version:${context.server}`)) || '1';
-    const key = `realtime:${context.server}:${event.slug}:occurrences:${fillVersion}`;
+    const key = `realtime:${context.server}:${event.slug}:editions:${fillVersion}`;
     return this.cached(key, STORED_TTL_SECONDS, async () => {
       const result = await clickhouse.query({
         query: `
@@ -646,9 +650,8 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
           )
           GROUP BY occurrence
           ORDER BY started_at DESC
-          LIMIT {limit:UInt32}
         `,
-        query_params: { gap: OCCURRENCE_GAP_SECONDS, table: event.table, limit: PAST_OCCURRENCES + 1 },
+        query_params: { gap: OCCURRENCE_GAP_SECONDS, table: event.table },
       });
       const fetched = await this.rowsOf(result);
       return fetched.map((row) => ({
