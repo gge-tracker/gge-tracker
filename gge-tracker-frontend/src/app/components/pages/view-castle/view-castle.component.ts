@@ -738,6 +738,15 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     }
   }
 
+  public get paginatedBuildings(): IMappedBuildingWithGround[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this._filteredBuildings.slice(start, start + this.pageSize);
+  }
+
+  public get galleryBuildings(): IMappedBuildingWithGround[] {
+    return this._filteredBuildings;
+  }
+
   private async displayPlayerCastles(request: Promise<ApiResponse<ApiPlayerCastleNameResponse[]>>): Promise<void> {
     const castleJsonData = await this.fetchCastleJsonItems();
     const castleResponse = await request;
@@ -1136,15 +1145,6 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     }
     this.totalPages = Math.max(1, Math.ceil(filtered.length / this.pageSize));
     this._filteredBuildings = filtered;
-  }
-
-  public get paginatedBuildings(): IMappedBuildingWithGround[] {
-    const start = (this.currentPage - 1) * this.pageSize;
-    return this._filteredBuildings.slice(start, start + this.pageSize);
-  }
-
-  public get galleryBuildings(): IMappedBuildingWithGround[] {
-    return this._filteredBuildings;
   }
 
   private computeCastleProperties(): void {

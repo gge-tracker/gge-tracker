@@ -286,6 +286,25 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   private seriesWindow: Partial<Record<ApiPlayerStatsType, number>> = {};
   private outerEventsGame: EventGame = 'ep';
 
+  private animationFrames: Partial<Record<keyof IRankingStatsPlayer, number>> = {};
+  private readonly followService = inject(FollowService);
+  private readonly languageService = inject(LanguageService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly worlds = [
+    { name: 'Le Grand Empire', id: 0 },
+    { name: 'Le Glacier éternel', id: 2 },
+    { name: 'Les Sables brûlants', id: 1 },
+    { name: 'Les Pics du feu', id: 3 },
+    { name: 'Les Îles orageuses', id: 4 },
+  ];
+  private observer!: IntersectionObserver;
+  @ViewChildren('chartContainer', { read: ElementRef }) private readonly chartContainers!: QueryList<ElementRef>;
+  private readonly tabsContainer = viewChild<ElementRef<HTMLElement>>('tabsContainer');
+
+  constructor() {
+    super();
+  }
+
   public get aquamarineSnapshotsForMonth(): ApiAquamarineSnapshot[] {
     return this.aquamarineSnapshots.filter((s) => s.collected_at.slice(0, 7) === this.aquamarineMonth);
   }
@@ -315,25 +334,6 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     return order
       .map((id) => latest.metrics.find((m) => m.metric_id === id))
       .filter((m): m is ApiAquamarineMetric => m !== undefined);
-  }
-
-  private animationFrames: Partial<Record<keyof IRankingStatsPlayer, number>> = {};
-  private readonly followService = inject(FollowService);
-  private readonly languageService = inject(LanguageService);
-  private readonly cdr = inject(ChangeDetectorRef);
-  private readonly worlds = [
-    { name: 'Le Grand Empire', id: 0 },
-    { name: 'Le Glacier éternel', id: 2 },
-    { name: 'Les Sables brûlants', id: 1 },
-    { name: 'Les Pics du feu', id: 3 },
-    { name: 'Les Îles orageuses', id: 4 },
-  ];
-  private observer!: IntersectionObserver;
-  @ViewChildren('chartContainer', { read: ElementRef }) private readonly chartContainers!: QueryList<ElementRef>;
-  private readonly tabsContainer = viewChild<ElementRef<HTMLElement>>('tabsContainer');
-
-  constructor() {
-    super();
   }
 
   public ngAfterViewInit(): void {

@@ -481,6 +481,27 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
     }
   }
 
+  public get activeFilterCount(): number {
+    const active =
+      this.activeTab === 'forts'
+        ? [
+            this.filterByAvailability !== null,
+            this.selectedLevels.length > 0,
+            this.lowGarrisonOnly,
+            this.minAttacksLeft !== null,
+          ]
+        : [this.filterByState !== null, this.selectedResources.length > 0, Boolean(this.filterByOccupierName)];
+    return active.filter(Boolean).length;
+  }
+
+  public get hasDistanceColumn(): boolean {
+    return this.headers.some(([key]) => key === 'distance');
+  }
+
+  public get isDistanceShown(): boolean {
+    return (this.positionX !== null && this.positionY !== null) || this.nearPlayerName !== null;
+  }
+
   private markTarget(fort: StormFortRow): AttackMarkTarget {
     return { key: `${fort.positionX}:${fort.positionY}`, availableAt: new Date(fort.availableAt).getTime() };
   }
@@ -701,27 +722,6 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
       availabilityAnimDelay: `-${Math.min(lastAvailableSeconds, elapsedSeconds)}s`,
       availabilityExceeded: elapsedSeconds >= lastAvailableSeconds,
     };
-  }
-
-  public get activeFilterCount(): number {
-    const active =
-      this.activeTab === 'forts'
-        ? [
-            this.filterByAvailability !== null,
-            this.selectedLevels.length > 0,
-            this.lowGarrisonOnly,
-            this.minAttacksLeft !== null,
-          ]
-        : [this.filterByState !== null, this.selectedResources.length > 0, Boolean(this.filterByOccupierName)];
-    return active.filter(Boolean).length;
-  }
-
-  public get hasDistanceColumn(): boolean {
-    return this.headers.some(([key]) => key === 'distance');
-  }
-
-  public get isDistanceShown(): boolean {
-    return (this.positionX !== null && this.positionY !== null) || this.nearPlayerName !== null;
   }
 
   private resetHeaders(): void {

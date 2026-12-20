@@ -296,15 +296,6 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     this.applyHourlyFilters();
   }
 
-  private memoizedOptions(source: object, build: () => PeriodOption[]): PeriodOption[] {
-    let options = this.periodOptions.get(source);
-    if (!options) {
-      options = build();
-      this.periodOptions.set(source, options);
-    }
-    return options;
-  }
-
   public sparklineOf(row: ApiRealtimeRow): number[] {
     return [...(row.progress?.series ?? []).map((reading) => reading.points), row.points];
   }
@@ -340,6 +331,15 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     if (value === null || value === undefined) return '';
     if (value === 0) return '0';
     return `${value > 0 ? '+' : '-'}${this.compactFormatter.format(Math.abs(value))}`;
+  }
+
+  private memoizedOptions(source: object, build: () => PeriodOption[]): PeriodOption[] {
+    let options = this.periodOptions.get(source);
+    if (!options) {
+      options = build();
+      this.periodOptions.set(source, options);
+    }
+    return options;
   }
 
   private async start(followRunning: boolean): Promise<void> {
