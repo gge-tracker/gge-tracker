@@ -442,6 +442,40 @@ export const options = {
             readings: { type: 'array', items: { type: 'string', format: 'date-time' } },
           },
         },
+        RealtimeWorldEdition: {
+          type: 'object',
+          required: ['started_at', 'ended_at', 'running', 'servers'],
+          properties: {
+            started_at: { type: 'string', format: 'date-time' },
+            ended_at: { type: 'string', format: 'date-time', description: 'The last reading of any server' },
+            running: { type: 'boolean' },
+            servers: { type: 'integer', description: 'Servers that stored a reading of this edition' },
+          },
+        },
+        RealtimeWorldRow: {
+          type: 'object',
+          required: ['rank', 'points', 'server', 'player_id', 'player_name', 'tracked'],
+          properties: {
+            rank: { type: 'integer' },
+            server_rank: { type: 'integer', description: 'Rank among the players of the same server' },
+            edition_started_at: {
+              type: 'string',
+              format: 'date-time',
+              description: 'Hall of fame only: the edition of the best score',
+            },
+            points: { type: 'number' },
+            server: { type: 'string', nullable: true },
+            player_id: { type: 'string' },
+            player_name: { type: 'string', nullable: true, description: 'Null for a player no longer tracked' },
+            level: { type: 'integer', nullable: true },
+            legendary_level: { type: 'integer', nullable: true },
+            might: { type: 'number', nullable: true },
+            might_all_time: { type: 'number', nullable: true },
+            alliance_id: { type: 'string', nullable: true },
+            alliance_name: { type: 'string', nullable: true },
+            tracked: { type: 'boolean' },
+          },
+        },
         Pagination: {
           type: 'object',
           properties: {

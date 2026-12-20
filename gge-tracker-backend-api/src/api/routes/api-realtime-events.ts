@@ -3,7 +3,6 @@ import * as express from 'express';
 import * as pg from 'pg';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
-import { EventScoreScale } from '../helper/event-score-scale';
 import { RankingUniverse } from '../helper/ranking-universe';
 import { RealtimeEvent, RealtimeEventCatalog } from '../helper/realtime-event-catalog';
 import {
@@ -586,10 +585,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     ids: number[],
     occurrences: Occurrence[],
   ): Promise<Map<number, PlayerPast>> {
-    const finished = occurrences.filter(
-      (occurrence) =>
-        !this.isRunning(occurrence.ended_at) && EventScoreScale.isComparable(event.slug, occurrence.started_at),
-    );
+    const finished = occurrences.filter((occurrence) => !this.isRunning(occurrence.ended_at));
     const oldest = finished.at(-1);
     const newest = finished[0];
     if (ids.length === 0 || !oldest || !newest) return new Map();

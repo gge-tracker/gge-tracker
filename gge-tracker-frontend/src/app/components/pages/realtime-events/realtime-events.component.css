@@ -210,12 +210,38 @@
 }
 
 .realtime-views {
+  align-items: stretch;
   background: rgba(10, 16, 24, 0.62);
   border: 1px solid var(--rt-border);
   border-radius: 12px;
   display: inline-flex;
   gap: 4px;
   padding: 4px;
+}
+
+.realtime-view-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.realtime-view-group.is-world {
+  border-left: 1px solid var(--rt-border);
+  padding-left: 4px;
+}
+
+.realtime-view-label {
+  color: var(--rt-muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 0.1rem 0.9rem 0;
+  text-transform: uppercase;
+}
+
+.realtime-view-buttons {
+  display: flex;
+  gap: 4px;
 }
 
 .realtime-views button {
@@ -234,6 +260,16 @@
   background: rgba(255, 255, 255, 0.15);
   color: #fff;
   font-weight: 600;
+}
+
+.realtime-views button:hover:not(.is-on, :disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--rt-text);
+}
+
+.realtime-view-group.is-world button.is-on {
+  background: rgba(226, 180, 90, 0.18);
+  color: #f3d79a;
 }
 
 .realtime-views button:disabled {
@@ -355,6 +391,70 @@
   margin: 0;
 }
 
+.realtime-context {
+  align-items: center;
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border);
+  border-radius: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.4rem;
+  padding: 0.8rem 1rem;
+}
+
+.realtime-context.is-hall {
+  background: linear-gradient(115deg, rgba(226, 180, 90, 0.13), transparent 60%), var(--rt-surface);
+  border-color: rgba(226, 180, 90, 0.3);
+}
+
+.realtime-context-icon {
+  align-items: center;
+  background: rgba(226, 180, 90, 0.16);
+  border: 1px solid rgba(226, 180, 90, 0.4);
+  border-radius: 50%;
+  color: var(--rt-gold);
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 1.15rem;
+  height: 46px;
+  justify-content: center;
+  width: 46px;
+}
+
+.realtime-context-text {
+  color: var(--rt-muted);
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  font-size: 0.85rem;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.realtime-context-text p {
+  margin: 0;
+}
+
+.realtime-context-stats {
+  color: var(--rt-text);
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.realtime-context-mine {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.realtime-mine-swatch {
+  background: var(--rt-accent);
+  border-radius: 2px;
+  flex-shrink: 0;
+  height: 14px;
+  width: 4px;
+}
+
 .realtime-filters {
   align-items: flex-end;
   background: var(--rt-surface);
@@ -448,6 +548,69 @@
 .realtime-row.is-highlighted {
   background: rgba(38, 198, 218, 0.14);
   box-shadow: inset 3px 0 0 var(--rt-accent);
+}
+
+:host ::ng-deep #table-component .table-custom tbody tr.realtime-row.is-mine {
+  background: rgba(38, 198, 218, 0.08);
+  border-color: rgba(38, 198, 218, 0.35);
+  box-shadow: inset 3px 0 0 var(--rt-accent);
+}
+
+.realtime-world-rank {
+  font-variant-numeric: tabular-nums;
+}
+
+.realtime-world-rank.is-podium {
+  align-items: center;
+  border-radius: 50%;
+  color: #1b1408;
+  display: inline-flex;
+  font-weight: 800;
+  height: 1.9rem;
+  justify-content: center;
+  width: 1.9rem;
+}
+
+.realtime-world-rank.is-podium .mobile-only {
+  display: none !important;
+}
+
+.realtime-world-rank.is-rank-1 {
+  background: linear-gradient(145deg, #f6d27a, #c9952f);
+  box-shadow: 0 0 12px rgba(226, 180, 90, 0.45);
+}
+
+.realtime-world-rank.is-rank-2 {
+  background: linear-gradient(145deg, #e9edf2, #a9b2bd);
+}
+
+.realtime-world-rank.is-rank-3 {
+  background: linear-gradient(145deg, #e3a874, #a8683a);
+}
+
+.realtime-server {
+  align-items: center;
+  display: inline-flex;
+  font-weight: 600;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.realtime-server img {
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.realtime-server-rank {
+  color: var(--rt-muted);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.realtime-cell-edition .realtime-link {
+  font-size: inherit;
+  white-space: nowrap;
 }
 
 .realtime-player {
@@ -597,6 +760,18 @@
     grid-area: 3 / 2;
   }
 
+  :host ::ng-deep #table-component .table-custom tr.realtime-row.is-world td.realtime-cell-server {
+    grid-area: 2 / 1;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row.is-world td.realtime-cell-might {
+    grid-area: 3 / 1;
+  }
+
+  :host ::ng-deep #table-component .table-custom tr.realtime-row.is-world td.realtime-cell-edition {
+    grid-area: 3 / 2;
+  }
+
   .realtime-player {
     min-width: 0;
   }
@@ -618,5 +793,22 @@
   .realtime-search,
   .realtime-search input {
     width: 100%;
+  }
+
+  .realtime-views {
+    display: grid;
+    width: 100%;
+  }
+
+  .realtime-view-group.is-world {
+    border-left: 0;
+    border-top: 1px solid var(--rt-border);
+    padding: 4px 0 0;
+  }
+
+  .realtime-view-buttons button {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0.45rem 0.5rem;
   }
 }

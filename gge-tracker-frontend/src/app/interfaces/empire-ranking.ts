@@ -2153,6 +2153,49 @@ export interface ApiRealtimeSearchResponse {
   rows: ApiRealtimeRow[];
 }
 
+export interface ApiRealtimeWorldEdition {
+  started_at: string;
+  ended_at: string;
+  running: boolean;
+  servers: number;
+}
+
+export interface ApiRealtimeWorldRow {
+  rank: number;
+  server_rank?: number;
+  edition_started_at?: string;
+  points: number;
+  server: string | null;
+  player_id: string;
+  player_name: string | null;
+  level: number | null;
+  legendary_level: number | null;
+  might: number | null;
+  might_all_time: number | null;
+  alliance_id: string | null;
+  alliance_name: string | null;
+  tracked: boolean;
+}
+
+export interface ApiRealtimeWorldRankingResponse {
+  event: ApiRealtimeEventSlug;
+  game: 'ep' | 'e4k';
+  edition: ApiRealtimeWorldEdition | null;
+  editions: ApiRealtimeWorldEdition[];
+  pagination: ApiPagination;
+  total_participants?: number;
+  rows: ApiRealtimeWorldRow[];
+}
+
+export interface ApiRealtimeHallOfFameResponse {
+  event: ApiRealtimeEventSlug;
+  game: 'ep' | 'e4k';
+  since: string | null;
+  editions_count: number;
+  pagination: ApiPagination;
+  rows: ApiRealtimeWorldRow[];
+}
+
 export interface ApiRealtimeHourlyResponse {
   event: ApiRealtimeEventSlug;
   source: 'hourly';

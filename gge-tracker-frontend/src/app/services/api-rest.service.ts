@@ -11,10 +11,12 @@ import {
   ApiEventThresholdsResponse,
   ApiRealtimeEventSlug,
   ApiRealtimeHourlyFilters,
+  ApiRealtimeHallOfFameResponse,
   ApiRealtimeHourlyResponse,
   ApiRealtimeOverviewResponse,
   ApiRealtimeRankingResponse,
   ApiRealtimeSearchResponse,
+  ApiRealtimeWorldRankingResponse,
   ApiTop3EventsById,
   ApiPlayersResponse,
   ApiGlobalAlliancesResponse,
@@ -1018,6 +1020,27 @@ export class ApiRestService {
     }
     return this.apiFetch<ApiRealtimeHourlyResponse>(
       `${ApiRestService.apiUrl}realtime/events/${event}/hourly?${query.toString()}`,
+    );
+  }
+
+  public async getRealtimeWorldRanking(
+    event: ApiRealtimeEventSlug,
+    edition: string | null,
+    page: number,
+  ): Promise<ApiResponse<ApiRealtimeWorldRankingResponse>> {
+    const query = new URLSearchParams({ page: String(page) });
+    if (edition) query.set('edition', edition);
+    return this.apiFetch<ApiRealtimeWorldRankingResponse>(
+      `${ApiRestService.apiUrl}realtime/world/${event}/ranking?${query.toString()}`,
+    );
+  }
+
+  public async getRealtimeHallOfFame(
+    event: ApiRealtimeEventSlug,
+    page: number,
+  ): Promise<ApiResponse<ApiRealtimeHallOfFameResponse>> {
+    return this.apiFetch<ApiRealtimeHallOfFameResponse>(
+      `${ApiRestService.apiUrl}realtime/world/${event}/hall-of-fame?page=${page}`,
     );
   }
 

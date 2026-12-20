@@ -4477,6 +4477,144 @@ protectedRoutes.get('/realtime/events/:eventName/hourly', routingInstance.getRea
 
 /**
  * @swagger
+ * /realtime/world/{eventName}/ranking:
+ *   get:
+ *     summary: A kingdom event ranked across every server of the game
+ *     description: |
+ *       Each player's score in one edition, ranked across every enabled server of the game the gge-server header
+ *       belongs to (EP with its partner servers, or E4K). Read from the hourly readings, so up to an hour behind.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: edition
+ *         schema:
+ *           type: string
+ *           format: date-time
+ *         description: The started_at of a listed edition. The latest edition when omitted
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       '200':
+ *         description: The world ranking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, game, edition, editions, pagination, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 game:
+ *                   type: string
+ *                   enum: [ep, e4k]
+ *                 edition:
+ *                   allOf:
+ *                     - $ref: '#/components/schemas/RealtimeWorldEdition'
+ *                   nullable: true
+ *                 editions:
+ *                   type: array
+ *                   description: The latest editions, newest first
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeWorldEdition'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 total_participants:
+ *                   type: integer
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeWorldRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get(
+  '/realtime/world/:eventName/ranking',
+  routingInstance.getRealtimeWorldRanking.bind(routingInstance),
+);
+
+/**
+ * @swagger
+ * /realtime/world/{eventName}/hall-of-fame:
+ *   get:
+ *     summary: The best score of all time of each player in a kingdom event, across every server of the game
+ *     description: |
+ *       The top 1000 players by their best score in one finished edition, across every enabled server of the game
+ *       the gge-server header belongs to. Editions before a change of the event's score scale are left out.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       '200':
+ *         description: The hall of fame
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, game, since, editions_count, pagination, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 game:
+ *                   type: string
+ *                   enum: [ep, e4k]
+ *                 since:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                   description: The oldest edition counted
+ *                 editions_count:
+ *                   type: integer
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeWorldRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get(
+  '/realtime/world/:eventName/hall-of-fame',
+  routingInstance.getRealtimeWorldHallOfFame.bind(routingInstance),
+);
+
+/**
+ * @swagger
  * /cartography/size/{size}:
  *   get:
  *     summary: Retrieve cartography information based on the size

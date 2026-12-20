@@ -76,6 +76,7 @@ export enum RouteErrorMessagesEnum {
   InvalidRealtimeBracket = 'Invalid bracket. It must be an integer between 1 and the number of brackets of the event',
   InvalidRealtimeFilter = 'Invalid filter. level_min and level_max must be 0 to 70, legendary_min and legendary_max 0 to 2000, name at most 40 characters',
   InvalidRealtimeReading = 'Unknown reading. Use one of the readings listed in occurrences',
+  InvalidRealtimeEdition = 'Unknown edition. Use the started_at of one of the listed editions',
   InvalidServer = 'Invalid server',
   InvalidSeasonId = 'Invalid season ID',
   InvalidSortDirection = 'Invalid order_dir. Supported values are asc and desc',

@@ -28,6 +28,7 @@ import { ApiReleaseNotes } from '../routes/api-release-notes';
 import { ApiEventPodium } from '../routes/api-event-podium';
 import { ApiEventThresholds } from '../routes/api-event-thresholds';
 import { ApiRealtimeEvents } from '../routes/api-realtime-events';
+import { ApiRealtimeWorld } from '../routes/api-realtime-world';
 import { ApiGlobalRanking } from '../routes/api-global-ranking';
 import { ApiGrandTournament } from '../routes/api-grand-tournament';
 import { ApiKingdomsLeague } from '../routes/api-kingdoms-league';
@@ -554,6 +555,14 @@ export class ApiRoutingController {
 
   public getRealtimeHourly(request: express.Request, response: express.Response): void {
     void ApiRealtimeEvents.getHourly(request, response);
+  }
+
+  public getRealtimeWorldRanking(request: express.Request, response: express.Response): void {
+    void ApiRealtimeWorld.getRanking(request, response);
+  }
+
+  public getRealtimeWorldHallOfFame(request: express.Request, response: express.Response): void {
+    void ApiRealtimeWorld.getHallOfFame(request, response);
   }
 
   public getEventPodiumCard(request: express.Request, response: express.Response): void {

@@ -10,10 +10,13 @@ import {
   ApiRealtimeEventOverview,
   ApiRealtimeEventSlug,
   ApiRealtimeFailure,
+  ApiRealtimeHallOfFameResponse,
   ApiRealtimeHourlyResponse,
   ApiRealtimeOccurrence,
   ApiRealtimeRankingResponse,
   ApiRealtimeRow,
+  ApiRealtimeWorldRankingResponse,
+  ApiRealtimeWorldRow,
   ErrorType,
 } from '@ggetracker-interfaces/empire-ranking';
 import { KINGDOM_EVENTS } from '@ggetracker-pages/compare/compare-events/compare-events.component';
@@ -21,10 +24,13 @@ import { formatThousands } from '@ggetracker-services/text-format.utilities';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 import { TableComponent } from '@ggetracker-components/table/table.component';
+import { ServerService } from '@ggetracker-services/server.service';
 import { RealtimeSparklineComponent } from './realtime-sparkline.component';
 import { TweenNumberDirective } from './tween-number.directive';
 
-type View = 'live' | 'hourly';
+type View = 'live' | 'hourly' | 'world' | 'hall';
+
+const VIEWS: ReadonlySet<string> = new Set<View>(['live', 'hourly', 'world', 'hall']);
 type TableHeader = [string, string, string?, boolean?];
 
 interface RealtimeEventTab {
@@ -60,6 +66,8 @@ const FAILURE_KEYS: Record<Exclude<ApiRealtimeFailure, 'not_running'>, string> =
   busy: 'realtime-failure-busy',
 };
 
+const LEVEL_ICON = '/assets/lvl.png';
+const MIGHT_ICON = '/assets/pp1.png';
 const READING_LIFETIME_MS = 15_000;
 const REFRESH_MARGIN_MS = 1000;
 const MIN_REFRESH_MS = 3000;
@@ -94,6 +102,9 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public overviewLoaded = false;
   public ranking: ApiRealtimeRankingResponse | null = null;
   public hourly: ApiRealtimeHourlyResponse | null = null;
+  public world: ApiRealtimeWorldRankingResponse | null = null;
+  public hallOfFame: ApiRealtimeHallOfFameResponse | null = null;
+  public worldEdition: string | null = null;
   public hourlyForm: HourlyForm = { levelMin: null, levelMax: null, legendaryMin: null, legendaryMax: null, name: '' };
   public hourlyAt: string | null = null;
   public hourlyOccurrenceStart: string | null = null;
@@ -101,6 +112,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public searchMessage: string | null = null;
   public highlightedPlayerId: string | null = null;
   public autoRefresh = true;
+  public readonly serverService = inject(ServerService);
 
   private readonly periodOptions = new WeakMap<object, PeriodOption[]>();
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -124,11 +136,31 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   }
 
   public get rows(): ApiRealtimeRow[] {
-    return (this.view === 'live' ? this.ranking?.rows : this.hourly?.rows) ?? [];
+    if (this.view === 'live') return this.ranking?.rows ?? [];
+    return this.view === 'hourly' ? (this.hourly?.rows ?? []) : [];
+  }
+
+  public get worldRows(): ApiRealtimeWorldRow[] {
+    if (this.view === 'world') return this.world?.rows ?? [];
+    return this.view === 'hall' ? (this.hallOfFame?.rows ?? []) : [];
+  }
+
+  public get currentServerName(): string | null {
+    return this.serverService.currentServer?.name ?? null;
+  }
+
+  public get isWorldView(): boolean {
+    return this.view === 'world' || this.view === 'hall';
   }
 
   public get maxPage(): number {
-    return (this.view === 'live' ? this.ranking?.pagination.total_pages : this.hourly?.pagination.total_pages) ?? 1;
+    const pagination = {
+      live: this.ranking?.pagination,
+      hourly: this.hourly?.pagination,
+      world: this.world?.pagination,
+      hall: this.hallOfFame?.pagination,
+    }[this.view];
+    return pagination?.total_pages ?? 1;
   }
 
   public get isFallback(): boolean {
@@ -149,11 +181,32 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   }
 
   public get tableHeaders(): TableHeader[] {
+    const level: TableHeader = ['level', 'Niveau', LEVEL_ICON, true];
+    const might: TableHeader = ['might', 'Puissance', MIGHT_ICON, true];
+    const points: TableHeader = [
+      'points',
+      this.view === 'hall' ? 'Meilleur score' : 'Points',
+      this.selectedTab.icon,
+      true,
+    ];
+    if (this.view === 'world') {
+      return [['player', 'Joueur', '', true], ['server', 'Serveur', '', true], level, might, points];
+    }
+    if (this.view === 'hall') {
+      return [
+        ['player', 'Joueur', '', true],
+        ['server', 'Serveur', '', true],
+        level,
+        might,
+        points,
+        ['edition', 'Édition', '', true],
+      ];
+    }
     return [
       ['player', 'Joueur', '', true],
-      ['level', 'Niveau', '', true],
-      ['might', 'Puissance', '', true],
-      ['points', 'Points', '', true],
+      level,
+      might,
+      points,
       ...(this.showProgress ? [['pace', 'realtime-col-pace', '', true] as TableHeader] : []),
       ['record', 'Record', '', true],
     ];
@@ -189,6 +242,23 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     );
   }
 
+  public get worldEditionOptions(): PeriodOption[] {
+    const listed = this.world?.editions ?? [];
+    const selected = this.world?.edition;
+    return this.memoizedOptions(this.world ?? listed, () => {
+      const editions =
+        selected && !listed.some((edition) => edition.started_at === selected.started_at)
+          ? [...listed, selected]
+          : listed;
+      return editions.map((edition) => ({
+        value: edition.started_at,
+        start: edition.started_at,
+        end: edition.ended_at,
+        live: edition.running,
+      }));
+    });
+  }
+
   public get selectedOccurrence(): ApiRealtimeOccurrence | null {
     const occurrences = this.hourly?.occurrences ?? [];
     return (
@@ -205,7 +275,9 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     const event = parameters.get('event');
     const followRunning = !this.events.some((candidate) => candidate.slug === event);
     if (!followRunning) this.selectedEvent = event as ApiRealtimeEventSlug;
-    this.view = parameters.get('view') === 'hourly' ? 'hourly' : 'live';
+    const view = parameters.get('view') as View | null;
+    this.view = view && VIEWS.has(view) ? view : 'live';
+    this.worldEdition = parameters.get('edition');
     this.bracket = Math.max(1, Number(parameters.get('bracket')) || 1);
     this.page = Math.max(1, Number(parameters.get('page')) || 1);
     void this.start(followRunning);
@@ -215,7 +287,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     if (slug === this.selectedEvent) return;
     this.selectedEvent = slug;
     this.bracket = this.strongestFilledBracket();
-    this.view = this.isEventLive(slug) ? 'live' : 'hourly';
+    if (!this.isWorldView) this.view = this.isEventLive(slug) ? 'live' : 'hourly';
     this.resetSelection();
     void this.loadView();
   }
@@ -296,6 +368,28 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     this.applyHourlyFilters();
   }
 
+  public selectWorldEdition(startedAt: string): void {
+    this.worldEdition = startedAt;
+    this.page = 1;
+    void this.loadView();
+  }
+
+  public openWorldEdition(startedAt: string): void {
+    this.view = 'world';
+    this.resetSelection();
+    this.worldEdition = startedAt;
+    void this.loadView();
+    globalThis.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  public serverLabel(server: string): string {
+    return server.replace(/^(E4K|PARTNER)_/, '').replace(/_BETA$/, ' β');
+  }
+
+  public podiumClass(rank: number): string {
+    return rank <= 3 ? `realtime-world-rank is-podium is-rank-${rank}` : 'realtime-world-rank';
+  }
+
   public sparklineOf(row: ApiRealtimeRow): number[] {
     return [...(row.progress?.series ?? []).map((reading) => reading.points), row.points];
   }
@@ -309,7 +403,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     return best ? Math.min(100, Math.round((row.points / best) * 100)) : 0;
   }
 
-  public mightShare(row: ApiRealtimeRow): number {
+  public mightShare(row: Pick<ApiRealtimeRow, 'might' | 'might_all_time'>): number {
     const peak = row.might_all_time ?? row.might;
     return row.might && peak ? Math.min(100, (row.might / peak) * 100) : 0;
   }
@@ -345,7 +439,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   private async start(followRunning: boolean): Promise<void> {
     await this.loadOverview();
     if (followRunning) this.followRunningEvent();
-    if (!this.isLiveAvailable) this.view = 'hourly';
+    if (this.view === 'live' && !this.isLiveAvailable) this.view = 'hourly';
     await this.loadView();
     this.startRefresh();
   }
@@ -381,8 +475,24 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     const token = ++this.loadToken;
     if (!quiet) this.isInLoading = true;
     this.syncUrl();
-    if (this.view === 'live') await this.loadRanking(token);
-    else await this.loadHourly(token);
+    switch (this.view) {
+      case 'live': {
+        await this.loadRanking(token);
+        break;
+      }
+      case 'hourly': {
+        await this.loadHourly(token);
+        break;
+      }
+      case 'world': {
+        await this.loadWorld(token);
+        break;
+      }
+      case 'hall': {
+        await this.loadHallOfFame(token);
+        break;
+      }
+    }
     if (token === this.loadToken) this.isInLoading = false;
   }
 
@@ -422,6 +532,31 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     this.hourlyOccurrenceStart = response.data.occurrence?.started_at ?? null;
   }
 
+  private async loadWorld(token: number): Promise<void> {
+    const response = await this.apiRestService.getRealtimeWorldRanking(
+      this.selectedEvent,
+      this.worldEdition,
+      this.page,
+    );
+    if (token !== this.loadToken) return;
+    if (!response.success) {
+      this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
+      return;
+    }
+    this.world = response.data;
+    this.worldEdition = response.data.edition?.started_at ?? null;
+  }
+
+  private async loadHallOfFame(token: number): Promise<void> {
+    const response = await this.apiRestService.getRealtimeHallOfFame(this.selectedEvent, this.page);
+    if (token !== this.loadToken) return;
+    if (!response.success) {
+      this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
+      return;
+    }
+    this.hallOfFame = response.data;
+  }
+
   private startRefresh(): void {
     this.stopRefresh();
     if (!this.autoRefresh) return;
@@ -455,6 +590,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
     this.searchMessage = null;
     this.hourlyAt = null;
     this.hourlyOccurrenceStart = null;
+    this.worldEdition = null;
   }
 
   private syncUrl(): void {
@@ -462,8 +598,9 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
       relativeTo: this.route,
       queryParams: {
         event: this.selectedEvent,
-        view: this.view === 'hourly' ? 'hourly' : null,
+        view: this.view === 'live' ? null : this.view,
         bracket: this.view === 'live' ? this.bracket : null,
+        edition: this.view === 'world' ? this.worldEdition : null,
         page: this.page > 1 ? this.page : null,
       },
       queryParamsHandling: 'merge',

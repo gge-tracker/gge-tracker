@@ -33,26 +33,47 @@
       <a class="realtime-link" routerLink="/event-thresholds" [queryParams]="{ event: selectedEvent }">
         {{ 'Seuils des événements' | translate }}
       </a>
+      @if (view === 'live') {
       <button type="button" class="realtime-toggle" [class.is-on]="autoRefresh" [attr.aria-pressed]="autoRefresh"
         (click)="toggleAutoRefresh()">
         <i class="fa-solid fa-rotate" aria-hidden="true"></i>
         {{ 'Actualisation auto' | translate }}
       </button>
+      }
     </span>
   </section>
 
   <div class="realtime-toolbar">
-    <div class="realtime-views" role="group" [attr.aria-label]="'Affichage' | translate">
-      <button type="button" [class.is-on]="view === 'live'" [attr.aria-pressed]="view === 'live'"
-        [disabled]="!isLiveAvailable" [title]="isLiveAvailable ? '' : ('realtime-not-running' | translate)"
-        (click)="selectView('live')">
-        <span class="realtime-dot" [class.is-idle]="!isLiveAvailable" aria-hidden="true"></span>{{ 'En direct' | translate }}
-      </button>
-      <button type="button" [class.is-on]="view === 'hourly'" [attr.aria-pressed]="view === 'hourly'"
-        (click)="selectView('hourly')">
-        <i class="fa-regular fa-clock" aria-hidden="true"></i>{{ 'Historique horaire' | translate }}
-      </button>
+    <div class="realtime-views" [attr.aria-label]="'Affichage' | translate">
+      <div class="realtime-view-group" role="group" aria-labelledby="realtime-group-server">
+        <span class="realtime-view-label" id="realtime-group-server">{{ 'Ce serveur' | translate }}</span>
+        <div class="realtime-view-buttons">
+          <button type="button" [class.is-on]="view === 'live'" [attr.aria-pressed]="view === 'live'"
+            [disabled]="!isLiveAvailable" [title]="isLiveAvailable ? '' : ('realtime-not-running' | translate)"
+            (click)="selectView('live')">
+            <span class="realtime-dot" [class.is-idle]="!isLiveAvailable" aria-hidden="true"></span>{{ 'En direct' | translate }}
+          </button>
+          <button type="button" [class.is-on]="view === 'hourly'" [attr.aria-pressed]="view === 'hourly'"
+            (click)="selectView('hourly')">
+            <i class="fa-regular fa-clock" aria-hidden="true"></i>{{ 'Historique horaire' | translate }}
+          </button>
+        </div>
+      </div>
+      <div class="realtime-view-group is-world" role="group" aria-labelledby="realtime-group-world">
+        <span class="realtime-view-label" id="realtime-group-world">{{ 'Tous les serveurs' | translate }}</span>
+        <div class="realtime-view-buttons">
+          <button type="button" [class.is-on]="view === 'world'" [attr.aria-pressed]="view === 'world'"
+            (click)="selectView('world')">
+            <i class="fa-solid fa-earth-europe" aria-hidden="true"></i>{{ 'Classement mondial' | translate }}
+          </button>
+          <button type="button" [class.is-on]="view === 'hall'" [attr.aria-pressed]="view === 'hall'"
+            (click)="selectView('hall')">
+            <i class="fa-solid fa-trophy" aria-hidden="true"></i>{{ 'Temple de la renommée' | translate }}
+          </button>
+        </div>
+      </div>
     </div>
+    @if (!isWorldView) {
     <form class="realtime-search" (ngSubmit)="search()">
       <input type="search" name="searchName" maxlength="40" [(ngModel)]="searchName"
         [placeholder]="'Rechercher un joueur' | translate" [attr.aria-label]="'Rechercher un joueur' | translate">
@@ -60,6 +81,7 @@
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       </button>
     </form>
+    }
   </div>
 
   @if (searchMessage) {
@@ -99,6 +121,38 @@
     {{ 'Lu dans le jeu' | translate }} <app-time-ago [at]="readAt" [tickMs]="1000" />
   </p>
   }
+  } @else if (view === 'world') {
+  <section class="realtime-context">
+    @if (worldEditionOptions.length) {
+    <app-period-picker class="realtime-period" [label]="'Édition' | translate" [options]="worldEditionOptions"
+      [value]="worldEdition" (valueChange)="selectWorldEdition($event)" />
+    }
+    <div class="realtime-context-text">
+      @if (world?.edition; as edition) {
+      <p class="realtime-context-stats">
+        {{ 'realtime-world-stats' | translate: { players: (world?.total_participants ?? 0 | number), servers: edition.servers } }}
+      </p>
+      }
+      <p>{{ 'realtime-world-intro' | translate }}</p>
+      @if (currentServerName; as mine) {
+      <p class="realtime-context-mine"><span class="realtime-mine-swatch" aria-hidden="true"></span>{{ 'realtime-mine-legend' | translate: { server: serverLabel(mine) } }}</p>
+      }
+    </div>
+  </section>
+  } @else if (view === 'hall') {
+  <section class="realtime-context is-hall">
+    <span class="realtime-context-icon" aria-hidden="true"><i class="fa-solid fa-trophy"></i></span>
+    <div class="realtime-context-text">
+      @if (hallOfFame?.since; as since) {
+      <p class="realtime-context-stats">
+        {{ 'realtime-hall-intro' | translate: { count: hallOfFame?.editions_count, since: (since | date: 'mediumDate') } }}
+      </p>
+      }
+      @if (currentServerName; as mine) {
+      <p class="realtime-context-mine"><span class="realtime-mine-swatch" aria-hidden="true"></span>{{ 'realtime-mine-legend' | translate: { server: serverLabel(mine) } }}</p>
+      }
+    </div>
+  </section>
   } @else {
   <form class="realtime-filters" (ngSubmit)="applyHourlyFilters()">
     @if (hourly?.occurrences?.length) {
@@ -142,9 +196,90 @@
   }
 
   <section class="realtime-card">
-    <app-table sort="" [reverse]="false" search="" [page]="page" [maxPage]="maxPage" [isInLoading]="isInLoading"
+    <app-table sort="" [reverse]="false" search="" [iconCaptions]="true" [page]="page" [maxPage]="maxPage" [isInLoading]="isInLoading"
       [headers]="tableHeaders" (navigateToPage)="goToPage($event)" (previousPage)="goToPage(page - 1)"
       (nextPage)="goToPage(page + 1)">
+      @if (isWorldView) {
+      @for (row of worldRows; track row.player_id) {
+      <tr class="realtime-row is-world" [class.is-mine]="row.server === currentServerName">
+        <td class="col-rank">
+          <span [class]="podiumClass(row.rank)"><span class="mobile-only">#</span>{{ row.rank | number }}</span>
+        </td>
+        <td class="col-name">
+          <span class="realtime-player">
+            @if (row.tracked) {
+            <a class="name-link" [routerLink]="['/player', row.player_id]">{{ row.player_name }}</a>
+            } @else {
+            <span class="name realtime-muted">-</span>
+            }
+            @if (row.alliance_name) {
+            <a class="realtime-alliance" [routerLink]="['/alliance', row.alliance_id]">{{ row.alliance_name }}</a>
+            }
+          </span>
+        </td>
+        <td class="realtime-cell-server">
+          <span class="cell-label">{{ 'Serveur' | translate }}</span>
+          @if (row.server; as server) {
+          <span class="realtime-server">
+            <img [src]="serverService.getFlagUrl(server)" alt="" width="20" height="14">{{ serverLabel(server) }}
+            @if (row.server_rank) {
+            <span class="realtime-server-rank" [title]="'Rang serveur' | translate">#{{ row.server_rank | number }}</span>
+            }
+          </span>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="col-level">
+          @if (row.level !== null) {
+          <div class="level-box" [class.level-legendary]="row.legendary_level">
+            <span class="level-main">{{ row.level }}</span>
+            @if (row.legendary_level) {
+            <div class="level-separator"></div>
+            <span class="level-legendary" [attr.data-level]="row.legendary_level">{{ row.legendary_level }}</span>
+            }
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="col-metric realtime-cell-might px-3">
+          @if (row.might !== null) {
+          <div class="metric" [title]="full(row.might_all_time ?? row.might)">
+            <div class="metric-header">
+              <span class="metric-current"><span class="cell-label">{{ 'Puissance' | translate }}</span>{{ compact(row.might) }}</span>
+              <span class="metric-max">{{ compact(row.might_all_time ?? row.might) }}</span>
+            </div>
+            <div class="metric-bar-bg">
+              <div class="metric-bar bar-yellow" [style.width.%]="mightShare(row)"></div>
+            </div>
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="realtime-points" [title]="full(row.points)">
+          <span class="cell-label">{{ (view === 'hall' ? 'Meilleur score' : 'Points') | translate }}</span>
+          <span class="realtime-number">{{ compact(row.points) }}</span>
+        </td>
+        @if (view === 'hall') {
+        <td class="realtime-cell-edition">
+          <span class="cell-label">{{ 'Édition' | translate }}</span>
+          @if (row.edition_started_at; as startedAt) {
+          <button type="button" class="realtime-link" [title]="'realtime-open-edition' | translate"
+            (click)="openWorldEdition(startedAt)">{{ startedAt | date: 'mediumDate' }}</button>
+          }
+        </td>
+        }
+      </tr>
+      } @empty {
+      <tr>
+        <td [attr.colspan]="tableHeaders.length + 1" class="no-data">
+          {{ (isInLoading ? 'Chargement' : 'Aucun joueur trouvé') | translate }}
+        </td>
+      </tr>
+      }
+      } @else {
       @for (row of rows; track row.player_id) {
       <tr class="realtime-row" [class.is-highlighted]="row.player_id === highlightedPlayerId">
         <td class="col-rank">
@@ -247,6 +382,7 @@
           {{ (isInLoading ? 'Chargement' : 'Aucun joueur trouvé') | translate }}
         </td>
       </tr>
+      }
       }
     </app-table>
   </section>
