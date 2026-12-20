@@ -14,12 +14,7 @@ import { SidebarService } from '@ggetracker-services/sidebar.service';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MascotBannerComponent } from '@ggetracker-components/mascot-banner/mascot-banner.component';
-import {
-  SITE_NAVIGATION,
-  SITE_NAVIGATION_TAG_LABELS,
-  SiteNavigationItem,
-  SiteNavigationSection,
-} from './site-navigation';
+import { EXTERNAL_LINKS, SITE_NAVIGATION, SiteNavigationItem, SiteNavigationSection } from './site-navigation';
 
 type OrderedSection = SiteNavigationSection & {
   order?: number;
@@ -44,7 +39,7 @@ export class SidebarComponent implements AfterViewInit, OnDestroy {
   public sidebarService = inject(SidebarService);
   public apiRestService = inject(ApiRestService);
   public version = package_.version.split('-')[0].replaceAll('.', '-');
-  public readonly tagLabels = SITE_NAVIGATION_TAG_LABELS;
+  public readonly externalLinks = EXTERNAL_LINKS;
   public readonly menuStructure: OrderedSection[] = structuredClone(SITE_NAVIGATION) as OrderedSection[];
 
   private readonly router = inject(Router);

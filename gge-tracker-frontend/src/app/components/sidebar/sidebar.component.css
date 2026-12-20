@@ -34,56 +34,14 @@ img,
   user-select: none;
 }
 
-.badge-frequency {
-  color: #94a3b8;
-  font-size: 0.7rem;
+.live-dot {
+  background: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  flex: 0 0 auto;
+  height: 6px;
   margin-left: auto;
-  text-transform: uppercase;
-  opacity: .5;
-}
-
-.badge-tag {
-  border-radius: 4px;
-  color: #fff;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  margin-left: auto;
-  padding: 3px 5px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.badge-tools {
-  background: #64748b;
-}
-
-.badge-discord {
-  background: #5865f2;
-}
-
-.badge-official {
-  background: #b45309;
-}
-
-.badge-tag + .badge-frequency {
-  margin-left: 0;
-}
-
-.icon-glyph {
-  align-items: center;
-  display: inline-flex;
-  font-size: 15px;
-  justify-content: center;
-}
-
-.icon-glyph .fa-discord {
-  color: #7289da;
-}
-
-.icon-glyph .fa-chrome {
-  color: #4285f4;
+  width: 6px;
 }
 
 .img-icon {
@@ -205,6 +163,52 @@ img,
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   contain: inline-size;
   padding: 1rem;
+}
+
+.sidebar-links {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  margin-bottom: 0.75rem;
+}
+
+.sidebar-links-title {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.2em;
+  margin-right: auto;
+  padding-left: 0.25rem;
+  text-transform: uppercase;
+}
+
+.sidebar-link {
+  align-items: center;
+  border-radius: 8px;
+  color: #94a3b8;
+  display: inline-flex;
+  font-size: 15px;
+  height: 32px;
+  justify-content: center;
+  transition: background 150ms ease, color 150ms ease;
+  width: 32px;
+}
+
+.sidebar-link:hover,
+.sidebar-link:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+}
+
+.sidebar-link .fa-discord {
+  color: #7289da;
+}
+
+.sidebar-link-icon {
+  border-radius: 4px;
+  height: 20px;
+  object-fit: contain;
+  width: 20px;
 }
 
 .sidebar-header {

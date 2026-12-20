@@ -7,48 +7,40 @@
   <div #scroll class="sidebar-scroll">
     @for (section of menuStructure; track section) {
       <div>
-        <h3 class="sidebar-section-title" [style.--i]="section.order">{{ section.title | translate }}</h3>
+        @if (section.title) {
+          <h3 class="sidebar-section-title" [style.--i]="section.order">{{ section.title | translate }}</h3>
+        }
         @for (item of section.items; track item) {
-          @if (!item.url) {
-            <a class="nav-item" [class.active-nav]="isActive(item.id || 'no-active')" [style.--i]="item.order"
-              [routerLink]="item.id" [title]="item.label | translate | titlecase">
-              @if (item.iconUrl) {
-                <img [src]="item.iconUrl" alt="{{ item.label | translate | titlecase }}" class="img-icon" />
-              } @else if (item.iconClass) {
-                <span class="img-icon icon-glyph" aria-hidden="true">
-                  <i [class]="item.iconClass"></i>
-                </span>
-              }
-              <span>{{ item.label | translate }}</span>
-              @if (item.frequency) {
-                <span class="badge-frequency">{{ item.frequency | translate }}</span>
-              }
-            </a>
-          } @else {
-            <a class="nav-item" [href]="item.url" target="_blank" rel="noopener noreferrer" [style.--i]="item.order"
-              [title]="item.label">
-              @if (item.iconUrl) {
-                <img [src]="item.iconUrl" [alt]="item.label" class="img-icon" />
-              } @else if (item.iconClass) {
-                <span class="img-icon icon-glyph" aria-hidden="true">
-                  <i [class]="item.iconClass"></i>
-                </span>
-              }
-              <span>{{ item.label }}</span>
-              @if (item.tag) {
-                <span class="badge-tag" [ngClass]="'badge-' + item.tag">{{ tagLabels[item.tag] | translate }}</span>
-              }
-              <span class="badge-frequency">
-                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-              </span>
-            </a>
-          }
+          <a class="nav-item" [class.active-nav]="isActive(item.id || 'no-active')" [style.--i]="item.order"
+            [routerLink]="item.id" [title]="item.label | translate | titlecase">
+            @if (item.iconUrl) {
+              <img [src]="item.iconUrl" alt="{{ item.label | translate | titlecase }}" class="img-icon" />
+            }
+            <span>{{ item.label | translate }}</span>
+            @if (item.live) {
+              <span class="live-dot" aria-hidden="true" [title]="'Temps réel' | translate"></span>
+              <span class="visually-hidden">{{ 'Temps réel' | translate }}</span>
+            }
+          </a>
         }
       </div>
     }
   </div>
 
   <div class="sidebar-footer">
+    <nav class="sidebar-links" [attr.aria-label]="'À découvrir' | translate">
+      <span class="sidebar-links-title">{{ 'À découvrir' | translate }}</span>
+      @for (link of externalLinks; track link.url) {
+        <a class="sidebar-link" [href]="link.url" target="_blank" rel="noopener noreferrer" [title]="link.label"
+          [attr.aria-label]="link.label">
+          @if (link.iconUrl) {
+            <img [src]="link.iconUrl" alt="" class="sidebar-link-icon" />
+          } @else if (link.iconClass) {
+            <i [class]="link.iconClass" aria-hidden="true"></i>
+          }
+        </a>
+      }
+    </nav>
     <div class="sidebar-status">
       <div class="sidebar-status-dot"></div>
       <span class="sidebar-status-text">gge-tracker.com {{ version }} @if (apiRestService.responseMs > 0) {

@@ -100,7 +100,7 @@
             (nextPage)="nextPage()">
             @if (dungeons.length === 0 && !isInLoading) {
             <tr>
-              <td colspan="10" class="no-data">{{ 'Aucun résultat' | translate }}</td>
+              <td [attr.colspan]="columnWidths.length" class="no-data">{{ 'Aucun résultat' | translate }}</td>
             </tr>
             }
             @for (dungeon of dungeons; track dungeon) {
