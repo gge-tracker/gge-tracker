@@ -48,8 +48,8 @@
 
 .description-history-title {
   align-items: center;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.18);
-  color: #4a3b16;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  color: #cca300;
   display: flex;
   font-size: 0.8rem;
   font-weight: 700;
@@ -64,29 +64,30 @@
   background: rgba(204, 163, 0, 0.22);
   border-radius: 999px;
   border: 1px solid rgba(204, 163, 0, 0.5);
-  color: #6b5400;
+  color: #f0d060;
   font-size: 0.7rem;
   line-height: 1;
   padding: 0.15rem 0.45rem;
 }
 
 .description-history-empty {
-  color: #5c5241;
+  color: rgba(255, 255, 255, 0.7);
   font-style: italic;
   text-align: center;
 }
 
 .description-change {
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(8px);
   border-radius: 10px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   margin-bottom: 0.9rem;
   padding: 0.6rem 0.8rem 0.8rem;
 }
 
 .description-change-header {
   align-items: center;
-  border-bottom: 1px dashed rgba(0, 0, 0, 0.15);
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
   display: flex;
   gap: 0.5rem;
   justify-content: space-between;
@@ -96,7 +97,7 @@
 
 .description-change-date {
   align-items: center;
-  color: #4a3b16;
+  color: #f2e6c9;
   display: flex;
   font-size: 0.82rem;
   font-weight: 600;
@@ -104,7 +105,7 @@
 }
 
 .description-change-index {
-  color: #7a6c50;
+  color: rgba(255, 255, 255, 0.6);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -158,16 +159,16 @@
 }
 
 .description-version.old .description-version-label {
-  color: #8a7c5e;
+  color: #c9bb9b;
 }
 
 .description-version.new .description-version-label {
-  color: #4b7a1e;
+  color: #9fd46a;
 }
 
 .description-change-arrow {
   align-self: center;
-  color: #4b7a1e;
+  color: #9fd46a;
   font-size: 1.2rem;
 }
 
