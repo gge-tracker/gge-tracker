@@ -2,6 +2,7 @@ import { Directive, ElementRef, OnChanges, OnDestroy, inject, input } from '@ang
 
 const DURATION_MS = 1000;
 const CHANGED_CLASS = 'is-changed';
+const WIDTH_SAMPLES = 48;
 
 @Directive({ selector: '[appTweenNumber]', standalone: true })
 export class TweenNumberDirective implements OnChanges, OnDestroy {
@@ -21,6 +22,7 @@ export class TweenNumberDirective implements OnChanges, OnDestroy {
       return;
     }
     this.flash();
+    this.reserveWidth(from, target);
     const startedAt = performance.now();
     const step = (): void => {
       const progress = Math.min(1, (performance.now() - startedAt) / DURATION_MS);
@@ -38,6 +40,15 @@ export class TweenNumberDirective implements OnChanges, OnDestroy {
   private show(value: number): void {
     this.shown = value;
     this.host.nativeElement.textContent = this.tweenFormat()(value);
+  }
+
+  private reserveWidth(from: number, target: number): void {
+    const format = this.tweenFormat();
+    let longest = Math.max(format(from).length, format(target).length);
+    for (let index = 1; index < WIDTH_SAMPLES; index++) {
+      longest = Math.max(longest, format(Math.round(from + ((target - from) * index) / WIDTH_SAMPLES)).length);
+    }
+    this.host.nativeElement.style.minWidth = `${longest}ch`;
   }
 
   private flash(): void {
