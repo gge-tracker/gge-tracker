@@ -156,8 +156,7 @@
       </app-search-form>
       <div class="fs-table" [class.is-loading]="isTableLoading">
         <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="maxPage" [page]="page"
-          [search]="search" [headers]="tableHeaders" (navigateToPage)="changePage($event)"
-          (previousPage)="changePage(page - 1)" (nextPage)="changePage(page + 1)">
+          [search]="search" [headers]="tableHeaders" (pageChange)="changePage($event)">
           @if (players.length === 0 && !isDataLoading) {
             <tr>
               <td colspan="5" class="fs-empty">{{ 'Aucun joueur trouvé' | translate }}</td>

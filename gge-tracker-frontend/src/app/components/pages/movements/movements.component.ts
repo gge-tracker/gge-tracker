@@ -140,34 +140,6 @@ export class MovementsComponent extends GenericComponent implements OnInit {
     this.init().catch(console.error);
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page++;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const movements = data.data;
-    this.movements = this.mapMovementsFromApi(
-      movements,
-      (index: number) => (this.page - 1) * this.pageSize + index + 1,
-    );
-    this.isInLoading = false;
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page--;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const movements = data.data;
-    this.movements = this.mapMovementsFromApi(
-      movements,
-      (index: number) => (this.page - 1) * this.pageSize + index + 1,
-    );
-    this.isInLoading = false;
-  }
-
   public async clickOnAlliance(allianceName: string | null): Promise<void> {
     if (allianceName === null || (this.searchType === 'alliance' && this.search === allianceName)) return;
     this.search = allianceName;

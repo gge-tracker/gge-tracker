@@ -196,7 +196,8 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
       void this.searchAlliance(this.search, page);
       return;
     }
-    void this.loadAlliances(this.division.current_division, page);
+    const subdivision = this.isSubDivisionFilterActivated ? this.subdivision.current_subdivision : undefined;
+    void this.loadAlliances(this.division.current_division, page, this.currentDate, subdivision);
   }
 
   public loadDate(date: string): void {
@@ -206,38 +207,6 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
       return;
     }
     void this.loadAlliances(this.division.current_division, 1, date);
-  }
-
-  public previousPage(): void {
-    const currentSubDivision = this.isSubDivisionFilterActivated ? this.subdivision.current_subdivision : undefined;
-    if (this.pagination.current_page > 1) {
-      if (this.search.trim() !== '') {
-        void this.searchAlliance(this.search, this.pagination.current_page - 1);
-        return;
-      }
-      void this.loadAlliances(
-        this.division.current_division,
-        this.pagination.current_page - 1,
-        this.currentDate,
-        currentSubDivision,
-      );
-    }
-  }
-
-  public nextPage(): void {
-    const currentSubDivision = this.isSubDivisionFilterActivated ? this.subdivision.current_subdivision : undefined;
-    if (this.pagination.current_page < this.pagination.total_pages) {
-      if (this.search.trim() !== '') {
-        void this.searchAlliance(this.search, this.pagination.current_page + 1);
-        return;
-      }
-      void this.loadAlliances(
-        this.division.current_division,
-        this.pagination.current_page + 1,
-        this.currentDate,
-        currentSubDivision,
-      );
-    }
   }
 
   public async ngOnInit(): Promise<void> {

@@ -27,9 +27,7 @@
           [page]="page"
           [search]="search"
           [headers]="headers"
-          (navigateToPage)="navigateTo($event)"
-          (previousPage)="previousPage()"
-          (nextPage)="nextPage()">
+          (pageChange)="navigateTo($event)">
           @if (renames.length === 0 && !isInLoading) {
             <tr>
               <td colspan="10" class="no-data">{{ 'Aucun résultat' | translate }}</td>

@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { FilterComponent } from '@ggetracker-components/filter/filter.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { LoadingComponent } from '@ggetracker-components/loading/loading.component';
+import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
 import { ISelectItem, SelectComponent } from '@ggetracker-components/select/select.component';
 import { SwitchComponent } from '@ggetracker-components/switch/switch.component';
@@ -93,6 +94,7 @@ interface ConstructionEffect {
   selector: 'app-view-castle',
   imports: [
     PunctuationPipe,
+    PaginationComponent,
     CastleRosterComponent,
     TranslatePipe,
     DecimalPipe,
@@ -535,8 +537,8 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     return String(value).charAt(0).toUpperCase() + String(value).slice(1);
   }
 
-  public changePage(delta: number): void {
-    this.currentPage = Math.min(this.totalPages, Math.max(1, this.currentPage + delta));
+  public goToPage(page: number): void {
+    this.currentPage = Math.min(this.totalPages, Math.max(1, page));
   }
 
   public sortBy(column: string): void {

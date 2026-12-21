@@ -624,36 +624,6 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
     });
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInMovementLoading) return;
-    this.isInMovementLoading = true;
-    this.page++;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const movements = data.data;
-    this.movements = this.mapMovementsFromApi(
-      movements,
-      (index: number) => (this.page - 1) * this.pageSize + index + 1,
-    );
-    this.isInMovementLoading = false;
-    this.cdr.detectChanges();
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInMovementLoading) return;
-    this.isInMovementLoading = true;
-    this.page--;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const movements = data.data;
-    this.movements = this.mapMovementsFromApi(
-      movements,
-      (index: number) => (this.page - 1) * this.pageSize + index + 1,
-    );
-    this.isInMovementLoading = false;
-    this.cdr.detectChanges();
-  }
-
   public previousGraph(graphKey: ApiPlayerStatsType): void {
     if (!this.data) return;
     const serieChoosen = this.graphPages[graphKey];

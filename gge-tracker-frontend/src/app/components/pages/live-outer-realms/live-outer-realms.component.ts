@@ -401,16 +401,6 @@ export class LiveOuterRealmsComponent extends GenericComponent {
     void this.loadData(page);
   }
 
-  public previousPage(): void {
-    if (this.pagination.current_page > 1) void this.loadData(this.pagination.current_page - 1);
-  }
-
-  public nextPage(): void {
-    if (this.pagination.current_page < this.pagination.total_pages) {
-      void this.loadData(this.pagination.current_page + 1);
-    }
-  }
-
   private async loadMyRow(): Promise<void> {
     const game = this.game;
     const me = this.myStanding.meIn(game);

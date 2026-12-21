@@ -28,9 +28,7 @@
           [search]="search"
           [headers]="tableHeaders"
           (sortOutput)="sortTable($event)"
-          (navigateToPage)="navigateTo($event)"
-          (previousPage)="previousPage()"
-          (nextPage)="nextPage()">
+          (pageChange)="navigateTo($event)">
           <app-stormy-isles-table-content
             [players]="players"
             (clickOnAlliance)="onClickAlliance($event)">

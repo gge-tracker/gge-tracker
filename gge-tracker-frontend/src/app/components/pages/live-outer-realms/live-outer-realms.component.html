@@ -111,7 +111,7 @@
               <div class="mt-2">
                 <app-table [sort]="sort" [reverse]="reverse" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
                   [page]="pagination.current_page" [search]="search" [headers]="tableHeaders" (sortOutput)="sortTable($event)"
-                  (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
+                  (pageChange)="navigateTo($event)">
                   @if (players.length === 0 && !isDataLoading) {
                     <tr>
                       <td colspan="10">{{ 'Aucun joueur trouvé' | translate }}</td>

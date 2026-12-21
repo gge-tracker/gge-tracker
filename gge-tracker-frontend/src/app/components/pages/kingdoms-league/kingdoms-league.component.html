@@ -113,7 +113,7 @@
 
         @if (tab === 'players') {
           <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
-            [page]="pagination.current_page" [search]="search" [headers]="playerHeaders" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
+            [page]="pagination.current_page" [search]="search" [headers]="playerHeaders" (pageChange)="navigateTo($event)">
             @if (players.length === 0 && !isDataLoading) {
               <tr>
                 <td [attr.colspan]="playerHeaders.length + 1">{{ 'Aucun joueur trouvé' | translate }}</td>
@@ -163,7 +163,7 @@
           </app-table>
         } @else {
           <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
-            [page]="pagination.current_page" [search]="search" [headers]="allianceHeaders" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
+            [page]="pagination.current_page" [search]="search" [headers]="allianceHeaders" (pageChange)="navigateTo($event)">
             @if (alliances.length === 0 && !isDataLoading) {
               <tr>
                 <td [attr.colspan]="allianceHeaders.length + 1">{{ 'Aucune alliance trouvée' | translate }}</td>

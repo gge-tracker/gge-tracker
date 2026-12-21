@@ -96,8 +96,7 @@
         } @else {
         <div class="flex flex-col justify-between gap-6 mt-2">
           <app-table [sort]="''" [reverse]="false" [isInLoading]="isInLoading" [maxPage]="maxPage!" [page]="page"
-            [search]="''" [headers]="headers" [columnWidths]="columnWidths" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()"
-            (nextPage)="nextPage()">
+            [search]="''" [headers]="headers" [columnWidths]="columnWidths" (pageChange)="navigateTo($event)">
             @if (dungeons.length === 0 && !isInLoading) {
             <tr>
               <td [attr.colspan]="columnWidths.length" class="no-data">{{ 'Aucun résultat' | translate }}</td>

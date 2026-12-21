@@ -332,15 +332,8 @@ div[data-chart] {
   max-height: 92px;
   max-width: 92px;
 }
-.page-indicator {
-  font-weight: 500;
-}
 img::selection {
   background: transparent;
-}
-.pagination-modern button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
 }
 .player-stats-scene {
   --scene-focus-x: 0.5;

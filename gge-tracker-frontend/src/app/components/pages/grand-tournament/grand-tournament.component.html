@@ -91,7 +91,7 @@
             ['currentSubdivision', 'Sous-division' | translate, '', true],
             ['rankInSubDivision', 'Classement dans la sous-division' | translate, '', true],
             ['actions', 'Actions' | translate, '', true]
-          ]" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
+          ]" (pageChange)="navigateTo($event)">
             @if (alliances.length === 0 && !isDataLoading) {
               <tr>
                 <td colspan="10">{{ 'Aucune alliance trouvée' | translate }}</td>

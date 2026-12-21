@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 import { LucideChevronsDown, LucideChevronsUp, LucideChevronsUpDown } from '@ggetracker-components/icon/lucide-icons';
 
 const HEADER_ICON_SIZES: Record<string, { width: number; height: number }> = {
@@ -45,7 +46,7 @@ const SWAP_EASING = 'cubic-bezier(0.2, 0.9, 0.2, 1)';
 
 @Component({
   selector: 'app-table',
-  imports: [NgTemplateOutlet, NgClass, TranslatePipe, LucideDynamicIcon],
+  imports: [NgTemplateOutlet, NgClass, TranslatePipe, LucideDynamicIcon, PaginationComponent],
   standalone: true,
   templateUrl: './table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -58,14 +59,11 @@ export class TableComponent {
   public search = input.required<string>();
   public maxPage = input.required<number>();
   public isInLoading = input.required<boolean>();
-  public isPaginationHidden = input<boolean>();
   public headers = input.required<[string, string, string?, boolean?][]>();
   public iconCaptions = input<boolean>(false);
   public columnWidths = input<(string | null)[]>([]);
   public sortOutput = output<string>();
-  public previousPage = output<void>();
-  public nextPage = output<void>();
-  public navigateToPage = output<number>();
+  public pageChange = output<number>();
   public readonly ChevronsUpDown = LucideChevronsUpDown;
   public readonly ChevronsUp = LucideChevronsUp;
   public readonly ChevronsDown = LucideChevronsDown;
@@ -98,23 +96,6 @@ export class TableComponent {
 
   public sortAlliances(sort: string): void {
     this.sortOutput.emit(sort);
-  }
-
-  public visiblePages(): number[] {
-    const maxPage = this.maxPage();
-    const page = this.page();
-    if (!maxPage) return [];
-    let pageCutLow = Math.max(1, page - 1);
-    let pageCutHigh = Math.min(maxPage, page + 1);
-    if (page === 1) pageCutHigh += 2;
-    if (page === 2) pageCutHigh += 1;
-    if (page === maxPage) pageCutLow -= 2;
-    if (page === maxPage) pageCutLow -= 1;
-    return Array.from({ length: pageCutHigh - pageCutLow + 1 }, (_, index) => pageCutLow + index);
-  }
-
-  public allPages(): number[] {
-    return Array.from({ length: this.maxPage() || 1 }, (_, index) => index + 1);
   }
 
   private startLoading(): void {

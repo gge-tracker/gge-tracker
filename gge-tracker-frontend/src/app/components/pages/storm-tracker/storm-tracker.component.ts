@@ -449,18 +449,6 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
     await this.getData();
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.page++;
-    await this.getData();
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.page--;
-    await this.getData();
-  }
-
   public refresh(): void {
     this.isInLoading = true;
     this.refreshDataAnimationSpinner = true;

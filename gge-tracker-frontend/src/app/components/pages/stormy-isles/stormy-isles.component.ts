@@ -210,18 +210,6 @@ export class StormyIslesComponent extends GenericComponent implements OnInit {
     return this.localStorage.getItem(this.filtersStorageKey) !== null;
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading || this.page >= this.maxPage) return;
-    this.page++;
-    await this.load();
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading || this.page <= 1) return;
-    this.page--;
-    await this.load();
-  }
-
   public async navigateTo(page: number): Promise<void> {
     if (this.isInLoading) return;
     this.page = page;

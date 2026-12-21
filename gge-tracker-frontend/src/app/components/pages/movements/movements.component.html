@@ -26,7 +26,7 @@
           ['previousOwner', 'Ancien propriétaire' | translate, '', true],
           ['date', 'Date' | translate, '', true],
           ['actions', '', '', true]
-        ]" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
+        ]" (pageChange)="navigateTo($event)">
           @if (movements.length === 0 && !isInLoading) {
             <tr>
               <td colspan="10" class="no-data">{{ 'Aucun mouvement trouvé' | translate }}</td>

@@ -335,17 +335,8 @@
                         </tbody>
                       </table>
                     </div>
-                    <div class="pagination-modern d-flex justify-content-center align-items-center py-2 gap-2">
-                      <button class="btn btn-light btn-sm rounded-circle shadow-sm" (click)="changePage(-1)"
-                        [disabled]="currentPage <= 1" title="{{ 'Précédent' | translate }}">
-                        <i class="fa-solid fa-chevron-left"></i>
-                      </button>
-                      <span class="page-indicator">{{ currentPage }} / {{ totalPages }}</span>
-                      <button class="btn btn-light btn-sm rounded-circle shadow-sm" (click)="changePage(1)"
-                        [disabled]="currentPage >= totalPages" title="{{ 'Suivant' | translate }}">
-                        <i class="fa-solid fa-chevron-right"></i>
-                      </button>
-                    </div>
+                    <app-pagination class="d-block py-2" variant="compact" [page]="currentPage" [pageCount]="totalPages"
+                      (pageChange)="goToPage($event)"></app-pagination>
                     </div>
                   </aside>
                 </div>

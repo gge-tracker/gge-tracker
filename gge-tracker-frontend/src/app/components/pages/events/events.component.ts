@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameSwitchComponent } from '@ggetracker-components/game-switch/game-switch.component';
+import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { ApiEventlist, ApiEventWinner, ErrorType, EventType } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
@@ -43,6 +44,7 @@ interface EventDetail {
   selector: 'app-events',
   imports: [
     DecimalPipe,
+    PaginationComponent,
     TranslatePipe,
     FormatNumberPipe,
     RouterLink,

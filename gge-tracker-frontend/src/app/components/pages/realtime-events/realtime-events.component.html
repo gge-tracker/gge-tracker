@@ -198,8 +198,7 @@
 
   <section class="realtime-card">
     <app-table sort="" [reverse]="false" search="" [iconCaptions]="true" [page]="page" [maxPage]="maxPage" [isInLoading]="isInLoading"
-      [headers]="tableHeaders" (navigateToPage)="goToPage($event)" (previousPage)="goToPage(page - 1)"
-      (nextPage)="goToPage(page + 1)">
+      [headers]="tableHeaders" (pageChange)="goToPage($event)">
       @if (isWorldView) {
       @for (row of worldRows; track row.player_id) {
       <tr class="realtime-row is-world" [class.is-mine]="row.server === currentServerName">

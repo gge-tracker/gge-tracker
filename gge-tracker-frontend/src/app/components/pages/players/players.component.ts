@@ -312,32 +312,6 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       value == null || value === '' ? '' : this.utilitiesService.formatNumber(this.formatNumberPipe, Number(value));
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.cdr.detectChanges();
-    this.page++;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const players = data.data;
-    this.players = this.mapPlayersFromApi(players, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.isInLoading = false;
-    this.cdr.detectChanges();
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.cdr.detectChanges();
-    this.page--;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const players = data.data;
-    this.players = this.mapPlayersFromApi(players, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.isInLoading = false;
-    this.cdr.detectChanges();
-  }
-
   public async clickOnAlliance(allianceName: string | null): Promise<void> {
     if (allianceName === null || (this.searchType === 'alliance' && this.search === allianceName)) return;
     this.search = allianceName;

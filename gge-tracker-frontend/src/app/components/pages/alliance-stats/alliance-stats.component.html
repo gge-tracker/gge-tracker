@@ -170,7 +170,7 @@
           ['positionOld', 'Description' | translate, '', true],
           ['previousOwner', 'Ancien propriétaire' | translate, '', true],
           ['date', 'Date' | translate, '', true],
-        ]" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
+        ]" (pageChange)="navigateTo($event)">
             @if (isInMovementLoading) {
               @for (row of skeletonRows; track $index) {
                 <tr class="table-skeleton-row">
@@ -281,7 +281,7 @@
             <div class="distance-help-text" [innerHTML]="'Distance-text' | translate"></div>
           </div>
           <div class="players-container">
-            <app-table [sort]="sort" [reverse]="reverse" [isInLoading]="isInLoading" [maxPage]="maxPage!" [page]="page"
+            <app-table [sort]="sort" [reverse]="reverse" [isInLoading]="isInLoading" [maxPage]="1" [page]="1"
               [search]="search" (sortOutput)="sortPlayers($event)" [headers]="membersTableHeader">
               <app-player-table-content
                 [players]="players"

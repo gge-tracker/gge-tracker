@@ -194,33 +194,11 @@ export class TrackerComponent extends GenericComponent {
     return this.serverService.xmlServers.filter((s) => s.fortress).map((s) => s.name);
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page++;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const dungeons = data.data;
-    this.dungeons = this.mapDungeonsFromApi(dungeons, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.isInLoading = false;
-  }
-
   public changeState(input: string | null): void {
     const targetItem = Object.entries(this.states)
       .map(this.mapStateEntry)
       .find((item) => item.value === input);
     if (targetItem) this.onStateChange(targetItem.label as keyof typeof this.states);
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page--;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const dungeons = data.data;
-    this.dungeons = this.mapDungeonsFromApi(dungeons, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.isInLoading = false;
   }
 
   public async navigateTo(page: number): Promise<void> {

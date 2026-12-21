@@ -99,28 +99,6 @@ export class RenamesComponent extends GenericComponent implements AfterViewInit,
     this.init();
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page++;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const renames = data.data;
-    this.renames = this.mapMovementsFromApi(renames, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.updateViewStatus(false);
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page--;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const renames = data.data;
-    this.renames = this.mapMovementsFromApi(renames, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.updateViewStatus(false);
-  }
-
   public async clickOnAlliance(allianceName: string | null): Promise<void> {
     if (allianceName === null || (this.searchType === 'alliance' && this.search === allianceName)) return;
     this.search = allianceName;

@@ -73,51 +73,5 @@
 
   </div>
 </div>
-@if (maxPage() > 1) {
-  <ul class="mt-2">
-    @if (page() > 1) {
-      <li class="page-item previous">
-        <button type="button" (click)="previousPage.emit()" [class.loading]="isInLoading()">{{ 'Précédent' | translate }}</button>
-      </li>
-    }
-    @if (maxPage() && maxPage() < 6) {
-      @for (p of allPages(); track p) {
-        <li [class.active]="page() === p">
-          <button type="button" (click)="navigateToPage.emit(p)" [class.loading]="isInLoading()">{{ p }}</button>
-        </li>
-      }
-    } @else {
-      @if (page() > 2) {
-        <li class="page-item">
-          <button type="button" (click)="navigateToPage.emit(1)" [class.loading]="isInLoading()">1</button>
-        </li>
-      }
-      @if (page() > 3) {
-        <li class="out-of-range">
-          <button type="button" (click)="navigateToPage.emit(page() - 2)" [class.loading]="isInLoading()">...</button>
-        </li>
-      }
-      @for (p of visiblePages(); track p) {
-        <li [class.active]="page() === p">
-          <button type="button" (click)="navigateToPage.emit(p)" [class.loading]="isInLoading()">{{ p }}</button>
-        </li>
-      }
-      @if (page() < (maxPage() - 2)) {
-        <li class="out-of-range">
-          <button type="button" (click)="navigateToPage.emit(page() + 2)" [class.loading]="isInLoading()">...</button>
-        </li>
-      }
-      @if (page() < (maxPage() - 1)) {
-        <li class="page-item">
-          <button type="button" (click)="navigateToPage.emit(maxPage())" [class.loading]="isInLoading()">{{ maxPage()
-          }}</button>
-        </li>
-      }
-    }
-    @if (maxPage() && page() < maxPage()) {
-      <li class="page-item next">
-        <button type="button" (click)="nextPage.emit()" [class.loading]="isInLoading()">{{ 'Suivant' | translate }}</button>
-      </li>
-    }
-  </ul>
-}
+<app-pagination class="mt-2" [page]="page()" [pageCount]="maxPage()" [loading]="isInLoading()"
+  (pageChange)="pageChange.emit($event)"></app-pagination>

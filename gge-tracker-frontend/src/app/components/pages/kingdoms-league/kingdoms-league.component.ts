@@ -371,15 +371,6 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
     await this.refresh(page);
   }
 
-  public async previousPage(): Promise<void> {
-    if (this.pagination.current_page > 1) await this.refresh(this.pagination.current_page - 1);
-  }
-
-  public async nextPage(): Promise<void> {
-    if (this.pagination.current_page < this.pagination.total_pages)
-      await this.refresh(this.pagination.current_page + 1);
-  }
-
   public async showProgress(player: LeaguePlayerRow): Promise<void> {
     this.loadingProgressFor = player.player_id;
     const response = await this.apiRestService

@@ -119,8 +119,7 @@
         } @else {
         <div class="flex flex-col justify-between gap-6 mt-2">
           <app-table [sort]="''" [reverse]="false" [isInLoading]="isInLoading" [maxPage]="maxPage!" [page]="page"
-            [search]="''" [headers]="headers" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()"
-            (nextPage)="nextPage()">
+            [search]="''" [headers]="headers" (pageChange)="navigateTo($event)">
 
             @if (activeTab === 'forts') {
               @if (forts.length === 0 && !isInLoading) {

@@ -21,8 +21,7 @@
 
   <div class="flex flex-col justify-between gap-6 mt-2">
     <app-table [sort]="sort" [reverse]="reverse" [isInLoading]="isInLoading" [maxPage]="maxPage" [page]="page"
-      [search]="search" [headers]="headers" (sortOutput)="sortAlliances($event)" (navigateToPage)="navigateTo($event)"
-      (previousPage)="navigateTo(page - 1)" (nextPage)="navigateTo(page + 1)">
+      [search]="search" [headers]="headers" (sortOutput)="sortAlliances($event)" (pageChange)="navigateTo($event)">
       @if (alliances.length === 0 && !isInLoading) {
         <tr>
           <td colspan="12" class="no-data">{{ 'Aucune alliance trouvée' | translate }}</td>
