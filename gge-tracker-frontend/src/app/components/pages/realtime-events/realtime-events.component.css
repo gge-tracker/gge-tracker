@@ -256,6 +256,24 @@
   padding: 0.4rem 0.9rem;
 }
 
+.realtime-view-icon {
+  flex-shrink: 0;
+  height: 22px;
+  margin: -3px 0;
+  object-fit: contain;
+  width: 22px;
+}
+
+.realtime-views button:not(.is-on) .realtime-view-icon {
+  filter: saturate(0.55);
+  opacity: 0.75;
+}
+
+.realtime-views button:hover:not(:disabled) .realtime-view-icon {
+  filter: none;
+  opacity: 1;
+}
+
 .realtime-views button.is-on {
   background: rgba(255, 255, 255, 0.15);
   color: #fff;
@@ -419,6 +437,17 @@
   height: 46px;
   justify-content: center;
   width: 46px;
+}
+
+.realtime-context-icon img {
+  height: 32px;
+  object-fit: contain;
+  width: 32px;
+}
+
+.realtime-context-icon.is-world {
+  background: rgba(90, 160, 226, 0.14);
+  border-color: rgba(90, 160, 226, 0.35);
 }
 
 .realtime-context-text {

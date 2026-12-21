@@ -55,7 +55,7 @@
           </button>
           <button type="button" [class.is-on]="view === 'hourly'" [attr.aria-pressed]="view === 'hourly'"
             (click)="selectView('hourly')">
-            <i class="fa-regular fa-clock" aria-hidden="true"></i>{{ 'Historique horaire' | translate }}
+            <img class="realtime-view-icon" src="/assets/tools/stats.webp" alt="" width="22" height="22">{{ 'Historique horaire' | translate }}
           </button>
         </div>
       </div>
@@ -64,11 +64,11 @@
         <div class="realtime-view-buttons">
           <button type="button" [class.is-on]="view === 'world'" [attr.aria-pressed]="view === 'world'"
             (click)="selectView('world')">
-            <i class="fa-solid fa-earth-europe" aria-hidden="true"></i>{{ 'Classement mondial' | translate }}
+            <img class="realtime-view-icon" src="/assets/tools/cartography.webp" alt="" width="22" height="22">{{ 'Classement mondial' | translate }}
           </button>
           <button type="button" [class.is-on]="view === 'hall'" [attr.aria-pressed]="view === 'hall'"
             (click)="selectView('hall')">
-            <i class="fa-solid fa-trophy" aria-hidden="true"></i>{{ 'Temple de la renommée' | translate }}
+            <img class="realtime-view-icon" src="/assets/tools/empire-rankings.webp" alt="" width="22" height="22">{{ 'Temple de la renommée' | translate }}
           </button>
         </div>
       </div>
@@ -123,6 +123,7 @@
   }
   } @else if (view === 'world') {
   <section class="realtime-context">
+    <span class="realtime-context-icon is-world" aria-hidden="true"><img src="/assets/tools/cartography.webp" alt="" width="32" height="32"></span>
     @if (worldEditionOptions.length) {
     <app-period-picker class="realtime-period" [label]="'Édition' | translate" [options]="worldEditionOptions"
       [value]="worldEdition" (valueChange)="selectWorldEdition($event)" />
@@ -141,7 +142,7 @@
   </section>
   } @else if (view === 'hall') {
   <section class="realtime-context is-hall">
-    <span class="realtime-context-icon" aria-hidden="true"><i class="fa-solid fa-trophy"></i></span>
+    <span class="realtime-context-icon" aria-hidden="true"><img src="/assets/tools/empire-rankings.webp" alt="" width="32" height="32"></span>
     <div class="realtime-context-text">
       @if (hallOfFame?.since; as since) {
       <p class="realtime-context-stats">
