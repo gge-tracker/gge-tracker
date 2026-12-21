@@ -89,6 +89,8 @@ function server(overrides: Partial<ScrapingServer> = {}): ScrapingServer {
     storm: false,
     stormAccount: null,
     alertAfterFailures: null,
+    fastRefreshMinutes: null,
+    fastRefreshMaxRank: null,
     kind: 'ep',
     lootReset: null,
     enabledBeta: true,

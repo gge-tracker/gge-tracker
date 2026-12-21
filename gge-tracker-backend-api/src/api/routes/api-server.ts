@@ -80,7 +80,7 @@ export abstract class ApiServer implements ApiHelper {
       /* ---------------------------------
        * Validate parameters
        * --------------------------------- */
-      const cacheVersion = await ApiHelper.getCacheVersion(ApiHelper.redisClient, request['language']);
+      const cacheVersion = await ApiHelper.getLiveAwareVersion(ApiHelper.redisClient, request['language']);
       const cacheKey = new CacheKeyBuilder(request['language'])
         .with(cacheVersion)
         .with('movements')

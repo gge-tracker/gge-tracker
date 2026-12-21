@@ -322,7 +322,8 @@ export abstract class ApiStatistics implements ApiHelper {
        * --------------------------------- */
       const language = ApiHelper.ggeTrackerManager.getServerNameFromRequestId(playerId);
       const cacheVersion = (await ApiHelper.redisClient.get(`fill-version:${language}`)) || '1';
-      const cacheKey = `statistics:players:${language}:${cacheVersion}:${playerId}:summary`;
+      const liveVersion = await ApiHelper.getLiveAwareVersion(ApiHelper.redisClient, language);
+      const cacheKey = `statistics:players:${language}:${liveVersion}:${playerId}:summary`;
       const cachedData = await ApiHelper.redisClient.get(cacheKey);
       if (cachedData) {
         response.status(ApiHelper.HTTP_OK).send(JSON.parse(cachedData));

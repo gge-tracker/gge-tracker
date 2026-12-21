@@ -36,6 +36,7 @@ import Utils from './utils';
 import { isSocketDown, readBridgeStatus, reportDisconnectedAccount, zoneOf } from './bridge-status';
 import { LootReading, LootReadingKind, lootCounterValue, unwrapLootRun } from './loot-counter';
 import { LootReset, lootWeekStart } from './loot-reset';
+import { castleMovements } from './castle-movements';
 import { isInMonthlyReset, UNCAPTURABLE_CASTLE_TYPES } from './monthly-resets';
 import { PRUNE_PLAYER_STATE_HISTORY, RECORD_PLAYER_STATE_CHANGES } from './player-state-history';
 import {
@@ -5948,47 +5949,9 @@ export class GenericFetchAndSaveBackend {
     parsedCurrentCastles: Castle[],
     parsedNewCastles: Castle[],
   ): CastleMovement[] {
-    if (!parsedCurrentCastles || parsedCurrentCastles.length === 0) {
-      parsedCurrentCastles = [];
-    }
-    if (!parsedNewCastles || parsedNewCastles.length === 0) {
-      parsedNewCastles = [];
-    }
-    const currentCastlesMap = new Map(parsedCurrentCastles.map((c) => [`${c[0]},${c[1]},${c[2]}`, c]));
-    const newCastlesMap = new Map(parsedNewCastles.map((c) => [`${c[0]},${c[1]},${c[2]}`, c]));
-    const mainCastleMove = this.detectMainCastleMove(playerId, parsedCurrentCastles, parsedNewCastles);
-    const mainCastleMoved = mainCastleMove !== null;
-
-    const removals: CastleMovement[] = [];
-    for (const [key, castle] of currentCastlesMap) {
-      const [xOld, yOld, type] = castle;
-      if (type === 1 && mainCastleMoved) continue;
-      if (newCastlesMap.has(key) || parsedNewCastles.some((c) => c[2] === type)) continue;
-      removals.push({
-        player_id: playerId,
-        castle_type: type,
-        movement_type: 'remove',
-        position_x_old: xOld,
-        position_y_old: yOld,
-      });
-    }
-
-    const additions: CastleMovement[] = [];
-    for (const [key, castle] of newCastlesMap) {
-      const [xNew, yNew, type] = castle;
-      if (type === 1 && mainCastleMoved) continue;
-      if (currentCastlesMap.has(key)) continue;
-      additions.push({
-        player_id: playerId,
-        castle_type: type,
-        movement_type: 'add',
-        position_x_new: xNew,
-        position_y_new: yNew,
-        previous_owner_id: this.isCapture(type) ? this.previousCastleOwner(key, playerId) : null,
-      });
-    }
-
-    return [...(mainCastleMove ? [mainCastleMove] : []), ...removals, ...additions];
+    return castleMovements(playerId, parsedCurrentCastles, parsedNewCastles, (type, key) =>
+      this.isCapture(type) ? this.previousCastleOwner(key, playerId) : null,
+    );
   }
 
   private isCapture(castleType: number): boolean {
@@ -6007,28 +5970,6 @@ export class GenericFetchAndSaveBackend {
     }
     const owner = this.castleOwners.get(castleKey);
     return owner !== undefined && owner !== playerId ? owner : null;
-  }
-
-  private detectMainCastleMove(
-    playerId: number,
-    parsedCurrentCastles: Castle[],
-    parsedNewCastles: Castle[],
-  ): CastleMovement | null {
-    const currentMainCastle = parsedCurrentCastles.find((c) => c[2] === 1);
-    const newMainCastle = parsedNewCastles.find((c) => c[2] === 1);
-    if (!currentMainCastle || !newMainCastle) return null;
-    const [xOld, yOld] = currentMainCastle;
-    const [xNew, yNew] = newMainCastle;
-    if (xOld === xNew && yOld === yNew) return null;
-    return {
-      player_id: playerId,
-      castle_type: 1,
-      movement_type: 'move',
-      position_x_old: xOld,
-      position_y_old: yOld,
-      position_x_new: xNew,
-      position_y_new: yNew,
-    };
   }
 
   private async updatePlayerCastles(

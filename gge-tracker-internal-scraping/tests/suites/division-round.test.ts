@@ -35,6 +35,8 @@ function server(name: string, zone: string, kind: string): ScrapingServer {
     storm: false,
     stormAccount: null,
     alertAfterFailures: null,
+    fastRefreshMinutes: null,
+    fastRefreshMaxRank: null,
     kind,
     lootReset: null,
     enabledBeta: true,

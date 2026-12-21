@@ -833,6 +833,30 @@ export interface ApiVicinityEvent {
   typical_hourly_change?: number;
 }
 
+export interface ApiLiveLootReading {
+  read_at: string;
+  loot: number;
+  rank: number;
+}
+
+export interface ApiPlayerLiveLoot {
+  server: string;
+  enabled: boolean;
+  interval_minutes: number | null;
+  week_start: string;
+  last_read_at: string | null;
+  readings: ApiLiveLootReading[];
+  current: {
+    read_at: string;
+    loot: number;
+    rank: number;
+    might: number;
+    honor: number;
+    peace_until: string | null;
+    castles: { x: number; y: number; type: number }[];
+  } | null;
+}
+
 export interface ApiVicinity {
   server: string;
   server_code: string;

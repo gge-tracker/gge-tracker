@@ -187,12 +187,23 @@ export function toClickHouseDateTime(at: number): string {
   return new Date(at).toISOString().slice(0, 19).replace('T', ' ');
 }
 
+// The game ranks a counter past 2^31 last; every skipped rank holds less loot than any stored player
+export function rankByLoot(unwrapped: UnwrappedLiveLoot[]): number[] {
+  const sorted = unwrapped.map(({ loot }) => loot).sort((a, b) => b - a);
+  const firstRankOf = new Map<number, number>();
+  sorted.forEach((loot, index) => {
+    if (!firstRankOf.has(loot)) firstRankOf.set(loot, index + 1);
+  });
+  return unwrapped.map(({ loot }) => firstRankOf.get(loot)!);
+}
+
 export function toLiveLootRows(server: string, readAt: number, unwrapped: UnwrappedLiveLoot[]): LiveLootRow[] {
-  return unwrapped.map(({ player, loot }) => ({
+  const ranks = rankByLoot(unwrapped);
+  return unwrapped.map(({ player, loot }, index) => ({
     server,
     player_id: player.playerId,
     read_at: toClickHouseDateTime(readAt),
-    rank: player.rank,
+    rank: ranks[index],
     loot,
     might: player.might,
     alliance_id: player.allianceId,

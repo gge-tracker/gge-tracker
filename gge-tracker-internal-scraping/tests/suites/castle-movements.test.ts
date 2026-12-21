@@ -10,6 +10,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
+import { mainCastleMove } from '../../src/castle-movements';
 import { Castle, CastleMovement } from '../../src/interfaces';
 import { fixtures, mainRealmCastles } from '../harness/fixtures';
 import { Sandbox, withSandbox } from '../harness/sandbox';
@@ -201,15 +202,12 @@ describe('getCastleMovements', () => {
   });
 });
 
-describe('detectMainCastleMove', () => {
-  it('says nothing when either side has no main castle', async () => {
-    await withSandbox({}, async (sandbox) => {
-      const detect = (before: Castle[], after: Castle[]): unknown =>
-        (sandbox.backend as any).detectMainCastleMove(PLAYER, before, after);
+describe('mainCastleMove', () => {
+  it('says nothing when either side has no main castle', () => {
+    const detect = (before: Castle[], after: Castle[]): unknown => mainCastleMove(PLAYER, before, after);
 
-      assert.equal(detect([[300, 400, OUTPOST]], [[100, 200, MAIN_CASTLE]]), null);
-      assert.equal(detect([[100, 200, MAIN_CASTLE]], [[300, 400, OUTPOST]]), null);
-      assert.equal(detect([[100, 200, MAIN_CASTLE]], [[100, 200, MAIN_CASTLE]]), null);
-    });
+    assert.equal(detect([[300, 400, OUTPOST]], [[100, 200, MAIN_CASTLE]]), null);
+    assert.equal(detect([[100, 200, MAIN_CASTLE]], [[300, 400, OUTPOST]]), null);
+    assert.equal(detect([[100, 200, MAIN_CASTLE]], [[100, 200, MAIN_CASTLE]]), null);
   });
 });

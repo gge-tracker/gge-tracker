@@ -4,6 +4,7 @@ import type { CacheStore } from './cache-store';
 // Keys another service writes or reads, or that describe what both backends share (the assets volume, the store proxy budget)
 const SHARED_KEY_PREFIXES = [
   'fill-version:',
+  'live-version:',
   'dungeon-version:',
   'storm-version:',
   'global-ranking:version',

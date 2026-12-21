@@ -82,10 +82,10 @@
               [alt]="'Pseudonyme' | translate" data-bs-toggle="modal" data-bs-target="#playerModal">
           </div>
           }
-          @if (stats && stats.peaceDisabledAt) {
-          <div class="d-inline-block alliance-more-info position-relative" [attr.data-updates]="peaceDisabledAtInDays">
+          @if (stats && stats.peaceDisabledAt && peaceRemainingMs) {
+          <div class="d-inline-block alliance-more-info position-relative" [attr.data-updates]="peaceRemainingBadge">
             <img src="/assets/icon_peace.png" width="50"
-              [title]="('Actuellement en protection Fin le' | translate) + ' ' + (stats.peaceDisabledAt | date: ('Date_1' | translate))"
+              [title]="('Actuellement en protection Fin le' | translate) + ' ' + (stats.peaceDisabledAt | date: ('Date_1' | translate)) + ' (' + peaceRemainingText + ')'"
               class="img-fluid mt-3" [alt]="'Protection' | translate">
           </div>
           }

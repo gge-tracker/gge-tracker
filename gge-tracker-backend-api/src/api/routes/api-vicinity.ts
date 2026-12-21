@@ -16,6 +16,8 @@ import { CastleIndex, IndexedCastle } from '../helper/vicinity-castle-index';
 import { MIGHT_RULE, MightSignals, readMightSignals } from '../helper/vicinity-might';
 import { ApiProfiles, ProfileContext } from './api-profiles';
 
+const PROTECTION_END_KEPT_MS = 86_400_000;
+
 interface Subject {
   id: number;
   name: string;
@@ -89,7 +91,7 @@ export abstract class ApiVicinity implements ApiHelper {
       return;
     }
     try {
-      const dataVersion = await ApiHelper.getCacheVersion(ApiHelper.redisClient, context.server);
+      const dataVersion = await ApiHelper.getLiveAwareVersion(ApiHelper.redisClient, context.server);
       const key = `vicinity:${context.server}:${dataVersion}:${context.id}:${radius}`;
       const caching = { etag: HttpCache.etagFromCacheKey(key), dataVersion, maxAgeSeconds: this.CACHE_TTL_SECONDS };
       if (HttpCache.handleConditional(request, response, caching)) return;
@@ -504,8 +506,9 @@ export abstract class ApiVicinity implements ApiHelper {
   ): Record<string, unknown> {
     const row = neighbour.row;
     const protectedUntil = this.isoOrNull(row.peace_disabled_at);
-    const inProtection =
-      Number(row.remaining_peace_time ?? 0) > 0 && (protectedUntil === null || Date.parse(protectedUntil) > Date.now());
+    const hadProtection = Number(row.remaining_peace_time ?? 0) > 0;
+    const inProtection = hadProtection && (protectedUntil === null || Date.parse(protectedUntil) > Date.now());
+    const recentEnd = protectedUntil !== null && Date.parse(protectedUntil) > Date.now() - PROTECTION_END_KEPT_MS;
     const trend = might?.trends.get(neighbour.id);
     const activity = honor.get(neighbour.id);
     const idle = { gained: 0, lost: 0, changes: 0 };
@@ -525,7 +528,7 @@ export abstract class ApiVicinity implements ApiHelper {
       honor_7d: activity?.week ?? idle,
       last_honor_change_at: activity?.lastAt ?? null,
       in_protection: inProtection,
-      protected_until: inProtection ? protectedUntil : null,
+      protected_until: hadProtection && recentEnd ? protectedUntil : null,
       is_ruin: row.is_ruin === true,
       first_seen_at: this.isoOrNull(row.first_seen_at),
       distance: neighbour.nearest.distance,
