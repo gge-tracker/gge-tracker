@@ -1,8 +1,15 @@
 <div [ngClass]="{ 'loading': isInLoading }">
-  <app-search-form [formFilters]="filterBadge" filtersModalId="globalAlliancesFiltersModal" [isInLoading]="isInLoading" [inputTip]="'Rechercher une alliance' | translate"
-    [defaultSearch]="search" [searchTypes]="{ player: false, alliance: true }"
+  <app-search-form
+    [formFilters]="filterBadge"
+    filtersModalId="globalAlliancesFiltersModal"
+    [isInLoading]="isInLoading"
+    [inputTip]="'Rechercher une alliance' | translate"
+    [defaultSearch]="search"
+    [searchTypes]="{ player: false, alliance: true }"
     (searchAlliance)="searchAlliance($event)"
-    [exportDataEnabled]="true" (exportData)="exportData()"></app-search-form>
+    [exportDataEnabled]="true"
+    (exportData)="exportData()"
+  ></app-search-form>
 
   <div class="global-toolbar mt-2">
     <div class="game-filter" role="group">
@@ -20,8 +27,17 @@
   </div>
 
   <div class="flex flex-col justify-between gap-6 mt-2">
-    <app-table [sort]="sort" [reverse]="reverse" [isInLoading]="isInLoading" [maxPage]="maxPage" [page]="page"
-      [search]="search" [headers]="headers" (sortOutput)="sortAlliances($event)" (pageChange)="navigateTo($event)">
+    <app-table
+      [sort]="sort"
+      [reverse]="reverse"
+      [isInLoading]="isInLoading"
+      [maxPage]="maxPage"
+      [page]="page"
+      [search]="search"
+      [headers]="headers"
+      (sortOutput)="sortAlliances($event)"
+      (pageChange)="navigateTo($event)"
+    >
       @if (alliances.length === 0 && !isInLoading) {
         <tr>
           <td colspan="12" class="no-data">{{ 'Aucune alliance trouvée' | translate }}</td>
@@ -107,5 +123,9 @@
   </div>
 </div>
 
-<app-global-ranking-filters modalId="globalAlliancesFiltersModal" [fields]="filterFields" [applied]="rangeFilters"
-  (apply)="applyRangeFilters($event)"></app-global-ranking-filters>
+<app-global-ranking-filters
+  modalId="globalAlliancesFiltersModal"
+  [fields]="filterFields"
+  [applied]="rangeFilters"
+  (apply)="applyRangeFilters($event)"
+></app-global-ranking-filters>

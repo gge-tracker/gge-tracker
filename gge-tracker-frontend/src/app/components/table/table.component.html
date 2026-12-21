@@ -73,5 +73,10 @@
 
   </div>
 </div>
-<app-pagination class="mt-2" [page]="page()" [pageCount]="maxPage()" [loading]="isInLoading()"
-  (pageChange)="pageChange.emit($event)"></app-pagination>
+<app-pagination
+  class="mt-2"
+  [page]="page()"
+  [pageCount]="maxPage()"
+  [loading]="isInLoading()"
+  (pageChange)="pageChange.emit($event)"
+></app-pagination>

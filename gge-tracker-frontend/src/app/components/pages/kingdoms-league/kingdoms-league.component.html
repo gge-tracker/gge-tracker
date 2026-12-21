@@ -1,9 +1,15 @@
 @if (!progress) {
-  <app-layered-scene scene="league" class="league-scene" />
+  <app-layered-scene
+    scene="league"
+    class="league-scene"
+  />
 }
 <div class="container league">
   @if (progress; as playerProgress) {
-    <app-kingdoms-league-progress [progress]="playerProgress" (exit)="progress = null" />
+    <app-kingdoms-league-progress
+      [progress]="playerProgress"
+      (exit)="progress = null"
+    />
   } @else {
     <header class="league-hero">
       <h1>{{ 'Ligue du royaume' | translate }}</h1>
@@ -31,11 +37,25 @@
         <div class="league-controls">
           <div class="league-pickers">
             @if (!isGlobal) {
-            <app-period-picker class="league-picker" [label]="'Saison' | translate" [options]="seasonOptions"
-              [value]="seasonId.toString()" [disabled]="isDataLoading" (valueChange)="changeSeason(+$event)" />
+            <app-period-picker
+              class="league-picker"
+              [label]="'Saison' | translate"
+              [options]="seasonOptions"
+              [value]="seasonId.toString()"
+              [disabled]="isDataLoading"
+              (valueChange)="changeSeason(+$event)"
+            />
             }
-            <app-period-picker class="league-picker" [label]="'Date' | translate" precision="day" [stepper]="true"
-              [options]="dayOptions" [value]="day" [disabled]="isDataLoading" (valueChange)="changeDay($event)" />
+            <app-period-picker
+              class="league-picker"
+              [label]="'Date' | translate"
+              precision="day"
+              [stepper]="true"
+              [options]="dayOptions"
+              [value]="day"
+              [disabled]="isDataLoading"
+              (valueChange)="changeDay($event)"
+            />
           </div>
           <div class="league-tabs" role="tablist">
             <button type="button" role="tab" class="btn btn-ghost" [class.active]="tab === 'players'"
@@ -50,10 +70,17 @@
         </div>
 
         <div class="mb-3">
-          <app-search-form [suggestionsEnabled]="scope === 'server'" [formFilters]="searchFormFilters" [filtersModalId]="filtersModalId" [isInLoading]="isInLoading"
+          <app-search-form
+            [suggestionsEnabled]="scope === 'server'"
+            [formFilters]="searchFormFilters"
+            [filtersModalId]="filtersModalId"
+            [isInLoading]="isInLoading"
             [inputTip]="(tab === 'players' ? 'Rechercher un joueur' : 'Rechercher une alliance') | translate"
-            [defaultSearch]="search" [searchTypes]="{ player: true, alliance: true }"
-            (searchPlayer)="searchPlayer($event)" (searchAlliance)="searchAlliance($event)">
+            [defaultSearch]="search"
+            [searchTypes]="{ player: true, alliance: true }"
+            (searchPlayer)="searchPlayer($event)"
+            (searchAlliance)="searchAlliance($event)"
+          >
           </app-search-form>
         </div>
 
@@ -88,14 +115,22 @@
         </p>
 
         @if (myStanding; as mine) {
-          <app-my-standing class="mb-3" nameId="league-my-name" [label]="'home.you' | translate" [name]="mine.playerName"
+          <app-my-standing
+            class="mb-3"
+            nameId="league-my-name"
+            [label]="'home.you' | translate"
+            [name]="mine.playerName"
             [figures]="[
               { label: (isGlobal ? ('Rang' | translate) + ' · ' + mine.server : ('Rang' | translate)), value: '#' + (mine.day.rank | number), change: mine.rankChange },
               { label: medalLabel('gold') | translate, value: (mine.day.gold | number) ?? '' },
               { label: medalLabel('silver') | translate, value: (mine.day.silver | number) ?? '' },
               { label: medalLabel('bronze') | translate, value: (mine.day.bronze | number) ?? '' }
-            ]">
-            <app-league-title standingBadge [title]="mine.day.title" />
+            ]"
+          >
+            <app-league-title
+              standingBadge
+              [title]="mine.day.title"
+            />
             <ng-container standingActions>
               <a [routerLink]="['/player', mine.playerId]" class="btn btn-ghost btn-sm">
                 <img src="/assets/icon_analyze.png" alt="" height="18">
@@ -112,8 +147,16 @@
         }
 
         @if (tab === 'players') {
-          <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
-            [page]="pagination.current_page" [search]="search" [headers]="playerHeaders" (pageChange)="navigateTo($event)">
+          <app-table
+            [sort]="''"
+            [reverse]="false"
+            [isInLoading]="isDataLoading"
+            [maxPage]="pagination.total_pages"
+            [page]="pagination.current_page"
+            [search]="search"
+            [headers]="playerHeaders"
+            (pageChange)="navigateTo($event)"
+          >
             @if (players.length === 0 && !isDataLoading) {
               <tr>
                 <td [attr.colspan]="playerHeaders.length + 1">{{ 'Aucun joueur trouvé' | translate }}</td>
@@ -123,7 +166,10 @@
               <tr>
                 <td class="col-rank">
                   <span class="rank">#{{ player.rank | number }}</span>
-                  <ng-container [ngTemplateOutlet]="movement" [ngTemplateOutletContext]="{ $implicit: player }" />
+                  <ng-container
+                    [ngTemplateOutlet]="movement"
+                    [ngTemplateOutletContext]="{ $implicit: player }"
+                  />
                 </td>
                 <td class="fw-semibold col-name">
                   <a [routerLink]="['/player', player.player_id]">{{ player.player_name }}</a>
@@ -162,8 +208,16 @@
             }
           </app-table>
         } @else {
-          <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
-            [page]="pagination.current_page" [search]="search" [headers]="allianceHeaders" (pageChange)="navigateTo($event)">
+          <app-table
+            [sort]="''"
+            [reverse]="false"
+            [isInLoading]="isDataLoading"
+            [maxPage]="pagination.total_pages"
+            [page]="pagination.current_page"
+            [search]="search"
+            [headers]="allianceHeaders"
+            (pageChange)="navigateTo($event)"
+          >
             @if (alliances.length === 0 && !isDataLoading) {
               <tr>
                 <td [attr.colspan]="allianceHeaders.length + 1">{{ 'Aucune alliance trouvée' | translate }}</td>
@@ -173,7 +227,10 @@
               <tr>
                 <td class="col-rank">
                   <span class="rank">#{{ alliance.rank | number }}</span>
-                  <ng-container [ngTemplateOutlet]="movement" [ngTemplateOutletContext]="{ $implicit: alliance }" />
+                  <ng-container
+                    [ngTemplateOutlet]="movement"
+                    [ngTemplateOutletContext]="{ $implicit: alliance }"
+                  />
                 </td>
                 <td class="fw-semibold col-name">
                   <a [routerLink]="['/alliance', alliance.alliance_id]">{{ alliance.alliance_name }}</a>

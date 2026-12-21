@@ -1,4 +1,7 @@
-<app-layered-scene scene="climb" class="thresholds-scene" />
+<app-layered-scene
+  scene="climb"
+  class="thresholds-scene"
+/>
 <div class="thresholds">
   <header class="thresholds-hero">
     <h1>{{ 'Seuils des événements' | translate }}</h1>
@@ -138,10 +141,22 @@
         }
       </header>
       @if (chart) {
-      <app-charts-wrapper [series]="chart.series!" [chart]="chart.chart!" [xaxis]="chart.xaxis!" [yaxis]="chart.yaxis!"
-        [colors]="chart.colors!" [stroke]="chart.stroke!" [markers]="chart.markers!" [dataLabels]="chart.dataLabels!"
-        [grid]="chart.grid!" [legend]="chart.legend!" [tooltip]="chart.tooltip!" [fill]="chart.fill!"
-        [title]="chart.title!" [plotOptions]="chart.plotOptions!" />
+      <app-charts-wrapper
+        [series]="chart.series!"
+        [chart]="chart.chart!"
+        [xaxis]="chart.xaxis!"
+        [yaxis]="chart.yaxis!"
+        [colors]="chart.colors!"
+        [stroke]="chart.stroke!"
+        [markers]="chart.markers!"
+        [dataLabels]="chart.dataLabels!"
+        [grid]="chart.grid!"
+        [legend]="chart.legend!"
+        [tooltip]="chart.tooltip!"
+        [fill]="chart.fill!"
+        [title]="chart.title!"
+        [plotOptions]="chart.plotOptions!"
+      />
       <p class="thresholds-note">{{ 'event-thresholds-band-note' | translate }}</p>
       }
 

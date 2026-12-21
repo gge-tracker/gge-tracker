@@ -42,8 +42,13 @@
     </div>
 
     @if (totalPages > 1) {
-      <app-pagination class="modal-pager" variant="compact" [page]="currentPage" [pageCount]="totalPages"
-        (pageChange)="goToPage($event)"></app-pagination>
+      <app-pagination
+        class="modal-pager"
+        variant="compact"
+        [page]="currentPage"
+        [pageCount]="totalPages"
+        (pageChange)="goToPage($event)"
+      ></app-pagination>
     }
 
   </div>

@@ -168,7 +168,10 @@
     </div>
   </section>
 </ng-template>
-<app-layered-scene scene="cartography" class="cartography-scene" />
+<app-layered-scene
+  scene="cartography"
+  class="cartography-scene"
+/>
 <div class="container-fluid mt-3 cartography">
   <header class="carto-hero">
     <h1>{{ 'Cartographie' | translate }}</h1>
@@ -324,8 +327,13 @@
               </div>
             </div>
 
-            <app-modal-table [items]="monumentsList" [columns]="monumentsColumns"
-              [rowTemplate]="patriarchMonumentsRow" [searchFilter]="monumentsSearchFilter" defaultSortColumn="type" />
+            <app-modal-table
+              [items]="monumentsList"
+              [columns]="monumentsColumns"
+              [rowTemplate]="patriarchMonumentsRow"
+              [searchFilter]="monumentsSearchFilter"
+              defaultSortColumn="type"
+            />
           </div>
         </div>
       </div>

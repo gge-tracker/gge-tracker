@@ -28,10 +28,22 @@
     }
     @default {
       @for (chart of options() ? [options()!] : []; track chart) {
-        <app-charts-wrapper [series]="chart.series" [chart]="chart.chart" [xaxis]="chart.xaxis" [yaxis]="chart.yaxis"
-          [dataLabels]="chart.dataLabels" [plotOptions]="chart.plotOptions" [grid]="chart.grid" [colors]="chart.colors"
-          [markers]="chart.markers || {}" [fill]="chart.fill" [stroke]="chart.stroke" [title]="chart.title"
-          [tooltip]="chart.tooltip" [legend]="chart.legend"></app-charts-wrapper>
+        <app-charts-wrapper
+          [series]="chart.series"
+          [chart]="chart.chart"
+          [xaxis]="chart.xaxis"
+          [yaxis]="chart.yaxis"
+          [dataLabels]="chart.dataLabels"
+          [plotOptions]="chart.plotOptions"
+          [grid]="chart.grid"
+          [colors]="chart.colors"
+          [markers]="chart.markers || {}"
+          [fill]="chart.fill"
+          [stroke]="chart.stroke"
+          [title]="chart.title"
+          [tooltip]="chart.tooltip"
+          [legend]="chart.legend"
+        ></app-charts-wrapper>
       } @empty {
         <p class="chart-card-body chart-card-message">{{ 'Aucun résultat' | translate }}</p>
       }

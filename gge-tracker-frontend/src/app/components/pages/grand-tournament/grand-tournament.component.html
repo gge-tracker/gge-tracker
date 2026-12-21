@@ -1,5 +1,8 @@
 @if (!selectedAllianceInAnalyzer) {
-  <app-layered-scene scene="tournament" class="tournament-scene" />
+  <app-layered-scene
+    scene="tournament"
+    class="tournament-scene"
+  />
 }
 <div class="container tournaments">
   @if (!selectedAllianceInAnalyzer) {
@@ -7,25 +10,42 @@
       <h1>{{ 'Le Grand Tournoi' | translate }}</h1>
       <p>{{ 'grand-tournament-intro' | translate }}</p>
     </header>
-    <app-event-timeline [events]="events" [currentDate]="currentDate" [isLoading]="isDataLoading || isInLoading"
-      [game]="game" (dateChange)="loadDate($event)" (gameChange)="selectGame($event)" />
+    <app-event-timeline
+      [events]="events"
+      [currentDate]="currentDate"
+      [isLoading]="isDataLoading || isInLoading"
+      [game]="game"
+      (dateChange)="loadDate($event)"
+      (gameChange)="selectGame($event)"
+    />
     <div class="tournaments-panel p-3 rounded-4">
       <div class="mb-3">
-        <app-search-form #searchForm [formFilters]="null" [isInLoading]="isInLoading"
-          [inputTip]="'Rechercher une alliance' | translate" [defaultSearch]="search"
-          [searchTypes]="{ player: false, alliance: true }" (searchAlliance)="searchAlliance($event)">
+        <app-search-form
+          #searchForm
+          [formFilters]="null"
+          [isInLoading]="isInLoading"
+          [inputTip]="'Rechercher une alliance' | translate"
+          [defaultSearch]="search"
+          [searchTypes]="{ player: false, alliance: true }"
+          (searchAlliance)="searchAlliance($event)"
+        >
         </app-search-form>
       </div>
       @if (isEventMissing && !isInLoading) {
         <p class="empty-state text-center my-5">{{ 'Aucun Grand Tournoi enregistré pour le moment' | translate }}</p>
       } @else {
         @if (myAlliance; as mine) {
-          <app-my-standing class="mb-3" nameId="tournament-my-alliance-name" [label]="'home.my-alliance' | translate"
-            [name]="mine.allianceName" [figures]="[
+          <app-my-standing
+            class="mb-3"
+            nameId="tournament-my-alliance-name"
+            [label]="'home.my-alliance' | translate"
+            [name]="mine.allianceName"
+            [figures]="[
               { label: 'Sous-division' | translate, value: '' + mine.standing.subdivision },
               { label: 'Rang' | translate, value: '#' + mine.standing.rank },
               { label: 'Points' | translate, value: (mine.standing.score | number) ?? '' }
-            ]">
+            ]"
+          >
             <img standingBadge [src]="'/assets/gt/division' + mine.standing.division + '.png'" width="42" height="42"
               [alt]="('Division' | translate) + ' ' + (divisionNames[mine.standing.division - 1] | translate)"
               [title]="('Division' | translate) + ' ' + (divisionNames[mine.standing.division - 1] | translate)">
@@ -82,8 +102,14 @@
           }
         </div>
         <div class="mt-2">
-          <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
-          [page]="pagination.current_page" [search]="search" [headers]="[
+          <app-table
+            [sort]="''"
+            [reverse]="false"
+            [isInLoading]="isDataLoading"
+            [maxPage]="pagination.total_pages"
+            [page]="pagination.current_page"
+            [search]="search"
+            [headers]="[
             ['allianceName', 'Alliance' | translate, '/assets/min-alliance.png', true],
             ['server', 'Serveur' | translate, '', true],
             ['points', 'Points' | translate, '', true],
@@ -91,7 +117,9 @@
             ['currentSubdivision', 'Sous-division' | translate, '', true],
             ['rankInSubDivision', 'Classement dans la sous-division' | translate, '', true],
             ['actions', 'Actions' | translate, '', true]
-          ]" (pageChange)="navigateTo($event)">
+          ]"
+            (pageChange)="navigateTo($event)"
+          >
             @if (alliances.length === 0 && !isDataLoading) {
               <tr>
                 <td colspan="10">{{ 'Aucune alliance trouvée' | translate }}</td>
@@ -172,9 +200,12 @@
     }
 
     @if (selectedAllianceInAnalyzer) {
-      <app-grand-tournament-analyze [entries]="selectedAllianceInAnalyzer.analysis"
-        [tournamentAllianceData]="selectedAllianceInAnalyzer.meta" [divisionNames]="divisionNames"
-        (exitEmitter)="selectedAllianceInAnalyzer = null">
+      <app-grand-tournament-analyze
+        [entries]="selectedAllianceInAnalyzer.analysis"
+        [tournamentAllianceData]="selectedAllianceInAnalyzer.meta"
+        [divisionNames]="divisionNames"
+        (exitEmitter)="selectedAllianceInAnalyzer = null"
+      >
       </app-grand-tournament-analyze>
     }
   </div>

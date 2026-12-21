@@ -6,6 +6,7 @@ import eslintPluginUnicorn from "eslint-plugin-unicorn";
 import perfectionist from "eslint-plugin-perfectionist";
 import angularTemplateParser from "@angular-eslint/template-parser";
 import tsParser from "@typescript-eslint/parser";
+import componentAttributesPerLine from "./eslint-rules/component-attributes-per-line.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -178,8 +179,10 @@ export default [
     },
     plugins: {
       "@angular-eslint/template": angularTemplate,
+      local: { rules: { "component-attributes-per-line": componentAttributesPerLine } },
     },
     rules: {
+      "local/component-attributes-per-line": "error",
       "@angular-eslint/template/banana-in-box": "error",
       "@angular-eslint/template/no-negated-async": "error",
     },

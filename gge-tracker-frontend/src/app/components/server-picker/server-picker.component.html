@@ -8,14 +8,22 @@
     <img [src]="current?.flagUrl" width="20" height="15" alt="">
     <span class="server-trigger-name">{{ current?.label }}</span>
     <span class="server-code">{{ current?.code }}</span>
-    <app-icon name="ChevronDown" class="chevron" [size]="16"></app-icon>
+    <app-icon
+      name="ChevronDown"
+      class="chevron"
+      [size]="16"
+    ></app-icon>
   </button>
 
   @if (isOpen()) {
     <div class="server-panel" id="server-panel" role="dialog" aria-labelledby="server-picker-label"
       (keydown)="onPanelKeydown($event)">
       <div class="server-search">
-        <app-icon name="Search" class="server-search-icon" [size]="15"></app-icon>
+        <app-icon
+          name="Search"
+          class="server-search-icon"
+          [size]="15"
+        ></app-icon>
         <input #search type="search" class="server-search-input" [ngModel]="query()" (ngModelChange)="query.set($event)"
           [placeholder]="'Serveur ou pays' | translate" [attr.aria-label]="'Serveur ou pays' | translate"
           autocomplete="off" spellcheck="false" (keydown.enter)="selectFirst()">
@@ -51,7 +59,10 @@
                     <button type="button" class="server-forget" (click)="forgetRecent(server)"
                       [attr.aria-label]="('Retirer des récents' | translate) + ' - ' + server.label"
                       [title]="'Retirer des récents' | translate">
-                      <app-icon name="X" [size]="14"></app-icon>
+                      <app-icon
+                        name="X"
+                        [size]="14"
+                      ></app-icon>
                     </button>
                   }
                 </div>

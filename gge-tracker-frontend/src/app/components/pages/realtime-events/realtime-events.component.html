@@ -118,15 +118,23 @@
   } @else if (ranking?.read_at; as readAt) {
   <p class="realtime-read-at">
     <span class="realtime-dot" aria-hidden="true"></span>
-    {{ 'Lu dans le jeu' | translate }} <app-time-ago [at]="readAt" [tickMs]="1000" />
+    {{ 'Lu dans le jeu' | translate }} <app-time-ago
+      [at]="readAt"
+      [tickMs]="1000"
+    />
   </p>
   }
   } @else if (view === 'world') {
   <section class="realtime-context">
     <span class="realtime-context-icon is-world" aria-hidden="true"><img src="/assets/tools/cartography.webp" alt="" width="32" height="32"></span>
     @if (worldEditionOptions.length) {
-    <app-period-picker class="realtime-period" [label]="'Édition' | translate" [options]="worldEditionOptions"
-      [value]="worldEdition" (valueChange)="selectWorldEdition($event)" />
+    <app-period-picker
+      class="realtime-period"
+      [label]="'Édition' | translate"
+      [options]="worldEditionOptions"
+      [value]="worldEdition"
+      (valueChange)="selectWorldEdition($event)"
+    />
     }
     <div class="realtime-context-text">
       @if (world?.edition; as edition) {
@@ -157,11 +165,22 @@
   } @else {
   <form class="realtime-filters" (ngSubmit)="applyHourlyFilters()">
     @if (hourly?.occurrences?.length) {
-    <app-period-picker class="realtime-period" [label]="'Édition' | translate" [options]="occurrenceOptions"
-      [value]="selectedOccurrence?.started_at" (valueChange)="selectOccurrence($event)" />
-    <app-period-picker class="realtime-period realtime-period--reading" [label]="'Lecture' | translate"
-      precision="hour" [stepper]="true" [options]="readingOptions" [value]="hourlyAt"
-      (valueChange)="selectReading($event)" />
+    <app-period-picker
+      class="realtime-period"
+      [label]="'Édition' | translate"
+      [options]="occurrenceOptions"
+      [value]="selectedOccurrence?.started_at"
+      (valueChange)="selectOccurrence($event)"
+    />
+    <app-period-picker
+      class="realtime-period realtime-period--reading"
+      [label]="'Lecture' | translate"
+      precision="hour"
+      [stepper]="true"
+      [options]="readingOptions"
+      [value]="hourlyAt"
+      (valueChange)="selectReading($event)"
+    />
     }
     <label>
       <span>{{ 'Niveau' | translate }}</span>
@@ -197,8 +216,17 @@
   }
 
   <section class="realtime-card">
-    <app-table sort="" [reverse]="false" search="" [iconCaptions]="true" [page]="page" [maxPage]="maxPage" [isInLoading]="isInLoading"
-      [headers]="tableHeaders" (pageChange)="goToPage($event)">
+    <app-table
+      sort=""
+      [reverse]="false"
+      search=""
+      [iconCaptions]="true"
+      [page]="page"
+      [maxPage]="maxPage"
+      [isInLoading]="isInLoading"
+      [headers]="tableHeaders"
+      (pageChange)="goToPage($event)"
+    >
       @if (isWorldView) {
       @for (row of worldRows; track row.player_id) {
       <tr class="realtime-row is-world" [class.is-mine]="row.server === currentServerName">

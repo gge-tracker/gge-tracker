@@ -1,5 +1,8 @@
 @if (!selectedAllianceInAnalyzer) {
-  <app-layered-scene scene="rift" class="tournament-scene rift-scene" />
+  <app-layered-scene
+    scene="rift"
+    class="tournament-scene rift-scene"
+  />
 }
 <div class="container tournaments">
   @if (!selectedAllianceInAnalyzer) {
@@ -7,13 +10,24 @@
       <h1>{{ 'Tournoi de la Faille' | translate }}</h1>
       <p>{{ 'rift-raid-intro' | translate }}</p>
     </header>
-    <app-event-timeline [events]="events" [currentDate]="currentDate" [isLoading]="isDataLoading || isInLoading"
-      [game]="game" (dateChange)="loadDate($event)" (gameChange)="selectGame($event)" />
+    <app-event-timeline
+      [events]="events"
+      [currentDate]="currentDate"
+      [isLoading]="isDataLoading || isInLoading"
+      [game]="game"
+      (dateChange)="loadDate($event)"
+      (gameChange)="selectGame($event)"
+    />
     <div class="tournaments-panel p-3 rounded-4">
       <div class="mb-3">
-        <app-search-form [formFilters]="null" [isInLoading]="isInLoading"
-          [inputTip]="'Rechercher une alliance' | translate" [defaultSearch]="search"
-          [searchTypes]="{ player: false, alliance: true }" (searchAlliance)="searchAlliance($event)">
+        <app-search-form
+          [formFilters]="null"
+          [isInLoading]="isInLoading"
+          [inputTip]="'Rechercher une alliance' | translate"
+          [defaultSearch]="search"
+          [searchTypes]="{ player: false, alliance: true }"
+          (searchAlliance)="searchAlliance($event)"
+        >
         </app-search-form>
       </div>
 
@@ -21,13 +35,23 @@
         <p class="empty-state text-center my-5">{{ 'Aucun Tournoi de la Faille enregistré pour le moment' | translate }}</p>
       } @else {
         @if (myAlliance; as mine) {
-          <app-my-standing class="mb-3" nameId="rift-my-alliance-name" [label]="'home.my-alliance' | translate"
-            [name]="mine.allianceName" [figures]="[
+          <app-my-standing
+            class="mb-3"
+            nameId="rift-my-alliance-name"
+            [label]="'home.my-alliance' | translate"
+            [name]="mine.allianceName"
+            [figures]="[
               { label: 'Sous-division' | translate, value: '' + mine.standing.subdivision },
               { label: 'Rang' | translate, value: '#' + mine.standing.rank },
               { label: 'Points' | translate, value: (mine.standing.score | number) ?? '' }
-            ]">
-            <app-division-badge standingBadge [division]="mine.standing.division" [nameKey]="divisionNames[mine.standing.division - 1]" [size]="42" />
+            ]"
+          >
+            <app-division-badge
+              standingBadge
+              [division]="mine.standing.division"
+              [nameKey]="divisionNames[mine.standing.division - 1]"
+              [size]="42"
+            />
             <ng-container standingActions>
               <button type="button" class="btn btn-ghost btn-sm" (click)="showMyAllianceSubdivision(mine)"
                 [title]="('Filtrer' | translate) + ' (' + ('Sous-division' | translate) + ' ' + mine.standing.subdivision + ')'">
@@ -51,7 +75,11 @@
               <button class="division-button btn btn-ghost d-flex align-items-center justify-content-center"
                 [class.active]="!search && option === division" (click)="changeDivision(option)"
                 [title]="('Division' | translate) + ' ' + (divisionNames[option - 1] | translate)">
-                <app-division-badge [division]="option" [nameKey]="divisionNames[option - 1]" [size]="42" />
+                <app-division-badge
+                  [division]="option"
+                  [nameKey]="divisionNames[option - 1]"
+                  [size]="42"
+                />
               </button>
             }
           </div>
@@ -80,8 +108,14 @@
           }
         </div>
         <div class="mt-2">
-          <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
-            [page]="pagination.current_page" [search]="search" [headers]="[
+          <app-table
+            [sort]="''"
+            [reverse]="false"
+            [isInLoading]="isDataLoading"
+            [maxPage]="pagination.total_pages"
+            [page]="pagination.current_page"
+            [search]="search"
+            [headers]="[
               ['allianceName', 'Alliance' | translate, '/assets/min-alliance.png', true],
               ['server', 'Serveur' | translate, '', true],
               ['points', 'Points' | translate, '', true],
@@ -89,7 +123,9 @@
               ['currentSubdivision', 'Sous-division' | translate, '', true],
               ['rankInSubDivision', 'Classement dans la sous-division' | translate, '', true],
               ['actions', 'Actions' | translate, '', true]
-            ]" (pageChange)="navigateTo($event)">
+            ]"
+            (pageChange)="navigateTo($event)"
+          >
             @if (alliances.length === 0 && !isDataLoading) {
               <tr>
                 <td colspan="10">{{ 'Aucune alliance trouvée' | translate }}</td>
@@ -114,7 +150,10 @@
                 </td>
                 <td class="fw-bold">{{ alliance.score | number }}</td>
                 <td>
-                  <app-division-badge [division]="alliance.division" [nameKey]="divisionNames[alliance.division - 1]" />
+                  <app-division-badge
+                    [division]="alliance.division"
+                    [nameKey]="divisionNames[alliance.division - 1]"
+                  />
                 </td>
                 <td>
                   {{ 'Sous-division' | translate }}
@@ -138,14 +177,22 @@
                       <span class="division-move up"
                         [title]="'Monte en - 0' | translate: { division: (divisionNames[alliance.projected_division! - 1] | translate) }">
                         <i class="fas fa-caret-up" aria-hidden="true"></i>
-                        <app-division-badge [division]="alliance.projected_division!" [nameKey]="divisionNames[alliance.projected_division! - 1]" [size]="22" />
+                        <app-division-badge
+                          [division]="alliance.projected_division!"
+                          [nameKey]="divisionNames[alliance.projected_division! - 1]"
+                          [size]="22"
+                        />
                       </span>
                     }
                     @case ('down') {
                       <span class="division-move down"
                         [title]="'Descend en - 0' | translate: { division: (divisionNames[alliance.projected_division! - 1] | translate) }">
                         <i class="fas fa-caret-down" aria-hidden="true"></i>
-                        <app-division-badge [division]="alliance.projected_division!" [nameKey]="divisionNames[alliance.projected_division! - 1]" [size]="22" />
+                        <app-division-badge
+                          [division]="alliance.projected_division!"
+                          [nameKey]="divisionNames[alliance.projected_division! - 1]"
+                          [size]="22"
+                        />
                       </span>
                     }
                   }
@@ -171,8 +218,12 @@
   }
 
   @if (selectedAllianceInAnalyzer; as analysis) {
-    <app-grand-tournament-analyze [entries]="analysis.analysis" [tournamentAllianceData]="analyzerMeta(analysis)"
-      [divisionNames]="divisionNames" (exitEmitter)="selectedAllianceInAnalyzer = null">
+    <app-grand-tournament-analyze
+      [entries]="analysis.analysis"
+      [tournamentAllianceData]="analyzerMeta(analysis)"
+      [divisionNames]="divisionNames"
+      (exitEmitter)="selectedAllianceInAnalyzer = null"
+    >
     </app-grand-tournament-analyze>
   }
 </div>

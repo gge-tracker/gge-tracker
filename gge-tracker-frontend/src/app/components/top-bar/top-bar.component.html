@@ -5,9 +5,15 @@
         type="button" aria-controls="app-sidebar-panel" [attr.aria-expanded]="isSidebarOpen()"
         [attr.aria-label]="(isSidebarOpen() ? 'Fermer' : 'Menu') | translate">
         @if (isSidebarOpen()) {
-          <app-icon name="X" [size]="20"></app-icon>
+          <app-icon
+            name="X"
+            [size]="20"
+          ></app-icon>
         } @else {
-          <app-icon name="Menu" [size]="20"></app-icon>
+          <app-icon
+            name="Menu"
+            [size]="20"
+          ></app-icon>
         }
       </button>
     }
@@ -39,14 +45,20 @@
 
       <!-- About -->
       <a class="action-icon about-btn" [routerLink]="['/', 'about']" [title]="'A propos' | translate">
-        <app-icon name="Info" [size]="19"></app-icon>
+        <app-icon
+          name="Info"
+          [size]="19"
+        ></app-icon>
         <span class="label d-none d-xxl-inline">{{ 'A propos' | translate }}</span>
       </a>
 
       <!-- Dev API -->
       <a href="https://docs.gge-tracker.com"
         target="_blank" rel="noopener"  [title]="'API' | translate" class="action-icon api-btn">
-        <app-icon name="CodeXml" [size]="19"></app-icon>
+        <app-icon
+          name="CodeXml"
+          [size]="19"
+        ></app-icon>
         <span class="label d-none d-xxl-inline">{{ 'API' | translate }}</span>
       </a>
 
@@ -64,14 +76,22 @@
           [title]="languageService.getCurrentLanguage()?.label ?? ''">
           <img [src]="languageService.getFlagUrlForLang(languageService.currentLang)" width="20" height="15" alt="">
           <span class="lang-code">{{ languageService.currentLang }}</span>
-          <app-icon name="ChevronDown" class="chevron" [size]="14"></app-icon>
+          <app-icon
+            name="ChevronDown"
+            class="chevron"
+            [size]="14"
+          ></app-icon>
         </button>
 
         @if (isLanguageMenuOpen()) {
           <div class="lang-dropdown" id="language-panel" role="dialog" [attr.aria-label]="'Changer de langue' | translate"
             (keydown)="onLanguagePanelKeydown($event)">
             <div class="lang-search">
-              <app-icon name="Search" class="lang-search-icon" [size]="15"></app-icon>
+              <app-icon
+                name="Search"
+                class="lang-search-icon"
+                [size]="15"
+              ></app-icon>
               <input #languageSearch type="search" class="lang-search-input" [(ngModel)]="languageQuery"
                 [placeholder]="'Rechercher' | translate" [attr.aria-label]="'Rechercher' | translate"
                 autocomplete="off" spellcheck="false" (keydown.enter)="selectFirstLanguage()">

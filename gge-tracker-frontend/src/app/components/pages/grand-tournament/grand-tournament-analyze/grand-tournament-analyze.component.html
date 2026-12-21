@@ -49,7 +49,11 @@
             <tr>
               <td>{{ entry.date | date: ('Date_5' | translate) }}</td>
               <td>
-                <app-division-badge [division]="entry.division" [nameKey]="divisionNames()[entry.division - 1]" [size]="32" />
+                <app-division-badge
+                  [division]="entry.division"
+                  [nameKey]="divisionNames()[entry.division - 1]"
+                  [size]="32"
+                />
               </td>
               <td>{{ 'Sous-division' | translate }} <em>{{ entry.subdivision }}</em></td>
               <td>{{ entry.rank }}</td>

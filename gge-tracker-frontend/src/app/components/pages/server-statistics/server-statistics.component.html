@@ -110,11 +110,22 @@
             </div>
             @if (chart(); as options) {
               <div class="chart-body">
-                <app-charts-wrapper [series]="options.series" [chart]="options.chart" [xaxis]="options.xaxis"
-                  [yaxis]="options.yaxis" [plotOptions]="options.plotOptions" [dataLabels]="options.dataLabels"
-                  [grid]="options.grid" [colors]="options.colors" [fill]="options.fill" [legend]="options.legend"
-                  [stroke]="options.stroke" [markers]="options.markers!" [title]="options.title"
-                  [tooltip]="options.tooltip"></app-charts-wrapper>
+                <app-charts-wrapper
+                  [series]="options.series"
+                  [chart]="options.chart"
+                  [xaxis]="options.xaxis"
+                  [yaxis]="options.yaxis"
+                  [plotOptions]="options.plotOptions"
+                  [dataLabels]="options.dataLabels"
+                  [grid]="options.grid"
+                  [colors]="options.colors"
+                  [fill]="options.fill"
+                  [legend]="options.legend"
+                  [stroke]="options.stroke"
+                  [markers]="options.markers!"
+                  [title]="options.title"
+                  [tooltip]="options.tooltip"
+                ></app-charts-wrapper>
               </div>
             }
           </section>

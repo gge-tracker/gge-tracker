@@ -1,4 +1,7 @@
-<app-layered-scene scene="masquerade" class="rename-scene" />
+<app-layered-scene
+  scene="masquerade"
+  class="rename-scene"
+/>
 <div class="container my-3 renames">
   <header class="rename-hero">
     <h1>{{ 'Changements de nom' | translate }}</h1>
@@ -27,7 +30,8 @@
           [page]="page"
           [search]="search"
           [headers]="headers"
-          (pageChange)="navigateTo($event)">
+          (pageChange)="navigateTo($event)"
+        >
           @if (renames.length === 0 && !isInLoading) {
             <tr>
               <td colspan="10" class="no-data">{{ 'Aucun résultat' | translate }}</td>

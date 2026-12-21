@@ -18,21 +18,44 @@
   } @else {
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
-      <app-search-form #searchForm [formFilters]="formFilters" [isInLoading]="isInLoading" [suggestionsEnabled]="true"
-        [inputTip]="'Rechercher un joueur ou une alliance' | translate" [defaultSearch]="search" [searchTypes]="{
+      <app-search-form
+        #searchForm
+        [formFilters]="formFilters"
+        [isInLoading]="isInLoading"
+        [suggestionsEnabled]="true"
+        [inputTip]="'Rechercher un joueur ou une alliance' | translate"
+        [defaultSearch]="search"
+        [searchTypes]="{
           player: true,
           alliance: true
-        }" (searchAlliance)="searchAlliance($event)" (searchPlayer)="searchPlayer($event)" [exportDataEnabled]="true"
-        (exportData)="exportData()"></app-search-form>
+        }"
+        (searchAlliance)="searchAlliance($event)"
+        (searchPlayer)="searchPlayer($event)"
+        [exportDataEnabled]="true"
+        (exportData)="exportData()"
+      ></app-search-form>
 
       <div class="flex flex-col justify-between gap-6 mt-2">
-        <app-table #table [sort]="sort" [reverse]="reverse" [isInLoading]="isInLoading" [maxPage]="maxPage!"
-          [page]="page" [search]="search" [iconCaptions]="true" [headers]="playersTableHeader" (sortOutput)="sortPlayers($event)"
-          (pageChange)="navigateTo($event)">
-          <app-player-table-content [players]="players" [playersTableHeader]="playersTableHeader"
+        <app-table
+          #table
+          [sort]="sort"
+          [reverse]="reverse"
+          [isInLoading]="isInLoading"
+          [maxPage]="maxPage!"
+          [page]="page"
+          [search]="search"
+          [iconCaptions]="true"
+          [headers]="playersTableHeader"
+          (sortOutput)="sortPlayers($event)"
+          (pageChange)="navigateTo($event)"
+        >
+          <app-player-table-content
+            [players]="players"
+            [playersTableHeader]="playersTableHeader"
             [distanceEnabled]="playersTableHeader.length > defaultPlayersTableHeaderSize"
             (clickOnAlliance)="searchAlliance($event)"
-            (toggleFavorite)="toggleFavorite($event)"></app-player-table-content>
+            (toggleFavorite)="toggleFavorite($event)"
+          ></app-player-table-content>
         </app-table>
       </div>
     </div>
@@ -196,9 +219,16 @@
                 <span field prefix>
                   <img src="/assets/map.webp" alt="" height="22">
                 </span>
-                <ng-select field [items]="realms" bindLabel="label" bindValue="key"
-                  [(ngModel)]="formFilters.kingdomFilter" (change)="onRealmChange($event)" [multiple]="true"
-                  [closeOnSelect]="false">
+                <ng-select
+                  field
+                  [items]="realms"
+                  bindLabel="label"
+                  bindValue="key"
+                  [(ngModel)]="formFilters.kingdomFilter"
+                  (change)="onRealmChange($event)"
+                  [multiple]="true"
+                  [closeOnSelect]="false"
+                >
                   <ng-template ng-option-tmp let-item="item">
                     <div class="d-flex align-items-center">
                       @if (item.image) {

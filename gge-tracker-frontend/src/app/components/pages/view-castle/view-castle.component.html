@@ -6,9 +6,16 @@
 <div class="container-fluid">
   <div class="mt-4" [class.container]="!(canvasReady && cid)" [class.castle-workspace]="canvasReady && cid">
     @if (!isInLoading && !canvasReady && !cid) {
-      <app-castle-roster [castles]="rosterCastles" [loading]="loadItemPlaceholder" [owner]="castleOwner"
-        [initialQuery]="search" (searchName)="searchPlayer($event)" (pickPlayer)="onRosterPlayerPick($event)"
-        (openCastle)="onRosterCastle($event)" (shuffle)="onRosterShuffle()" />
+      <app-castle-roster
+        [castles]="rosterCastles"
+        [loading]="loadItemPlaceholder"
+        [owner]="castleOwner"
+        [initialQuery]="search"
+        (searchName)="searchPlayer($event)"
+        (pickPlayer)="onRosterPlayerPick($event)"
+        (openCastle)="onRosterCastle($event)"
+        (shuffle)="onRosterShuffle()"
+      />
     }
           </div>
           @if (!isInLoading) {
@@ -58,7 +65,8 @@
                         [describe]="describeIsoBuilding"
                         [categoryLabel]="isoCategoryLabel"
                         [fileName]="isoFileName"
-                        (selectBuilding)="onIsoBuildingSelected($event)">
+                        (selectBuilding)="onIsoBuildingSelected($event)"
+                      >
                       </app-castle-iso-view>
                     }
                     <div class="canvas-zone" [hidden]="activeView !== 'canvas'">
@@ -101,10 +109,13 @@
                     </div>
                     <div class="building-gallery" [hidden]="activeView !== 'grid'">
                       <div class="gallery-toolbar">
-                        <app-search-bar [attrListInput]="[]" [searchInput]="searchTerm"
+                        <app-search-bar
+                          [attrListInput]="[]"
+                          [searchInput]="searchTerm"
                           [placeholderInput]="('Rechercher' | translate) + '...'"
                           [name]="'castle-gallery-search'"
-                          (searchEmitter)="searchTerm = $event; onSearchChange()">
+                          (searchEmitter)="searchTerm = $event; onSearchChange()"
+                        >
                         </app-search-bar>
                         <app-filter [countFilterActivated]="countFilterActivated"></app-filter>
                         <span class="bsh-count">{{ galleryBuildings.length }}<span class="bsh-total">/{{ allVisibleBuildings.length }}</span></span>
@@ -126,7 +137,8 @@
                                 [src]="getBuildingAssetUrl(building)"
                                 [alt]="getBuildingName(building)"
                                 [shadow]="true"
-                                [size]="80">
+                                [size]="80"
+                              >
                               </app-building-img>
                             </div>
                             <div class="bg-card-info">
@@ -216,8 +228,13 @@
 
                     <div class="side-pane castle-split-table table-wrapper dense" [hidden]="sideTab !== 'buildings'">
                     <div class="table-toolbar d-flex align-items-center gap-2 px-3 pt-2">
-                      <app-search-bar [attrListInput]="[]" [searchInput]="searchTerm" [placeholderInput]="('Rechercher' | translate)+ '...'"
-                      [name]="'castle-search'" (searchEmitter)="searchTerm = $event; onSearchChange()"></app-search-bar>
+                      <app-search-bar
+                        [attrListInput]="[]"
+                        [searchInput]="searchTerm"
+                        [placeholderInput]="('Rechercher' | translate)+ '...'"
+                        [name]="'castle-search'"
+                        (searchEmitter)="searchTerm = $event; onSearchChange()"
+                      ></app-search-bar>
                       <app-filter [countFilterActivated]="countFilterActivated"></app-filter>
                     </div>
                     <div class="table-responsive modern-scroll">
@@ -273,8 +290,12 @@
                               class="pointer">
                               <td class="name-cell">
                                 <div class="d-flex align-items-center gap-2">
-                                  <app-building-img [src]="getBuildingAssetUrl(building)" [alt]="getBuildingName(building)" [size]="34"
-                                  class="rounded shadow-sm flex-shrink-0"></app-building-img>
+                                  <app-building-img
+                                    [src]="getBuildingAssetUrl(building)"
+                                    [alt]="getBuildingName(building)"
+                                    [size]="34"
+                                    class="rounded shadow-sm flex-shrink-0"
+                                  ></app-building-img>
                                   <div class="text-truncate">
                                     <div class="fw-semibold text-truncate small">{{ capitalizeFirstLetter(getBuildingName(building)) }}</div>
                                     <div class="mini-meta d-flex gap-1">
@@ -335,8 +356,13 @@
                         </tbody>
                       </table>
                     </div>
-                    <app-pagination class="d-block py-2" variant="compact" [page]="currentPage" [pageCount]="totalPages"
-                      (pageChange)="goToPage($event)"></app-pagination>
+                    <app-pagination
+                      class="d-block py-2"
+                      variant="compact"
+                      [page]="currentPage"
+                      [pageCount]="totalPages"
+                      (pageChange)="goToPage($event)"
+                    ></app-pagination>
                     </div>
                   </aside>
                 </div>
@@ -367,7 +393,11 @@
               </div>
               <div class="modal-body modern-modal">
                 <div class="text-center mb-3 visualize-img py-5">
-                  <app-building-img [src]="getBuildingAssetUrl(selectedItem)" [alt]="getBuildingName(selectedItem)" [shadow]="true">
+                  <app-building-img
+                    [src]="getBuildingAssetUrl(selectedItem)"
+                    [alt]="getBuildingName(selectedItem)"
+                    [shadow]="true"
+                  >
                   </app-building-img>
                 </div>
                 <div class="text-center mb-4">
@@ -472,8 +502,12 @@
                     <button type="button" class="col-4 d-flex flex-column pointer button-reset"
                       (click)="updateSelectedItem(item, selectedItem)">
                       <div class="text-center mb-3 visualize-img py-5">
-                        <app-building-img [src]="getBuildingAssetUrl(item)" [alt]="getBuildingName(item)" [shadow]="true"
-                          [size]="200">
+                        <app-building-img
+                          [src]="getBuildingAssetUrl(item)"
+                          [alt]="getBuildingName(item)"
+                          [shadow]="true"
+                          [size]="200"
+                        >
                         </app-building-img>
                       </div>
                       <div class="text-center mb-4 white-space-nowrap">
@@ -518,13 +552,15 @@
                         class="construction-box no--item mb-2" [title]="getSlotTypeName(1)"></div>
                       }
                       <app-select
-                    [items]="[
+                        [items]="[
                       { label: ('Tous' | translate), value: null },
                       { label: ('Assigné' | translate), value: 'assigned' },
                       { label: ('Non assigné' | translate), value: 'unassigned' }
                     ]"
-                        [name]="'construction-item-1'" [selectedItem]="filters.constructionItemsSlot2"
-                      (selectEmitter)="filters.constructionItemsSlot2 = $event; updateFilters(); updateCdr()"></app-select>
+                        [name]="'construction-item-1'"
+                        [selectedItem]="filters.constructionItemsSlot2"
+                        (selectEmitter)="filters.constructionItemsSlot2 = $event; updateFilters(); updateCdr()"
+                      ></app-select>
                     </div>
                     <div class="col-4 text-center">
                       @if (filters.constructionItemsSlot1 !== null) {
@@ -536,13 +572,15 @@
                         class="construction-box no--item mb-2" [title]="getSlotTypeName(0)"></div>
                       }
                       <app-select
-                    [items]="[
+                        [items]="[
                       { label: ('Tous' | translate), value: null },
                       { label: ('Assigné' | translate), value: 'assigned' },
                       { label: ('Non assigné' | translate), value: 'unassigned' }
                     ]"
-                        [name]="'construction-item-0'" [selectedItem]="filters.constructionItemsSlot1"
-                      (selectEmitter)="filters.constructionItemsSlot1 = $event; updateFilters(); updateCdr()"></app-select>
+                        [name]="'construction-item-0'"
+                        [selectedItem]="filters.constructionItemsSlot1"
+                        (selectEmitter)="filters.constructionItemsSlot1 = $event; updateFilters(); updateCdr()"
+                      ></app-select>
                     </div>
                     <div class="col-4 text-center">
                       @if (filters.constructionItemsSlot3 !== null) {
@@ -554,90 +592,166 @@
                         class="construction-box no--item mb-2" [title]="getSlotTypeName(2)"></div>
                       }
                       <app-select
-                    [items]="[
+                        [items]="[
                       { label: ('Tous' | translate), value: null },
                       { label: ('Assigné' | translate), value: 'assigned' },
                       { label: ('Non assigné' | translate), value: 'unassigned' }
                     ]"
-                        [name]="'construction-item-2'" [selectedItem]="filters.constructionItemsSlot3"
-                      (selectEmitter)="filters.constructionItemsSlot3 = $event; updateFilters(); updateCdr()"></app-select>
+                        [name]="'construction-item-2'"
+                        [selectedItem]="filters.constructionItemsSlot3"
+                        (selectEmitter)="filters.constructionItemsSlot3 = $event; updateFilters(); updateCdr()"
+                      ></app-select>
                     </div>
                   </div>
                 </div>
               </div>
               <div class="col-12 col-md-6">
                 <span class="filter-label">{{ 'Niveau min' | translate }}</span>
-                <app-search-bar [attrListInput]="[]" [searchInput]="filters.minLevel"
-                  (searchEmitter)="filters.minLevel = $event; updateFilters()" [inputType]="'number'" [name]="'level-min'" [min]="0"
-                  [placeholderInput]="'0'" [hasContent]="true"><img src="/assets/upgrade2.png" alt="{{ 'Niveau min' | translate }}"></app-search-bar>
+                <app-search-bar
+                  [attrListInput]="[]"
+                  [searchInput]="filters.minLevel"
+                  (searchEmitter)="filters.minLevel = $event; updateFilters()"
+                  [inputType]="'number'"
+                  [name]="'level-min'"
+                  [min]="0"
+                  [placeholderInput]="'0'"
+                  [hasContent]="true"
+                ><img src="/assets/upgrade2.png" alt="{{ 'Niveau min' | translate }}"></app-search-bar>
                 </div>
                 <div class="col-12 col-md-6">
                   <span class="filter-label">{{ 'Niveau max' | translate }}</span>
-                  <app-search-bar [attrListInput]="[]" [searchInput]="filters.maxLevel"
-                    (searchEmitter)="filters.maxLevel = $event; updateFilters()" [inputType]="'number'" [name]="'level-max'" [min]="0"
-                    [placeholderInput]="'∞'" [hasContent]="true"><img src="/assets/upgrade2.png" alt="{{ 'Niveau max' | translate }}"></app-search-bar>
+                  <app-search-bar
+                    [attrListInput]="[]"
+                    [searchInput]="filters.maxLevel"
+                    (searchEmitter)="filters.maxLevel = $event; updateFilters()"
+                    [inputType]="'number'"
+                    [name]="'level-max'"
+                    [min]="0"
+                    [placeholderInput]="'∞'"
+                    [hasContent]="true"
+                  ><img src="/assets/upgrade2.png" alt="{{ 'Niveau max' | translate }}"></app-search-bar>
                   </div>
 
                   <div class="col-12 col-md-6">
                     <span class="filter-label">{{ 'Prix de revente min' | translate }}</span>
-                    <app-search-bar [attrListInput]="[]" [searchInput]="filters.sellPriceMin"
-                      (searchEmitter)="filters.sellPriceMin = $event; updateFilters()" [inputType]="'number'" [name]="'sell-price-min'" [min]="0"
-                      [placeholderInput]="'0'" [hasContent]="true"><img src="/assets/gold.png" alt="{{ 'Prix de revente min' | translate }}"></app-search-bar>
+                    <app-search-bar
+                      [attrListInput]="[]"
+                      [searchInput]="filters.sellPriceMin"
+                      (searchEmitter)="filters.sellPriceMin = $event; updateFilters()"
+                      [inputType]="'number'"
+                      [name]="'sell-price-min'"
+                      [min]="0"
+                      [placeholderInput]="'0'"
+                      [hasContent]="true"
+                    ><img src="/assets/gold.png" alt="{{ 'Prix de revente min' | translate }}"></app-search-bar>
                     </div>
 
                     <div class="col-12 col-md-6">
                       <span class="filter-label">{{ 'Prix de revente max' | translate }}</span>
-                      <app-search-bar [attrListInput]="[]" [searchInput]="filters.sellPriceMax"
-                        (searchEmitter)="filters.sellPriceMax = $event; updateFilters()" [inputType]="'number'" [name]="'sell-price-max'" [min]="0"
-                        [placeholderInput]="'∞'" [hasContent]="true"><img src="/assets/gold.png" alt="{{ 'Prix de revente max' | translate }}"></app-search-bar>
+                      <app-search-bar
+                        [attrListInput]="[]"
+                        [searchInput]="filters.sellPriceMax"
+                        (searchEmitter)="filters.sellPriceMax = $event; updateFilters()"
+                        [inputType]="'number'"
+                        [name]="'sell-price-max'"
+                        [min]="0"
+                        [placeholderInput]="'∞'"
+                        [hasContent]="true"
+                      ><img src="/assets/gold.png" alt="{{ 'Prix de revente max' | translate }}"></app-search-bar>
                       </div>
 
                       <div class="col-12 col-md-6">
                         <span class="filter-label">{{ 'Puissance min' | translate }}</span>
-                        <app-search-bar [attrListInput]="[]" [searchInput]="filters.mightMin"
-                          (searchEmitter)="filters.mightMin = $event; updateFilters()" [inputType]="'number'" [name]="'might-min'" [min]="0"
-                          [placeholderInput]="'0'" [hasContent]="true"><img src="/assets/might.png" alt="{{ 'Puissance min' | translate }}"></app-search-bar>
+                        <app-search-bar
+                          [attrListInput]="[]"
+                          [searchInput]="filters.mightMin"
+                          (searchEmitter)="filters.mightMin = $event; updateFilters()"
+                          [inputType]="'number'"
+                          [name]="'might-min'"
+                          [min]="0"
+                          [placeholderInput]="'0'"
+                          [hasContent]="true"
+                        ><img src="/assets/might.png" alt="{{ 'Puissance min' | translate }}"></app-search-bar>
                         </div>
 
                         <div class="col-12 col-md-6">
                           <span class="filter-label">{{ 'Puissance max' | translate }}</span>
-                          <app-search-bar [attrListInput]="[]" [searchInput]="filters.mightMax"
-                            (searchEmitter)="filters.mightMax = $event; updateFilters()" [inputType]="'number'" [name]="'might-max'" [min]="0"
-                            [placeholderInput]="'∞'" [hasContent]="true"><img src="/assets/might.png" alt="{{ 'Puissance max' | translate }}"></app-search-bar>
+                          <app-search-bar
+                            [attrListInput]="[]"
+                            [searchInput]="filters.mightMax"
+                            (searchEmitter)="filters.mightMax = $event; updateFilters()"
+                            [inputType]="'number'"
+                            [name]="'might-max'"
+                            [min]="0"
+                            [placeholderInput]="'∞'"
+                            [hasContent]="true"
+                          ><img src="/assets/might.png" alt="{{ 'Puissance max' | translate }}"></app-search-bar>
                           </div>
 
                           <div class="col-12 col-md-6">
                             <span class="filter-label">{{ 'Dégâts min (feu)' | translate }}</span>
-                            <app-search-bar [attrListInput]="[]" [searchInput]="filters.fireDamageMin"
-                              (searchEmitter)="filters.fireDamageMin = $event; updateFilters()" [inputType]="'number'" [name]="'fire-damage-min'"
-                              [min]="0" [placeholderInput]="'0'" [hasContent]="true"><img src="/assets/fire2.png" alt="{{ 'Dégâts min (feu)' | translate }}"></app-search-bar>
+                            <app-search-bar
+                              [attrListInput]="[]"
+                              [searchInput]="filters.fireDamageMin"
+                              (searchEmitter)="filters.fireDamageMin = $event; updateFilters()"
+                              [inputType]="'number'"
+                              [name]="'fire-damage-min'"
+                              [min]="0"
+                              [placeholderInput]="'0'"
+                              [hasContent]="true"
+                            ><img src="/assets/fire2.png" alt="{{ 'Dégâts min (feu)' | translate }}"></app-search-bar>
                             </div>
                             <div class="col-12 col-md-6">
                               <span class="filter-label">{{ 'Dégâts max (feu)' | translate }}</span>
-                              <app-search-bar [attrListInput]="[]" [searchInput]="filters.fireDamageMax"
-                                (searchEmitter)="filters.fireDamageMax = $event; updateFilters()" [inputType]="'number'" [name]="'fire-damage-max'"
-                                [min]="0" [placeholderInput]="'∞'" [hasContent]="true"><img src="/assets/fire2.png" alt="{{ 'Dégâts max (feu)' | translate }}"></app-search-bar>
+                              <app-search-bar
+                                [attrListInput]="[]"
+                                [searchInput]="filters.fireDamageMax"
+                                (searchEmitter)="filters.fireDamageMax = $event; updateFilters()"
+                                [inputType]="'number'"
+                                [name]="'fire-damage-max'"
+                                [min]="0"
+                                [placeholderInput]="'∞'"
+                                [hasContent]="true"
+                              ><img src="/assets/fire2.png" alt="{{ 'Dégâts max (feu)' | translate }}"></app-search-bar>
                               </div>
 
                               <div class="col-12 col-md-6">
                                 <span class="filter-label">{{ 'Ordre public (min)' | translate }}</span>
-                                <app-search-bar [attrListInput]="[]" [searchInput]="filters.publicOrderMin"
-                                  (searchEmitter)="filters.publicOrderMin = $event; updateFilters()" [inputType]="'number'" [name]="'public-order-min'"
-                                  [min]="0" [placeholderInput]="'0'" [hasContent]="true"><img src="/assets/publicOrder.png" alt="{{ 'Ordre public (min)' | translate }}"></app-search-bar>
+                                <app-search-bar
+                                  [attrListInput]="[]"
+                                  [searchInput]="filters.publicOrderMin"
+                                  (searchEmitter)="filters.publicOrderMin = $event; updateFilters()"
+                                  [inputType]="'number'"
+                                  [name]="'public-order-min'"
+                                  [min]="0"
+                                  [placeholderInput]="'0'"
+                                  [hasContent]="true"
+                                ><img src="/assets/publicOrder.png" alt="{{ 'Ordre public (min)' | translate }}"></app-search-bar>
                                 </div>
                                 <div class="col-12 col-md-6">
                                   <span class="filter-label">{{ 'Ordre public (max)' | translate }}</span>
-                                  <app-search-bar [attrListInput]="[]" [searchInput]="filters.publicOrderMax"
-                                    (searchEmitter)="filters.publicOrderMax = $event; updateFilters()" [inputType]="'number'" [name]="'public-order-max'"
-                                    [min]="0" [placeholderInput]="'∞'" [hasContent]="true"><img src="/assets/publicOrder.png" alt="{{ 'Ordre public (max)' | translate }}"></app-search-bar>
+                                  <app-search-bar
+                                    [attrListInput]="[]"
+                                    [searchInput]="filters.publicOrderMax"
+                                    (searchEmitter)="filters.publicOrderMax = $event; updateFilters()"
+                                    [inputType]="'number'"
+                                    [name]="'public-order-max'"
+                                    [min]="0"
+                                    [placeholderInput]="'∞'"
+                                    [hasContent]="true"
+                                  ><img src="/assets/publicOrder.png" alt="{{ 'Ordre public (max)' | translate }}"></app-search-bar>
                                   </div>
 
                                   <div class="col-12">
                                     <label class="filter-label" for="construction-type">{{ 'Catégorie' | translate }}</label>
                                     <div>
                                       @if (constructionTypes.length > 0) {
-                                        <app-select [items]="constructionTypes" [name]="'construction-type'"
-                                          [selectedItem]="filters.constructionType" (selectEmitter)="filters.constructionType = $event; updateFilters()">
+                                        <app-select
+                                          [items]="constructionTypes"
+                                          [name]="'construction-type'"
+                                          [selectedItem]="filters.constructionType"
+                                          (selectEmitter)="filters.constructionType = $event; updateFilters()"
+                                        >
                                         </app-select>
                                       }
                                     </div>
@@ -653,8 +767,11 @@
                                         </div>
                                         <div class="col-12">
                                           <label class="filter-switch-label" for="in-district-switch">{{ 'Uniquement les bâtiments dans un quartier' | translate }}</label>
-                                          <div class="mt-2"><app-switch [id]="'in-district-switch'" [defaultInput]="filters.isInDistrict"
-                                            (switchEmitter)="filters.isInDistrict = $event; updateFilters()">
+                                          <div class="mt-2"><app-switch
+                                            [id]="'in-district-switch'"
+                                            [defaultInput]="filters.isInDistrict"
+                                            (switchEmitter)="filters.isInDistrict = $event; updateFilters()"
+                                          >
                                           </app-switch></div>
                                         </div>
                                       </div>
@@ -667,8 +784,11 @@
                                         </div>
                                         <div class="col-12">
                                           <label class="filter-switch-label" for="max-level-switch">{{ 'Uniquement des bâtiments de niveau maximal' | translate }}</label>
-                                          <div class="mt-2"><app-switch [id]="'max-level-switch'" [defaultInput]="filters.hasMaxLevel"
-                                            (switchEmitter)="filters.hasMaxLevel = $event; updateFilters()">
+                                          <div class="mt-2"><app-switch
+                                            [id]="'max-level-switch'"
+                                            [defaultInput]="filters.hasMaxLevel"
+                                            (switchEmitter)="filters.hasMaxLevel = $event; updateFilters()"
+                                          >
                                           </app-switch></div>
                                         </div>
                                       </div>
@@ -681,8 +801,11 @@
                                         </div>
                                         <div class="col-12">
                                           <label class="filter-switch-label" for="upgradable-switch">{{ 'Uniquement des bâtiments améliorables' | translate }}</label>
-                                          <div class="mt-2"><app-switch [id]="'upgradable-switch'" [defaultInput]="filters.upgradable"
-                                            (switchEmitter)="filters.upgradable = $event; updateFilters()">
+                                          <div class="mt-2"><app-switch
+                                            [id]="'upgradable-switch'"
+                                            [defaultInput]="filters.upgradable"
+                                            (switchEmitter)="filters.upgradable = $event; updateFilters()"
+                                          >
                                           </app-switch></div>
                                         </div>
                                       </div>
@@ -695,8 +818,11 @@
                                         </div>
                                         <div class="col-12">
                                           <label class="filter-switch-label" for="burnable-switch">{{ 'Uniquement des bâtiments brûlables' | translate }}</label>
-                                          <div class="mt-2"><app-switch [id]="'burnable-switch'" [defaultInput]="filters.burnable"
-                                            (switchEmitter)="filters.burnable = $event; updateFilters()">
+                                          <div class="mt-2"><app-switch
+                                            [id]="'burnable-switch'"
+                                            [defaultInput]="filters.burnable"
+                                            (switchEmitter)="filters.burnable = $event; updateFilters()"
+                                          >
                                           </app-switch></div>
                                         </div>
                                       </div>

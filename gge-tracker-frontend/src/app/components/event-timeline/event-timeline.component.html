@@ -32,12 +32,23 @@
   @if (editions().length > 0 || game()) {
     <div class="timeline-controls" [class.with-game]="game()">
       @if (game(); as selectedGame) {
-        <app-game-switch class="timeline-game" [compact]="true" [game]="selectedGame" [disabled]="isLoading()"
-          (gameChange)="gameChange.emit($event)" />
+        <app-game-switch
+          class="timeline-game"
+          [compact]="true"
+          [game]="selectedGame"
+          [disabled]="isLoading()"
+          (gameChange)="gameChange.emit($event)"
+        />
       }
       @if (editions().length > 0) {
-        <app-period-picker class="timeline-edition" [label]="'Événement' | translate" [options]="editionOptions()"
-          [value]="selectedEdition()?.id?.toString()" [disabled]="isLoading()" (valueChange)="selectEdition($event)" />
+        <app-period-picker
+          class="timeline-edition"
+          [label]="'Événement' | translate"
+          [options]="editionOptions()"
+          [value]="selectedEdition()?.id?.toString()"
+          [disabled]="isLoading()"
+          (valueChange)="selectEdition($event)"
+        />
 
         <div class="timeline-scrubber">
           <div class="timeline-scrubber-head">

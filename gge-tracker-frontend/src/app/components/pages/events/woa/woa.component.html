@@ -55,8 +55,14 @@
             </div>
           }
         </div>
-        <app-pagination class="d-block mt-3" variant="compact" [page]="pagination.current_page"
-          [pageCount]="pagination.total_pages" [loading]="woaCardInLoading" (pageChange)="navigateToEventPage($event)"></app-pagination>
+        <app-pagination
+          class="d-block mt-3"
+          variant="compact"
+          [page]="pagination.current_page"
+          [pageCount]="pagination.total_pages"
+          [loading]="woaCardInLoading"
+          (pageChange)="navigateToEventPage($event)"
+        ></app-pagination>
       } @else {
         <div class="events">
           <app-events-header
@@ -85,7 +91,8 @@
                   alliance: true
                 }"
                 (searchPlayer)="searchPlayer($event)"
-                (searchAlliance)="searchAlliance($event)">
+                (searchAlliance)="searchAlliance($event)"
+              >
               </app-search-form>
             </div>
             <app-table
@@ -102,7 +109,9 @@
                 ['mightPoints', 'Points de puissance' | translate, '/assets/pp1.png', true],
                 ['points', 'Points' | translate, '/assets/woa_points.png', true],
                 ['actions', 'Actions' | translate, '', true]
-          ]" (pageChange)="navigateTo($event)">
+          ]"
+              (pageChange)="navigateTo($event)"
+            >
               @if (players.length === 0 && !isInLoading) {
                 <tr>
                   <td colspan="10" class="no-data">{{ 'Aucun joueur trouvé' | translate }}</td>

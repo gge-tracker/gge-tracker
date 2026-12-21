@@ -23,9 +23,18 @@
   </form>
 
   <div class="rmap-stage" [style.--ground]="ground()">
-    <app-realm-map [points]="points()" [extent]="extent()" [gridStep]="gridStep()" [field]="field()"
-      [origin]="origin()" [rings]="rings()" [selectedId]="selectedId()" [picking]="picking()"
-      (pointSelected)="pointSelected.emit($event)" (picked)="onPicked($event)" />
+    <app-realm-map
+      [points]="points()"
+      [extent]="extent()"
+      [gridStep]="gridStep()"
+      [field]="field()"
+      [origin]="origin()"
+      [rings]="rings()"
+      [selectedId]="selectedId()"
+      [picking]="picking()"
+      (pointSelected)="pointSelected.emit($event)"
+      (picked)="onPicked($event)"
+    />
     <div class="rmap-stage-top">
       <ng-content select="[stage-top]" />
     </div>

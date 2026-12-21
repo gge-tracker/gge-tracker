@@ -69,9 +69,17 @@
     </header>
     <div class="dah-chart">
       @if (isBrowser && chart().series!.length > 0) {
-      <app-charts-wrapper [series]="chart().series!" [chart]="chart().chart" [xaxis]="chart().xaxis!"
-        [yaxis]="chart().yaxis!" [plotOptions]="chart().plotOptions!" [dataLabels]="chart().dataLabels!"
-        [legend]="chart().legend!" [tooltip]="chart().tooltip!" [grid]="chart().grid!" />
+      <app-charts-wrapper
+        [series]="chart().series!"
+        [chart]="chart().chart"
+        [xaxis]="chart().xaxis!"
+        [yaxis]="chart().yaxis!"
+        [plotOptions]="chart().plotOptions!"
+        [dataLabels]="chart().dataLabels!"
+        [legend]="chart().legend!"
+        [tooltip]="chart().tooltip!"
+        [grid]="chart().grid!"
+      />
       }
     </div>
   </section>
@@ -126,8 +134,15 @@
     <header class="dah-card__head">
       <h6 class="dah-card__title">{{ 'Toutes les attaques' | translate }}</h6>
     </header>
-    <app-modal-table [items]="attacks()" [columns]="columns" [rowTemplate]="attackRow" [searchFilter]="searchFilter"
-      [resetKey]="playerId() + ':' + period()" defaultSortColumn="attackedAt" [defaultSortAscending]="false" />
+    <app-modal-table
+      [items]="attacks()"
+      [columns]="columns"
+      [rowTemplate]="attackRow"
+      [searchFilter]="searchFilter"
+      [resetKey]="playerId() + ':' + period()"
+      defaultSortColumn="attackedAt"
+      [defaultSortAscending]="false"
+    />
   </section>
   }
 </div>
