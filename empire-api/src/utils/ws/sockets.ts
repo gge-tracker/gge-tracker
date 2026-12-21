@@ -32,6 +32,8 @@ export interface GgeCredentials {
   ZONE?: string;
 }
 
+const LOGIN_FIELDS: readonly (keyof GgeCredentials)[] = ['USERNAME', 'PASSWORD', 'SERVER_ID', 'ZONE'];
+
 export interface GgeConfig {
   instances: string[];
   credentials: any;
@@ -145,13 +147,10 @@ export abstract class SocketService {
     const instancesFile = SocketService.resolveConfigFile('instances');
     const credentialsFile = SocketService.resolveConfigFile('credentials');
     const instances = SocketService.readJsonFile(instancesFile);
-    const credentials = SocketService.readJsonFile(credentialsFile);
+    const credentials = SocketService.readCredentialsFile(credentialsFile);
 
     if (!Array.isArray(instances?.allowed)) {
       throw new TypeError(`${instancesFile}: expected an "allowed" array`);
-    }
-    if (!credentials || typeof credentials !== 'object') {
-      throw new TypeError(`${credentialsFile}: expected an object of credentials`);
     }
 
     return {
@@ -159,6 +158,16 @@ export abstract class SocketService {
       credentials,
       files: { instances: instancesFile, credentials: credentialsFile },
     };
+  }
+
+  public static readCredentialsFile(file: string): Record<string, GgeCredentials> {
+    const credentials = SocketService.readJsonFile(file);
+    if (!credentials || typeof credentials !== 'object') {
+      throw new TypeError(`${file}: expected an object of credentials`);
+    }
+    return Object.fromEntries(
+      Object.entries(credentials).map(([name, entry]) => [name, SocketService.loginFields(entry)]),
+    );
   }
 
   public static applyConfig(config: GgeConfig): void {
@@ -322,7 +331,7 @@ export abstract class SocketService {
 
     const credentialsFile = SocketService.resolveConfigFile('credentials');
     try {
-      SocketService.credentials = SocketService.readJsonFile(credentialsFile);
+      SocketService.credentials = SocketService.readCredentialsFile(credentialsFile);
     } catch (error) {
       console.error(`Error: No ${credentialsFile} found or failed to parse:`, error.message);
       setTimeout(
@@ -406,6 +415,14 @@ export abstract class SocketService {
 
   private static readJsonFile(file: string): any {
     return JSON.parse(fs.readFileSync(file).toString());
+  }
+
+  private static loginFields(entry: any): GgeCredentials {
+    const login: any = {};
+    for (const field of LOGIN_FIELDS) {
+      if (entry?.[field] !== undefined) login[field] = entry[field];
+    }
+    return login;
   }
 
   private static describeInstance(

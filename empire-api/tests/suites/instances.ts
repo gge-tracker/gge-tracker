@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Report, Section } from '../lib/report.js';
 import { GgeEmpire4KingdomsTcp } from '../../src/utils/ws/empire4kingdoms-tcp.js';
 import { GgeInstanceDescriptor, SocketService } from '../../src/utils/ws/sockets.js';
@@ -71,9 +74,29 @@ function credentialChanges(section: Section): void {
   });
 }
 
+function bookkeepingFieldsIgnored(section: Section): void {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'credentials-'));
+  const file = path.join(directory, 'credentials_gbl.json');
+  const lent = { ...ACCOUNT, ISSUER_ID: '42', ISSUER_NAME: 'lender' };
+  fs.writeFileSync(file, JSON.stringify({ [ZONE]: lent, [SECONDARY]: { ...lent, ZONE } }));
+  try {
+    const loaded = SocketService.readCredentialsFile(file);
+    section.expect('the bridge keeps only the login fields of a credentials entry', {
+      ok: JSON.stringify(loaded[ZONE]) === JSON.stringify(ACCOUNT) && loaded[SECONDARY]?.ZONE === ZONE,
+      detail: Object.keys(loaded[ZONE] ?? {}).join(','),
+    });
+    section.expect('adding issuer fields needs no new socket', {
+      ok: !SocketService.credentialsChanged({ [ZONE]: ACCOUNT }, loaded, ZONE),
+    });
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 export async function runInstances(report: Report): Promise<void> {
   const section = report.section('instances');
   zoneResolution(section);
   secondarySocketIdentity(section);
   credentialChanges(section);
+  bookkeepingFieldsIgnored(section);
 }
