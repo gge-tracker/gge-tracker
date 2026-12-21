@@ -1654,6 +1654,91 @@ protectedRoutes.get('/kingdoms-league/seasons', routingInstance.getKingdomsLeagu
 
 /**
  * @swagger
+ * /live-loot:
+ *   get:
+ *     summary: The weekly loot ranking of a server as of its latest live read
+ *     description: >
+ *       On servers with live loot turned on, the weekly loot ranking is read several times an hour.
+ *       This lists the players of the latest read, highest loot first, with the gain since the read before.
+ *       complete is false when the read stopped at the server's rank cap. Empty on servers where it is not
+ *       turned on.
+ *     tags:
+ *       - Players
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - name: page
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *       - name: size
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *     responses:
+ *       200:
+ *         description: One page of the latest live read
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 enabled:
+ *                   type: boolean
+ *                 interval_minutes:
+ *                   type: integer
+ *                   nullable: true
+ *                 last_read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 previous_read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 complete:
+ *                   type: boolean
+ *                 players:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       player_id:
+ *                         type: string
+ *                       player_name:
+ *                         type: string
+ *                         nullable: true
+ *                       alliance_name:
+ *                         type: string
+ *                         nullable: true
+ *                       rank:
+ *                         type: integer
+ *                       loot:
+ *                         type: integer
+ *                       gain:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: Loot gained since the previous read, null when the player was not in it
+ *                       might:
+ *                         type: integer
+ *                       peace_until:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       400:
+ *         description: Missing or invalid gge-server header
+ */
+protectedRoutes.get('/live-loot', routingInstance.getLiveLootRanking.bind(routingInstance));
+
+/**
+ * @swagger
  * /kingdoms-league/players:
  *   get:
  *     summary: Retrieve the Kingdoms League season ranking of the players on one day
@@ -9261,6 +9346,93 @@ publicRoutes.get('/players/:playerId/profile', routingInstance.getPlayerProfile.
  *         $ref: '#/components/responses/InternalServerError'
  */
 publicRoutes.get('/players/:playerId/vicinity', routingInstance.getPlayerVicinity.bind(routingInstance));
+
+/**
+ * @swagger
+ * /players/{playerId}/live-loot:
+ *   get:
+ *     summary: A player's weekly loot as read between the hourly updates
+ *     description: >
+ *       On servers with live loot turned on, the weekly loot ranking is read several times an hour.
+ *       readings lists every reading of the player since the last weekly reset, oldest first. current is the
+ *       latest one, with the might, honor, end of peace and kingdom 0 castles the same ranking row carried.
+ *       A player who has not looted since the reset is not in that ranking, so readings is empty and current
+ *       null. Enabled is false on servers where it is not turned on.
+ *     tags:
+ *       - Players
+ *     parameters:
+ *       - $ref: '#/components/parameters/PlayerId'
+ *     responses:
+ *       '200':
+ *         description: The player's live loot readings of the current week
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 enabled:
+ *                   type: boolean
+ *                 interval_minutes:
+ *                   type: integer
+ *                   nullable: true
+ *                 week_start:
+ *                   type: string
+ *                   format: date-time
+ *                 last_read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                   description: The latest read of the server, whether or not it held this player
+ *                 readings:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       read_at:
+ *                         type: string
+ *                         format: date-time
+ *                       loot:
+ *                         type: integer
+ *                       rank:
+ *                         type: integer
+ *                 current:
+ *                   type: object
+ *                   nullable: true
+ *                   properties:
+ *                     read_at:
+ *                       type: string
+ *                       format: date-time
+ *                     loot:
+ *                       type: integer
+ *                     rank:
+ *                       type: integer
+ *                     might:
+ *                       type: integer
+ *                     honor:
+ *                       type: integer
+ *                     peace_until:
+ *                       type: string
+ *                       format: date-time
+ *                       nullable: true
+ *                     castles:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           x:
+ *                             type: integer
+ *                           y:
+ *                             type: integer
+ *                           type:
+ *                             type: integer
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/players/:playerId/live-loot', routingInstance.getPlayerLiveLoot.bind(routingInstance));
 
 /**
  * @openapi

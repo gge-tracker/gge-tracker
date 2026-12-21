@@ -70,6 +70,15 @@
 															</xs:restriction>
 														</xs:simpleType>
 													</xs:element>
+													<xs:element name="fast-refresh" minOccurs="0">
+														<xs:simpleType>
+															<xs:restriction base="xs:integer">
+																<xs:minInclusive value="10" />
+																<xs:maxInclusive value="60" />
+															</xs:restriction>
+														</xs:simpleType>
+													</xs:element>
+													<xs:element name="fast-refresh-max-rank" type="xs:positiveInteger" minOccurs="0" />
 												</xs:sequence>
 											</xs:complexType>
 										</xs:element>

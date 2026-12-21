@@ -217,6 +217,23 @@ services:
       - SQL_USER=${SQL_USER}
       - SQL_PASSWORD=${SQL_PASSWORD}
 
+  live-loot-worker:
+    build:
+      context: ./../gge-tracker-internal-scraping
+      dockerfile: Dockerfile
+    container_name: live-loot-worker
+    restart: unless-stopped
+    networks:
+      - backend
+    volumes:
+      - ${SERVERS_CONFIG_DIR:-./../gge-tracker-backend-api/config}:/app/config:ro
+    command: ["dist/live-loot.worker.js"]
+    environment:
+      - TZ=UTC
+      - ALERT_AFTER_FAILED_RUNS=${ALERT_AFTER_FAILED_RUNS:-5}
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD}
+
   empire-api:
     build:
       context: ./../empire-api

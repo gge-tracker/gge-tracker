@@ -3,6 +3,7 @@ import { EventGame } from '@ggetracker-services/event-game.utilities';
 import { encodeEventLinkCode } from '@ggetracker-services/event-link-code.utilities';
 import { ChronicleCtaComponent } from '@ggetracker-components/chronicle-discovery/chronicle-cta.component';
 import { ChronicleIntroComponent } from '@ggetracker-components/chronicle-discovery/chronicle-intro.component';
+import { LiveLootSummaryComponent } from './live-loot-summary/live-loot-summary.component';
 import { DatePipe, NgClass, NgStyle, NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
@@ -28,6 +29,7 @@ import {
   ApiGenericData,
   ApiPlayerEventOccurrence,
   ApiPlayerStatsSummary,
+  ApiPlayerLiveLoot,
   ApiPlayerStatsSummaryEvent,
   ApiPlayerStatsType,
   ApiPlayerUpdatesByPlayerId,
@@ -111,6 +113,7 @@ type FillDataState = 'idle' | 'loading' | 'loaded' | 'error';
     AllianceHistoryComponent,
     ChronicleCtaComponent,
     ChronicleIntroComponent,
+    LiveLootSummaryComponent,
   ],
   standalone: true,
   templateUrl: './player-stats.component.html',
@@ -240,6 +243,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     aquamarine: false,
   };
   public currentTab: PlayerStatsTabs = 'overview';
+  public liveLoot: ApiPlayerLiveLoot | null = null;
   public maxLootPointsByWeek: { week: string; points: number }[] = [];
   public fameTitles: RankingFameTitle[] = [];
   public fameTitlesTopX: RankingFameTitle[] = [];
@@ -534,6 +538,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
           this.mightPeriod = 'week';
           this.playerName = data.player_name;
           this.lootReset = lootResetOf(data.loot_reset, data.timezone_offset);
+          void this.loadLiveLoot(playerId);
           this.addStructuredPlayerData({
             name: this.playerName,
             url: `gge-tracker.com/player/${playerId}`,
@@ -841,6 +846,12 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   public expandEventSeries(chartName: string): void {
     this.eventSeriesExpanded[chartName] = true;
     this.reinitEventChart(chartName);
+    this.cdr.detectChanges();
+  }
+
+  private async loadLiveLoot(playerId: string): Promise<void> {
+    const response = await this.apiRestService.getPlayerLiveLoot(playerId);
+    this.liveLoot = response.success && response.data.enabled && response.data.current ? response.data : null;
     this.cdr.detectChanges();
   }
 

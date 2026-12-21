@@ -254,6 +254,17 @@ export const CATALOG: Endpoint[] = [
   { id: 'rift-raid-alliance-analysis', method: 'GET', scope: 'protected', path: (s) => `/rift-raid/alliance/${s.allianceId ?? '1'}/1`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
   { id: 'kingdoms-league-seasons', method: 'GET', scope: 'protected', path: () => '/kingdoms-league/seasons', okStatuses: [200], needs: ['server'] },
   {
+    id: 'live-loot-ranking',
+    method: 'GET',
+    scope: 'protected',
+    snapshot: 'fields',
+    path: () => '/live-loot' + q({ page: 1, size: 15 }),
+    okStatuses: [200],
+    shapeKeys: ['server', 'enabled', 'last_read_at', 'players', 'pagination'],
+    needs: ['server'],
+    fuzzQuery: ['page', 'size'],
+  },
+  {
     id: 'kingdoms-league-players',
     method: 'GET',
     scope: 'protected',
@@ -1349,6 +1360,20 @@ export const CATALOG: Endpoint[] = [
       { label: 'a fractional radius is refused', path: (s) => `/players/${s.playerId ?? '1'}/vicinity` + q({ radius: '12.5' }), expect: [400] },
       { label: 'an unparseable id is refused', path: () => '/players/not-an-id/vicinity', expect: [400] },
       { label: 'If-None-Match * is answered 304', path: (s) => `/players/${s.castlePlayerId ?? s.playerId ?? '1'}/vicinity`, expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'player-live-loot',
+    method: 'GET',
+    scope: 'public',
+    snapshot: 'fields',
+    path: (s) => `/players/${s.playerId ?? '1'}/live-loot`,
+    okStatuses: [200, 400],
+    shapeKeys: ['server', 'enabled', 'week_start', 'readings', 'current'],
+    needs: ['server', 'player'],
+    cases: [
+      { label: 'an unparseable id is refused', path: () => '/players/not-an-id/live-loot', expect: [400] },
+      { label: 'an id of no known server is refused', path: () => '/players/1999/live-loot', expect: [400] },
     ],
   },
   {
