@@ -1,12 +1,8 @@
 import { BaseSocket, GgeServerType } from './base-socket.js';
 import { GgeEmpireSocketImpl } from './gge-socket-impl.js';
+import { E4kLoginStatus, handleE4kLoginRefusal } from './e4k-login-status.js';
 import * as net from 'node:net';
 import { randomInt } from 'node:crypto';
-
-const E4kEnumLoginStatus = {
-  SUCCESS: 10_005,
-  PLAYER_NOT_FOUND: 10_010,
-};
 
 class GgeEmpire4KingdomsTcp extends BaseSocket implements GgeEmpireSocketImpl {
   private static readonly MAX_PENDING_BYTES = 16 * 1024 * 1024;
@@ -92,29 +88,27 @@ class GgeEmpire4KingdomsTcp extends BaseSocket implements GgeEmpireSocketImpl {
     this.sendLoginMessage();
     this.log('⌛ [connect] Sent login command to socket with username:', this.username);
     const lgaResponse = await this.waitForJsonResponse('core_lga');
-    if (lgaResponse.payload.status === E4kEnumLoginStatus.SUCCESS) {
+    if (lgaResponse.payload.status === E4kLoginStatus.SUCCESS) {
       void this.pingAndCheck();
-    } else if (lgaResponse.payload.status === E4kEnumLoginStatus.PLAYER_NOT_FOUND) {
+    } else if (lgaResponse.payload.status === E4kLoginStatus.PLAYER_NOT_FOUND) {
       this.log('❌ [connect] Login failed: Register a new account...');
       this.sendRegisterMessage();
       const regResponse = await this.waitForJsonResponse('core_reg');
-      if (regResponse.payload.status === E4kEnumLoginStatus.SUCCESS) {
+      if (regResponse.payload.status === E4kLoginStatus.SUCCESS) {
         this.log('✅ [connect] Registration successful, proceeding to login...');
         this.sendLoginMessage();
         const lgaLoginResponse = await this.waitForJsonResponse('core_lga');
-        if (lgaLoginResponse.payload.status === E4kEnumLoginStatus.SUCCESS) {
+        if (lgaLoginResponse.payload.status === E4kLoginStatus.SUCCESS) {
           void this.pingAndCheck();
         } else {
-          const message = `Login after registration failed with status: ${lgaLoginResponse.payload.status} 🔄 Retrying in 5 minutes...`;
-          this.handleErrorResponse(message);
+          handleE4kLoginRefusal(this, lgaLoginResponse.payload.status, 'Login after registration');
         }
       } else {
         const message = `Registration failed with status: ${regResponse.payload.status} 🔄 Retrying in 5 minutes...`;
         this.handleErrorResponse(message);
       }
     } else {
-      const message = `Login failed with status: ${lgaResponse.payload.status} 🔄 Retrying in 5 minutes...`;
-      this.handleErrorResponse(message);
+      handleE4kLoginRefusal(this, lgaResponse.payload.status);
     }
   }
 
