@@ -89,7 +89,7 @@ describe('run parameters', () => {
       await sandbox.call('clearParameters');
       const cleared = sandbox.db.one(/UPDATE parameters/);
       assert.equal(cleared.sql, 'UPDATE parameters SET value = NULL WHERE identifier <> ALL($1::text[])');
-      assert.deepEqual(cleared.params, [['dungeons_discovery', 'dungeons_scan']]);
+      assert.deepEqual(cleared.params, [['dungeons_discovery', 'dungeons_scan', 'players_write_lock']]);
     });
   });
 

@@ -37,6 +37,7 @@ import { isSocketDown, readBridgeStatus, reportDisconnectedAccount, zoneOf } fro
 import { LootReading, LootReadingKind, lootCounterValue, unwrapLootRun } from './loot-counter';
 import { LootReset, lootWeekStart } from './loot-reset';
 import { castleMovements } from './castle-movements';
+import { PLAYERS_WRITE_LOCK_KEY, PLAYERS_WRITE_LOCK_PARAMETER } from './players-write-lock';
 import { isInMonthlyReset, UNCAPTURABLE_CASTLE_TYPES } from './monthly-resets';
 import { PRUNE_PLAYER_STATE_HISTORY, RECORD_PLAYER_STATE_CHANGES } from './player-state-history';
 import {
@@ -1197,6 +1198,7 @@ export class GenericFetchAndSaveBackend {
       return false;
     }
     const start = new Date();
+    let playersWriteLock: pg.Client | null = null;
     try {
       Utils.logMessage('=====================================');
       Utils.logMessage(' [info] Starting fill process');
@@ -1205,6 +1207,7 @@ export class GenericFetchAndSaveBackend {
       Utils.logMessage(' [info] isE4KServer:', this.isE4KServer ? 'Yes' : 'No');
       Utils.logMessage('=====================================');
       await new Promise((resolve) => setTimeout(resolve, 3000));
+      playersWriteLock = await this.holdPlayersWriteLock();
       // Request a full clear of parameters
       await this.clearParameters();
       Utils.logMessage(' [info] Retrieving player data from the database...');
@@ -1285,6 +1288,7 @@ export class GenericFetchAndSaveBackend {
       Utils.logCritical('999', error, ' [CRITICAL] Unhandled error occurred while processing fills');
       this.DB_UPDATES.criticalErrors++;
     } finally {
+      await this.releasePlayersWriteLock(playersWriteLock);
       const end = new Date();
       try {
         await this.logToClickHouse({
@@ -6086,7 +6090,27 @@ export class GenericFetchAndSaveBackend {
       SET value = NULL
       WHERE identifier <> ALL($1::text[])
     `;
-    await this.pgSqlQuery(pgQuery, [[this.DUNGEON_DISCOVERY_PARAMETER, this.DUNGEON_SCAN_PARAMETER]]);
+    await this.pgSqlQuery(pgQuery, [
+      [this.DUNGEON_DISCOVERY_PARAMETER, this.DUNGEON_SCAN_PARAMETER, PLAYERS_WRITE_LOCK_PARAMETER],
+    ]);
+  }
+
+  private async holdPlayersWriteLock(): Promise<pg.Client | null> {
+    if (!this.PGSQL_CONFIG) return null;
+    const client = new pg.Client(this.PGSQL_CONFIG);
+    client.on('error', (error) => Utils.logMessage(' [WARN] Players write lock connection lost:', error.message));
+    await client.connect();
+    await client.query('SELECT pg_advisory_lock($1)', [PLAYERS_WRITE_LOCK_KEY]);
+    await this.upsertParameter(PLAYERS_WRITE_LOCK_PARAMETER, 1);
+    return client;
+  }
+
+  private async releasePlayersWriteLock(client: pg.Client | null): Promise<void> {
+    if (!client) return;
+    try {
+      await client.query('SELECT pg_advisory_unlock($1)', [PLAYERS_WRITE_LOCK_KEY]);
+    } catch {}
+    await client.end().catch(() => undefined);
   }
 
   /**

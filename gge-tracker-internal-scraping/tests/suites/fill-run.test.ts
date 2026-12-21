@@ -58,15 +58,43 @@ describe('executeFillInOrder', () => {
       serveQuietHour(sandbox);
       await sandbox.backend.executeFillInOrder();
       const statements = sandbox.db.queries.map((query) => query.sql);
-      assert.equal(statements[0], 'UPDATE parameters SET value = NULL WHERE identifier <> ALL($1::text[])');
+      assert.equal(statements[0], 'SELECT pg_advisory_lock($1)', 'live promotions are locked out first');
+      assert.match(statements[1], /^INSERT INTO parameters/);
+      assert.deepEqual(sandbox.db.queries[1].params, ['players_write_lock', 1]);
+      assert.equal(statements[2], 'UPDATE parameters SET value = NULL WHERE identifier <> ALL($1::text[])');
       assert.ok(
-        /FROM players P LEFT JOIN alliances A/.test(statements[1]),
+        /FROM players P LEFT JOIN alliances A/.test(statements[3]),
         'the run compares against the database as it was before the sweep',
       );
       assert.ok(
-        statements.findIndex((sql) => /UPDATE parameters SET value = \$1/.test(sql)) > 1,
+        statements.findIndex((sql) => /UPDATE parameters SET value = \$1/.test(sql)) > 3,
         'the in-progress flag is raised only once that snapshot is taken',
       );
+    });
+  });
+
+  it('holds the players write lock on its own connection until the run flag is back to 0', async () => {
+    await withSandbox({}, async (sandbox) => {
+      serveQuietHour(sandbox);
+      await sandbox.backend.executeFillInOrder();
+      const statements = sandbox.db.queries.map((query) => query.sql);
+      const flagDown = statements.findLastIndex((sql) => /UPDATE parameters SET value = \$1/.test(sql));
+      const unlock = statements.indexOf('SELECT pg_advisory_unlock($1)');
+      assert.ok(unlock > flagDown, 'the lock outlives every write of the run');
+      assert.deepEqual(sandbox.db.queries[unlock].params, [7_265_004]);
+      const lockClient = sandbox.db.clients.find((client) => client.ended);
+      assert.ok(lockClient, 'the lock connection is closed, which frees the lock even if the unlock failed');
+    });
+  });
+
+  it('frees the players write lock when the run dies', async () => {
+    await withSandbox({}, async (sandbox) => {
+      serveQuietHour(sandbox);
+      sandbox.db.when(/FROM players P LEFT JOIN alliances A/, { error: new Error('database gone') });
+      await sandbox.backend.executeFillInOrder();
+      const statements = sandbox.db.queries.map((query) => query.sql);
+      assert.ok(statements.includes('SELECT pg_advisory_unlock($1)'));
+      assert.ok(!statements.some((sql) => /UPDATE parameters SET value = \$1/.test(sql)), 'the run never got going');
     });
   });
 

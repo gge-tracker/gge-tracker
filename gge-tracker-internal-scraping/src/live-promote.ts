@@ -13,12 +13,10 @@ export const PLAYER_STATE_RETENTION_DAYS = 35;
 import { mainCastleMove } from './castle-movements';
 import { Castle, CastleMovement } from './interfaces';
 import { LiveLootPlayer } from './live-loot';
+import { FILL_MAX_RUN_MINUTES, PLAYERS_WRITE_LOCK_KEY, PLAYERS_WRITE_LOCK_PARAMETER } from './players-write-lock';
 
 const PEACE_DRIFT_MS = 5 * 60_000;
 const MOVE_DEDUPE_HOURS = 2;
-// One promotion per database at a time, whichever process runs it
-export const LIVE_PROMOTION_LOCK_KEY = 7_265_004;
-
 export interface StoredPlayerState {
   id: number;
   honor: number | null;
@@ -125,15 +123,24 @@ function toStoredState(row: any): StoredPlayerState {
   };
 }
 
-async function anotherPromotionRuns(db: PromotionDb): Promise<boolean> {
-  const { rows } = await db.query('SELECT pg_try_advisory_xact_lock($1) AS acquired', [LIVE_PROMOTION_LOCK_KEY]);
+async function playersAreLocked(db: PromotionDb): Promise<boolean> {
+  const { rows } = await db.query('SELECT pg_try_advisory_xact_lock($1) AS acquired', [PLAYERS_WRITE_LOCK_KEY]);
   return rows[0]?.acquired !== true;
 }
 
-// The fill sets this flag to NULL, then reads players, then sets 1, and only writes 0 once every write is done
+// The fill sets the flag to NULL, reads players, sets 1, and writes 0 only once every write is done
 async function fillIsIdle(db: PromotionDb): Promise<boolean> {
-  const { rows } = await db.query(`SELECT value FROM parameters WHERE identifier = 'is_currently_updating' FOR UPDATE`);
-  return rows.length === 1 && rows[0].value !== null && Number(rows[0].value) === 0;
+  const { rows } = await db.query(
+    `SELECT identifier, value, updated_at < NOW() - INTERVAL '${FILL_MAX_RUN_MINUTES} minutes' AS expired
+       FROM parameters WHERE identifier = ANY($1::text[]) FOR UPDATE`,
+    [['is_currently_updating', PLAYERS_WRITE_LOCK_PARAMETER]],
+  );
+  const flag = rows.find((row) => row.identifier === 'is_currently_updating');
+  if (!flag) return false;
+  if (flag.value !== null && Number(flag.value) === 0) return true;
+  // A fill that takes the lock is not running here, so a flag left set is a dead fill once no fill can still run
+  const lockAware = rows.some((row) => row.identifier === PLAYERS_WRITE_LOCK_PARAMETER && Number(row.value) === 1);
+  return lockAware && flag.expired === true;
 }
 
 async function writePeace(db: PromotionDb, updates: PeaceUpdate[], withHistory: boolean): Promise<number> {
@@ -197,8 +204,8 @@ export async function promoteLiveRead(
   if (live.length === 0) return { promoted: true, changed: false, peace: 0, stateRows: 0, moves: 0 };
   await db.query('BEGIN');
   try {
-    // The row lock makes the fill's clear wait for this commit, so it never reads players half promoted
-    if ((await anotherPromotionRuns(db)) || !(await fillIsIdle(db))) {
+    // The fill takes this lock before clearing its flag, so it never reads players half promoted
+    if ((await playersAreLocked(db)) || !(await fillIsIdle(db))) {
       await db.query('ROLLBACK');
       return { promoted: false };
     }
