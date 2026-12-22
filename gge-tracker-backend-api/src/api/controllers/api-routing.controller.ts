@@ -546,6 +546,10 @@ export class ApiRoutingController {
     void ApiSeoReleaseNotes.getCard(request, response);
   }
 
+  public getLiveEvents(request: express.Request, response: express.Response): void {
+    void ApiEventThresholds.getLiveEvents(request, response);
+  }
+
   public getEventThresholds(request: express.Request, response: express.Response): void {
     void ApiEventThresholds.getThresholds(request, response);
   }
@@ -564,6 +568,10 @@ export class ApiRoutingController {
 
   public getRealtimeHourly(request: express.Request, response: express.Response): void {
     void ApiRealtimeEvents.getHourly(request, response);
+  }
+
+  public getRealtimeOccurrences(request: express.Request, response: express.Response): void {
+    void ApiRealtimeEvents.getOccurrences(request, response);
   }
 
   public getRealtimeWorldRanking(request: express.Request, response: express.Response): void {

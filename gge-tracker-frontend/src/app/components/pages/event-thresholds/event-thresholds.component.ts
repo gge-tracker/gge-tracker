@@ -11,6 +11,7 @@ import {
 import { ChartsWrapperComponent } from '@ggetracker-modules/charts-client/charts-wrapper.component';
 import { KINGDOM_EVENTS } from '@ggetracker-pages/compare/compare-events/compare-events.component';
 import { ServerService } from '@ggetracker-services/server.service';
+import { ResponseMemory } from '@ggetracker-services/response-memory';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ApexAxisChartSeries, ApexOptions } from 'ng-apexcharts';
@@ -96,6 +97,7 @@ const OFFICIAL_CALENDAR_URLS = {
 };
 
 const DEFAULT_RANK = 100;
+const THRESHOLDS_LIFETIME_MS = 10 * 60_000;
 const ON_PACE_TOLERANCE = 0.03;
 const COLORS = { band: '#5b7186', median: '#a9b7c4', last: '#e2b45a', current: '#26c6da' };
 
@@ -118,7 +120,12 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
   public trend: PaceTrend | null = null;
   public chart: ApexOptions | null = null;
   public showAllRanks = false;
-  private followLiveEvent = false;
+  public isEventChosen = false;
+  private loadToken = 0;
+  private readonly thresholds = new ResponseMemory<ApiEventThresholdsResponse>(
+    THRESHOLDS_LIFETIME_MS,
+    THRESHOLD_EVENTS.length,
+  );
 
   @ViewChild('detail') private readonly detail?: ElementRef<HTMLElement>;
   private compactFormatter = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -166,14 +173,20 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
     });
     const parameters = this.route.snapshot.queryParamMap;
     const event = parameters.get('event');
-    if (this.events.some((candidate) => candidate.slug === event)) this.selectedEvent = event as ApiEventThresholdSlug;
-    else this.followLiveEvent = true;
-    void this.load(Number(parameters.get('rank')) || DEFAULT_RANK);
+    const rank = Number(parameters.get('rank')) || DEFAULT_RANK;
+    const requested = this.events.find((candidate) => candidate.slug === event);
+    if (!requested) {
+      void this.openLiveEvent(rank);
+      return;
+    }
+    this.selectedEvent = requested.slug;
+    this.isEventChosen = true;
+    void this.load(rank);
   }
 
   public selectEvent(slug: ApiEventThresholdSlug): void {
-    if (slug === this.selectedEvent) return;
-    this.followLiveEvent = false;
+    if (this.isEventChosen && slug === this.selectedEvent) return;
+    this.isEventChosen = true;
     this.selectedEvent = slug;
     this.showAllRanks = false;
     void this.load(this.selectedRank);
@@ -203,11 +216,13 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
   }
 
   private async load(preferredRank: number): Promise<void> {
+    const token = ++this.loadToken;
     this.isInLoading = true;
     this.syncUrl(preferredRank);
-    const response = await this.apiRestService.getEventThresholds(this.selectedEvent);
+    const data = await this.readThresholds(this.selectedEvent);
+    if (token !== this.loadToken) return;
     this.isInLoading = false;
-    if (!response.success) {
+    if (!data) {
       this.data = null;
       this.ladder = [];
       this.editions = [];
@@ -215,12 +230,7 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
       this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
       return;
     }
-    const data = response.data;
     this.liveEvents = new Set(data.live_events ?? (data.running ? [data.event] : []));
-    if (this.switchToLiveEvent()) {
-      void this.load(preferredRank);
-      return;
-    }
     this.data = data;
     this.ladder = this.buildLadder(this.data);
     const preferred =
@@ -230,14 +240,24 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
     this.syncUrl();
   }
 
-  private switchToLiveEvent(): boolean {
-    if (!this.followLiveEvent) return false;
-    this.followLiveEvent = false;
-    if (this.liveEvents.has(this.selectedEvent)) return false;
-    const live = this.events.find((event) => this.liveEvents.has(event.slug));
-    if (!live) return false;
-    this.selectedEvent = live.slug;
-    return true;
+  private async openLiveEvent(preferredRank: number): Promise<void> {
+    this.isInLoading = true;
+    const response = await this.apiRestService.getLiveEvents();
+    if (this.isEventChosen) return;
+    const liveEvents = new Set(response.success ? response.data.live_events : []);
+    this.liveEvents = liveEvents;
+    this.selectedEvent = this.events.find((event) => liveEvents.has(event.slug))?.slug ?? this.selectedEvent;
+    this.isEventChosen = true;
+    await this.load(preferredRank);
+  }
+
+  private async readThresholds(event: ApiEventThresholdSlug): Promise<ApiEventThresholdsResponse | null> {
+    const remembered = this.thresholds.get(event);
+    if (remembered) return remembered;
+    const response = await this.apiRestService.getEventThresholds(event);
+    if (!response.success) return null;
+    this.thresholds.set(event, response.data);
+    return response.data;
   }
 
   private refreshRankViews(): void {

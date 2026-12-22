@@ -3,6 +3,8 @@ import * as express from 'express';
 import * as pg from 'pg';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
+import { VersionedCache } from '../helper/cache/versioned-cache';
+import { EventReadings } from '../helper/event-readings';
 import { RankingUniverse } from '../helper/ranking-universe';
 import { RealtimeEvent, RealtimeEventCatalog } from '../helper/realtime-event-catalog';
 import {
@@ -98,6 +100,8 @@ function isWithin(value: number | null, min: number | null, max: number | null):
 
 const LIVE_TTL_SECONDS = 15;
 const STORED_TTL_SECONDS = 3600;
+const OCCURRENCES_TTL_SECONDS = 7 * 86_400;
+const PAST_TTL_SECONDS = 86_400;
 const PAGE_SIZE = 10;
 const LISTED_OCCURRENCES = 13;
 const OCCURRENCE_GAP_SECONDS = 86_400;
@@ -201,18 +205,37 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       }
       const occurrence = occurrences.find((candidate) => candidate.readings.includes(at)) ?? current;
       const participants = await this.readParticipants(clickhouse, context, event, occurrence, at);
-      const hourly = await this.hourlyPage(context, event, participants, filters, page);
+      const hourly = await this.hourlyPage(context, event, occurrences, participants, filters, page);
       response.status(ApiHelper.HTTP_OK).send({
         event: event.slug,
         source: 'hourly' as Source,
         read_at: at,
         running: this.isRunning(current.ended_at),
         occurrence: this.describeOccurrence(occurrence),
-        occurrences: occurrences.slice(0, LISTED_OCCURRENCES).map((candidate) => this.describeOccurrence(candidate)),
         ...hourly,
       });
     } catch (error) {
       this.fail(response, request, error, 'getRealtimeHourly');
+    }
+  }
+
+  public static async getOccurrences(request: express.Request, response: express.Response): Promise<void> {
+    try {
+      const context = this.contextOf(request, response);
+      if (!context) return;
+      const event = this.eventOf(request, response, context);
+      if (!event) return;
+      const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
+      const occurrences = await this.readOccurrences(clickhouse, context, event);
+      response.status(ApiHelper.HTTP_OK).send({
+        event: event.slug,
+        occurrences: occurrences.slice(0, LISTED_OCCURRENCES).map((occurrence) => ({
+          ...this.describeOccurrence(occurrence),
+          readings: occurrence.readings,
+        })),
+      });
+    } catch (error) {
+      this.fail(response, request, error, 'getRealtimeOccurrences');
     }
   }
 
@@ -357,7 +380,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       name,
       allianceId: null,
     };
-    const hourly = await this.hourlyPage(context, event, participants, filters, page);
+    const hourly = await this.hourlyPage(context, event, occurrences, participants, filters, page);
     return {
       event: event.slug,
       source: 'hourly' as Source,
@@ -412,6 +435,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
   private static async hourlyPage(
     context: ServerContext,
     event: RealtimeEvent,
+    occurrences: Occurrence[],
     participants: StoredParticipant[],
     filters: HourlyFilters,
     page: number,
@@ -420,7 +444,6 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     const kept = participants.filter((participant) => this.matches(participant, filters));
     const slice = kept.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
-    const occurrences = await this.readOccurrences(clickhouse, context, event);
     const past = await this.readPast(
       clickhouse,
       context,
@@ -586,9 +609,39 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     occurrences: Occurrence[],
   ): Promise<Map<number, PlayerPast>> {
     const finished = occurrences.filter((occurrence) => !this.isRunning(occurrence.ended_at));
-    const oldest = finished.at(-1);
     const newest = finished[0];
-    if (ids.length === 0 || !oldest || !newest) return new Map();
+    if (ids.length === 0 || !newest) return new Map();
+    const keyOf = (id: number): string =>
+      `realtime:${context.server}:${event.slug}:past:${newest.ended_at}:${finished.length}:${id}`;
+    const stored = await ApiHelper.redisClient.mGet(ids.map((id) => keyOf(id)));
+    const past = new Map<number, PlayerPast>();
+    const missing: number[] = [];
+    for (const [index, id] of ids.entries()) {
+      const entry = stored[index];
+      if (!entry) {
+        missing.push(id);
+        continue;
+      }
+      const known = JSON.parse(entry) as PlayerPast | null;
+      if (known) past.set(id, known);
+    }
+    if (missing.length === 0) return past;
+    const computed = await this.computePast(clickhouse, context, event, missing, finished);
+    for (const id of missing) {
+      const playerPast = computed.get(id) ?? null;
+      if (playerPast) past.set(id, playerPast);
+      void ApiHelper.updateCache(keyOf(id), playerPast, PAST_TTL_SECONDS);
+    }
+    return past;
+  }
+
+  private static async computePast(
+    clickhouse: NodeClickHouseClient,
+    context: ServerContext,
+    event: RealtimeEvent,
+    ids: number[],
+    finished: Occurrence[],
+  ): Promise<Map<number, PlayerPast>> {
     const result = await clickhouse.query({
       query: `
         SELECT player_id, max(best) AS best_points, count() AS played
@@ -605,8 +658,8 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       query_params: {
         ids,
         starts: finished.map((occurrence) => this.toClickHouse(occurrence.started_at)),
-        from: this.toClickHouse(oldest.started_at),
-        to: this.toClickHouse(newest.ended_at),
+        from: this.toClickHouse(finished.at(-1)!.started_at),
+        to: this.toClickHouse(finished[0].ended_at),
       },
     });
     const past = new Map<number, PlayerPast>();
@@ -625,9 +678,9 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     context: ServerContext,
     event: RealtimeEvent,
   ): Promise<Occurrence[]> {
-    const fillVersion = (await ApiHelper.redisClient.get(`fill-version:${context.server}`)) || '1';
-    const key = `realtime:${context.server}:${event.slug}:editions:${fillVersion}`;
-    return this.cached(key, STORED_TTL_SECONDS, async () => {
+    const lastReadings = await EventReadings.lastByTable(context.server, context.olap);
+    const key = `realtime:${context.server}:${event.slug}:occurrences`;
+    return VersionedCache.remember(key, lastReadings[event.table] ?? 'none', OCCURRENCES_TTL_SECONDS, async () => {
       const result = await clickhouse.query({
         query: `
           SELECT min(created_at) AS started_at, max(created_at) AS ended_at, groupArray(created_at) AS readings
@@ -681,7 +734,6 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       started_at: occurrence.started_at,
       ended_at: occurrence.ended_at,
       running: this.isRunning(occurrence.ended_at),
-      readings: occurrence.readings,
     };
   }
 
@@ -693,7 +745,6 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       running: false,
       bracket: null,
       occurrence: null,
-      occurrences: [],
       pagination: this.pagination(1, 0),
       total_participants: 0,
       rows: [],
@@ -839,7 +890,6 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     return iso.slice(0, 19).replace('T', ' ');
   }
 
-  // One computation per key across concurrent requests, then shared through Redis
   private static async rowsOf(result: { json: () => Promise<unknown> }): Promise<any[]> {
     const json = (await result.json()) as { data: any[] };
     return json.data;
@@ -848,14 +898,17 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
   private static async cached<T>(key: string, ttlSeconds: number, produce: () => Promise<T>): Promise<T> {
     const stored = await ApiHelper.redisClient.get(key);
     if (stored) return JSON.parse(stored) as T;
+    return this.shared(key, async () => {
+      const value = await produce();
+      void ApiHelper.updateCache(key, value, ttlSeconds);
+      return value;
+    });
+  }
+
+  private static async shared<T>(key: string, produce: () => Promise<T>): Promise<T> {
     const inFlight = this.pending.get(key) as Promise<T> | undefined;
     if (inFlight) return inFlight;
-    const computation = produce()
-      .then((value) => {
-        void ApiHelper.updateCache(key, value, ttlSeconds);
-        return value;
-      })
-      .finally(() => this.pending.delete(key));
+    const computation = produce().finally(() => this.pending.delete(key));
     this.pending.set(key, computation);
     return computation;
   }

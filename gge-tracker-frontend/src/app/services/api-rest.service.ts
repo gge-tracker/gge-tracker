@@ -9,10 +9,12 @@ import {
   ApiResponse,
   ApiEventThresholdSlug,
   ApiEventThresholdsResponse,
+  ApiLiveEventsResponse,
   ApiRealtimeEventSlug,
   ApiRealtimeHourlyFilters,
   ApiRealtimeHallOfFameResponse,
   ApiRealtimeHourlyResponse,
+  ApiRealtimeOccurrencesResponse,
   ApiRealtimeOverviewResponse,
   ApiRealtimeRankingResponse,
   ApiRealtimeSearchResponse,
@@ -974,6 +976,10 @@ export class ApiRestService {
     return { success: true, data: response.data };
   }
 
+  public async getLiveEvents(): Promise<ApiResponse<ApiLiveEventsResponse>> {
+    return this.apiFetch<ApiLiveEventsResponse>(`${ApiRestService.apiUrl}event-thresholds`);
+  }
+
   public async getEventThresholds(
     event: ApiEventThresholdSlug,
     server?: string,
@@ -1021,6 +1027,14 @@ export class ApiRestService {
     }
     return this.apiFetch<ApiRealtimeHourlyResponse>(
       `${ApiRestService.apiUrl}realtime/events/${event}/hourly?${query.toString()}`,
+    );
+  }
+
+  public async getRealtimeOccurrences(
+    event: ApiRealtimeEventSlug,
+  ): Promise<ApiResponse<ApiRealtimeOccurrencesResponse>> {
+    return this.apiFetch<ApiRealtimeOccurrencesResponse>(
+      `${ApiRestService.apiUrl}realtime/events/${event}/occurrences`,
     );
   }
 

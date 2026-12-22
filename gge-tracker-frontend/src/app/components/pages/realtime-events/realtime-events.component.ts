@@ -11,6 +11,7 @@ import {
   ApiRealtimeEventSlug,
   ApiRealtimeFailure,
   ApiRealtimeHallOfFameResponse,
+  ApiRealtimeHourlyFilters,
   ApiRealtimeHourlyResponse,
   ApiRealtimeOccurrence,
   ApiRealtimeRankingResponse,
@@ -20,6 +21,7 @@ import {
   ErrorType,
 } from '@ggetracker-interfaces/empire-ranking';
 import { KINGDOM_EVENTS } from '@ggetracker-pages/compare/compare-events/compare-events.component';
+import { ResponseMemory } from '@ggetracker-services/response-memory';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
@@ -71,6 +73,8 @@ const MIGHT_ICON = '/assets/pp1.png';
 const READING_LIFETIME_MS = 15_000;
 const REFRESH_MARGIN_MS = 1000;
 const MIN_REFRESH_MS = 3000;
+const STORED_LIFETIME_MS = 10 * 60_000;
+const MAX_REMEMBERED_PAGES = 100;
 
 @Component({
   selector: 'app-realtime-events',
@@ -102,6 +106,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public overviewLoaded = false;
   public ranking: ApiRealtimeRankingResponse | null = null;
   public hourly: ApiRealtimeHourlyResponse | null = null;
+  public occurrences: ApiRealtimeOccurrence[] = [];
   public world: ApiRealtimeWorldRankingResponse | null = null;
   public hallOfFame: ApiRealtimeHallOfFameResponse | null = null;
   public worldEdition: string | null = null;
@@ -115,6 +120,11 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public readonly serverService = inject(ServerService);
 
   private readonly periodOptions = new WeakMap<object, PeriodOption[]>();
+  private readonly hourlyPages = new ResponseMemory<ApiRealtimeHourlyResponse>(
+    STORED_LIFETIME_MS,
+    MAX_REMEMBERED_PAGES,
+  );
+  private readonly occurrenceLists = new ResponseMemory<ApiRealtimeOccurrence[]>(STORED_LIFETIME_MS, EVENT_TABS.length);
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private loadToken = 0;
   private compactFormatter = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -218,9 +228,8 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   }
 
   public get occurrenceOptions(): PeriodOption[] {
-    const occurrences = this.hourly?.occurrences ?? [];
-    return this.memoizedOptions(occurrences, () =>
-      occurrences.map((occurrence) => ({
+    return this.memoizedOptions(this.occurrences, () =>
+      this.occurrences.map((occurrence) => ({
         value: occurrence.started_at,
         start: occurrence.started_at,
         end: occurrence.ended_at,
@@ -260,10 +269,8 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   }
 
   public get selectedOccurrence(): ApiRealtimeOccurrence | null {
-    const occurrences = this.hourly?.occurrences ?? [];
-    return (
-      occurrences.find((occurrence) => occurrence.started_at === this.hourlyOccurrenceStart) ?? occurrences[0] ?? null
-    );
+    const selected = this.occurrences.find((occurrence) => occurrence.started_at === this.hourlyOccurrenceStart);
+    return selected ?? this.occurrences[0] ?? null;
   }
 
   public ngOnInit(): void {
@@ -286,6 +293,7 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   public selectEvent(slug: ApiRealtimeEventSlug): void {
     if (slug === this.selectedEvent) return;
     this.selectedEvent = slug;
+    this.occurrences = [];
     this.bracket = this.strongestFilledBracket();
     if (!this.isWorldView) this.view = this.isEventLive(slug) ? 'live' : 'hourly';
     this.resetSelection();
@@ -512,8 +520,24 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
   }
 
   private async loadHourly(token: number): Promise<void> {
+    const event = this.selectedEvent;
+    const occurrencesLoaded = this.loadOccurrences(event);
+    const hourly = await this.readHourly(event, this.hourlyFilters());
+    if (token !== this.loadToken) return;
+    if (!hourly) {
+      this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
+      return;
+    }
+    this.hourly = hourly;
+    this.hourlyAt = hourly.read_at;
+    this.hourlyOccurrenceStart = hourly.occurrence?.started_at ?? null;
+    await occurrencesLoaded;
+    if (token === this.loadToken && !this.isListed(hourly.read_at)) void this.loadOccurrences(event, true);
+  }
+
+  private hourlyFilters(): ApiRealtimeHourlyFilters {
     const form = this.hourlyForm;
-    const response = await this.apiRestService.getRealtimeHourly(this.selectedEvent, {
+    return {
       at: this.hourlyAt ?? undefined,
       level_min: form.levelMin ?? undefined,
       level_max: form.levelMax ?? undefined,
@@ -521,15 +545,36 @@ export class RealtimeEventsComponent extends GenericComponent implements OnInit 
       legendary_max: form.legendaryMax ?? undefined,
       name: form.name.trim() || undefined,
       page: this.page,
-    });
-    if (token !== this.loadToken) return;
-    if (!response.success) {
-      this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
+    };
+  }
+
+  private async readHourly(
+    event: ApiRealtimeEventSlug,
+    filters: ApiRealtimeHourlyFilters,
+  ): Promise<ApiRealtimeHourlyResponse | null> {
+    const keyAt = (at: string | undefined): string => `${event}:${JSON.stringify({ ...filters, at: at ?? null })}`;
+    const remembered = this.hourlyPages.get(keyAt(filters.at));
+    if (remembered) return remembered;
+    const response = await this.apiRestService.getRealtimeHourly(event, filters);
+    if (!response.success) return null;
+    this.hourlyPages.set(keyAt(response.data.read_at ?? undefined), response.data);
+    return response.data;
+  }
+
+  private isListed(reading: string | null): boolean {
+    return reading === null || this.occurrences.some((occurrence) => occurrence.readings.includes(reading));
+  }
+
+  private async loadOccurrences(event: ApiRealtimeEventSlug, skipMemory = false): Promise<void> {
+    const remembered = skipMemory ? null : this.occurrenceLists.get(event);
+    if (remembered) {
+      this.occurrences = remembered;
       return;
     }
-    this.hourly = response.data;
-    this.hourlyAt = response.data.read_at;
-    this.hourlyOccurrenceStart = response.data.occurrence?.started_at ?? null;
+    const response = await this.apiRestService.getRealtimeOccurrences(event);
+    if (!response.success) return;
+    this.occurrenceLists.set(event, response.data.occurrences);
+    if (event === this.selectedEvent) this.occurrences = response.data.occurrences;
   }
 
   private async loadWorld(token: number): Promise<void> {

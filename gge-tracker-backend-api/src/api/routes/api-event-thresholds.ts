@@ -2,6 +2,8 @@ import { NodeClickHouseClient } from '@clickhouse/client/dist/client';
 import * as express from 'express';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
+import { VersionedCache } from '../helper/cache/versioned-cache';
+import { EventReadings } from '../helper/event-readings';
 import { EventScoreScale } from '../helper/event-score-scale';
 
 interface RankingSnapshot {
@@ -48,7 +50,6 @@ export interface EventThresholds {
   server: string;
   ranks: number[];
   running: boolean;
-  live_events: string[];
   current: (OccurrenceSummary & { hour: number; projected: ProjectedRange }) | null;
   typical: ThresholdRange | null;
   occurrences: OccurrenceSummary[];
@@ -77,6 +78,24 @@ export abstract class ApiEventThresholds implements ApiHelper {
   private static readonly HISTORY_SIZE = 12;
   private static readonly PACE_OCCURRENCES = 6;
   private static readonly TYPICAL_OCCURRENCES = 5;
+  private static readonly CACHE_TTL_SECONDS = 7 * 86_400;
+
+  public static async getLiveEvents(request: express.Request, response: express.Response): Promise<void> {
+    try {
+      const server = String(request['language']);
+      const olapDatabase = ApiHelper.ggeTrackerManager.getOlapDatabase(server);
+      if (!olapDatabase) {
+        response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidServer });
+        return;
+      }
+      const lastReadings = await EventReadings.lastByTable(server, olapDatabase);
+      response.status(ApiHelper.HTTP_OK).send({ server, live_events: this.liveEvents(lastReadings, Date.now()) });
+    } catch (error) {
+      const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);
+      response.status(code).send({ error: message });
+      ApiHelper.logError(error, 'getLiveEvents', request);
+    }
+  }
 
   public static async getThresholds(request: express.Request, response: express.Response): Promise<void> {
     try {
@@ -93,23 +112,20 @@ export abstract class ApiEventThresholds implements ApiHelper {
         return;
       }
 
-      const fillVersion = (await ApiHelper.redisClient.get(`fill-version:${server}`)) || '1';
-      const cacheKey = `event-thresholds:${server}:${fillVersion}:${slug}`;
-      const cachedData = await ApiHelper.redisClient.get(cacheKey);
-      if (cachedData) {
-        response.status(ApiHelper.HTTP_OK).send(JSON.parse(cachedData));
-        return;
-      }
-
-      const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
-      const [finals, readings, lastReadings] = await Promise.all([
-        this.readFinalSnapshots(clickhouse, olapDatabase, table),
-        this.readRecentSnapshots(clickhouse, olapDatabase, table),
-        this.readLastReadings(clickhouse, olapDatabase),
-      ]);
-      const data = this.build(slug, server, finals, readings, lastReadings, Date.now());
-      void ApiHelper.updateCache(cacheKey, data);
-      response.status(ApiHelper.HTTP_OK).send(data);
+      const now = Date.now();
+      const lastReadings = await EventReadings.lastByTable(server, olapDatabase);
+      const liveEvents = this.liveEvents(lastReadings, now);
+      const version = `${lastReadings[table] ?? 'none'}:${liveEvents.includes(slug)}`;
+      const cacheKey = `event-thresholds:v2:${server}:${slug}`;
+      const data = await VersionedCache.remember(cacheKey, version, this.CACHE_TTL_SECONDS, async () => {
+        const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
+        const [finals, readings] = await Promise.all([
+          this.readFinalSnapshots(clickhouse, olapDatabase, table),
+          this.readRecentSnapshots(clickhouse, olapDatabase, table),
+        ]);
+        return this.build(slug, server, finals, readings, now);
+      });
+      response.status(ApiHelper.HTTP_OK).send({ ...data, live_events: liveEvents });
     } catch (error) {
       const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);
       response.status(code).send({ error: message });
@@ -122,7 +138,6 @@ export abstract class ApiEventThresholds implements ApiHelper {
     server: string,
     finals: RankingSnapshot[],
     readings: RankingSnapshot[],
-    lastReadings: Record<string, string>,
     now: number,
   ): EventThresholds {
     const last = finals.at(-1);
@@ -137,7 +152,6 @@ export abstract class ApiEventThresholds implements ApiHelper {
       server,
       ranks: this.RANKS,
       running,
-      live_events: this.liveEvents(lastReadings, now),
       current: running
         ? { ...this.summarise(last), hour: last.hour, projected: this.project(last, completedPace) }
         : null,
@@ -161,7 +175,7 @@ export abstract class ApiEventThresholds implements ApiHelper {
   private static liveEvents(lastReadings: Record<string, string>, now: number): string[] {
     return Object.keys(this.EVENT_TABLES).filter((slug) => {
       const readAt = lastReadings[this.EVENT_TABLES[slug]];
-      return readAt !== undefined && now - Date.parse(readAt) < this.RUNNING_WINDOW_MS;
+      return readAt !== undefined && now - this.startOfHour(readAt) < this.RUNNING_WINDOW_MS;
     });
   }
 
@@ -229,32 +243,7 @@ export abstract class ApiEventThresholds implements ApiHelper {
     return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
   }
 
-  private static async readLastReadings(
-    clickhouse: NodeClickHouseClient,
-    olapDatabase: string,
-  ): Promise<Record<string, string>> {
-    const result = await clickhouse.query({
-      query: `
-        SELECT table_name, max(created_at) AS read_at
-        FROM ${olapDatabase}.event_dates
-        WHERE table_name IN {tables:Array(String)}
-        GROUP BY table_name
-      `,
-      query_params: { tables: Object.values(this.EVENT_TABLES) },
-    });
-    const json = await result.json();
-    return Object.fromEntries(json.data.map((row: any) => [row.table_name, this.toIso(row.read_at)]));
-  }
-
   private static async readFinalSnapshots(
-    clickhouse: NodeClickHouseClient,
-    olapDatabase: string,
-    table: string,
-  ): Promise<RankingSnapshot[]> {
-    return this.querySnapshots(clickhouse, olapDatabase, table, 'last_reading = created_at', '1');
-  }
-
-  private static async readRecentSnapshots(
     clickhouse: NodeClickHouseClient,
     olapDatabase: string,
     table: string,
@@ -263,9 +252,21 @@ export abstract class ApiEventThresholds implements ApiHelper {
       clickhouse,
       olapDatabase,
       table,
-      '1',
-      `occurrence > (SELECT max(occurrence) FROM readings) - ${this.PACE_OCCURRENCES + 1}`,
+      'last_reading = created_at',
+      this.latestOccurrences(this.HISTORY_SIZE + 1),
     );
+  }
+
+  private static async readRecentSnapshots(
+    clickhouse: NodeClickHouseClient,
+    olapDatabase: string,
+    table: string,
+  ): Promise<RankingSnapshot[]> {
+    return this.querySnapshots(clickhouse, olapDatabase, table, '1', this.latestOccurrences(this.PACE_OCCURRENCES + 1));
+  }
+
+  private static latestOccurrences(count: number): string {
+    return `occurrence > (SELECT max(occurrence) FROM readings) - ${count}`;
   }
 
   private static async querySnapshots(
@@ -338,8 +339,10 @@ export abstract class ApiEventThresholds implements ApiHelper {
   }
 
   private static toIso(clickhouseDate: string): string {
-    const date = new Date(clickhouseDate.replace(' ', 'T') + 'Z');
-    date.setUTCMinutes(0, 0, 0);
-    return date.toISOString();
+    return new Date(this.startOfHour(clickhouseDate.replace(' ', 'T') + 'Z')).toISOString();
+  }
+
+  private static startOfHour(iso: string): number {
+    return new Date(iso).setUTCMinutes(0, 0, 0);
   }
 }

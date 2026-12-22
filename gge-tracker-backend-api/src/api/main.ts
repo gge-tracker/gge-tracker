@@ -4095,6 +4095,41 @@ protectedRoutes.get('/server/statistics', routingInstance.getServerStatistics.bi
 
 /**
  * @swagger
+ * /event-thresholds:
+ *   get:
+ *     summary: The kingdom events running on a server
+ *     description: |
+ *       The events whose last hourly reading is less than three hours old on the server named by the
+ *       `gge-server` header. Each one is a valid `eventName` of the thresholds route.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *     responses:
+ *       '200':
+ *         description: The running events
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [server, live_events]
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 live_events:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                     enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom, berimond-invasion]
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/event-thresholds', routingInstance.getLiveEvents.bind(routingInstance));
+
+/**
+ * @swagger
  * /event-thresholds/{eventName}:
  *   get:
  *     summary: Points needed for each rank of a kingdom event
@@ -4539,7 +4574,7 @@ protectedRoutes.get('/realtime/events/:eventName/search', routingInstance.search
  *           application/json:
  *             schema:
  *               type: object
- *               required: [event, source, read_at, running, occurrence, occurrences, pagination, total_participants, rows]
+ *               required: [event, source, read_at, running, occurrence, pagination, total_participants, rows]
  *               properties:
  *                 event:
  *                   type: string
@@ -4554,13 +4589,8 @@ protectedRoutes.get('/realtime/events/:eventName/search', routingInstance.search
  *                   type: boolean
  *                 occurrence:
  *                   allOf:
- *                     - $ref: '#/components/schemas/RealtimeOccurrence'
+ *                     - $ref: '#/components/schemas/RealtimeOccurrencePeriod'
  *                   nullable: true
- *                 occurrences:
- *                   type: array
- *                   description: The latest occurrences, newest first
- *                   items:
- *                     $ref: '#/components/schemas/RealtimeOccurrence'
  *                 pagination:
  *                   $ref: '#/components/schemas/Pagination'
  *                 total_participants:
@@ -4577,6 +4607,50 @@ protectedRoutes.get('/realtime/events/:eventName/search', routingInstance.search
  *         $ref: '#/components/responses/InternalServerError'
  */
 protectedRoutes.get('/realtime/events/:eventName/hourly', routingInstance.getRealtimeHourly.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events/{eventName}/occurrences:
+ *   get:
+ *     summary: The latest occurrences of a kingdom event and their stored readings
+ *     description: |
+ *       The occurrences GGE Tracker collected on this server, newest first. A reading is a value the `at`
+ *       parameter of the hourly ranking accepts.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *     responses:
+ *       '200':
+ *         description: The occurrences
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, occurrences]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 occurrences:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeOccurrence'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get(
+  '/realtime/events/:eventName/occurrences',
+  routingInstance.getRealtimeOccurrences.bind(routingInstance),
+);
 
 /**
  * @swagger

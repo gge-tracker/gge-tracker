@@ -433,8 +433,18 @@ export const options = {
             },
           },
         },
+        RealtimeOccurrencePeriod: {
+          type: 'object',
+          required: ['started_at', 'ended_at', 'running'],
+          properties: {
+            started_at: { type: 'string', format: 'date-time' },
+            ended_at: { type: 'string', format: 'date-time', description: 'The last reading' },
+            running: { type: 'boolean' },
+          },
+        },
         RealtimeOccurrence: {
           type: 'object',
+          required: ['started_at', 'ended_at', 'running', 'readings'],
           properties: {
             started_at: { type: 'string', format: 'date-time' },
             ended_at: { type: 'string', format: 'date-time', description: 'The last reading' },

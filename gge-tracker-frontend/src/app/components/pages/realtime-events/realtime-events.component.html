@@ -164,7 +164,7 @@
   </section>
   } @else {
   <form class="realtime-filters" (ngSubmit)="applyHourlyFilters()">
-    @if (hourly?.occurrences?.length) {
+    @if (occurrences.length) {
     <app-period-picker
       class="realtime-period"
       [label]="'Édition' | translate"

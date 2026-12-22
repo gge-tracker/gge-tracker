@@ -2084,6 +2084,11 @@ export interface ApiEventThresholdRange {
   high: (number | null)[];
 }
 
+export interface ApiLiveEventsResponse {
+  server: string;
+  live_events: ApiEventThresholdSlug[];
+}
+
 export interface ApiEventThresholdsResponse {
   event: ApiEventThresholdSlug;
   server: string;
@@ -2155,11 +2160,19 @@ export interface ApiRealtimeRow {
   past: { best_points: number; occurrences_played: number; occurrences_count: number } | null;
 }
 
-export interface ApiRealtimeOccurrence {
+export interface ApiRealtimeOccurrencePeriod {
   started_at: string;
   ended_at: string;
   running: boolean;
+}
+
+export interface ApiRealtimeOccurrence extends ApiRealtimeOccurrencePeriod {
   readings: string[];
+}
+
+export interface ApiRealtimeOccurrencesResponse {
+  event: ApiRealtimeEventSlug;
+  occurrences: ApiRealtimeOccurrence[];
 }
 
 export interface ApiRealtimeRankingResponse {
@@ -2232,8 +2245,7 @@ export interface ApiRealtimeHourlyResponse {
   source: 'hourly';
   read_at: string | null;
   running: boolean;
-  occurrence: ApiRealtimeOccurrence | null;
-  occurrences: ApiRealtimeOccurrence[];
+  occurrence: ApiRealtimeOccurrencePeriod | null;
   pagination: ApiPagination;
   total_participants: number;
   rows: ApiRealtimeRow[];

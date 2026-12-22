@@ -527,6 +527,7 @@ export const CATALOG: Endpoint[] = [
   { id: 'server-statistics', snapshot: 'fields', method: 'GET', scope: 'protected', path: () => '/server/statistics', okStatuses: [200], needs: ['server'] },
 
   // Event thresholds (protected): running and the live readings move with the clock
+  { id: 'event-thresholds-live', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/event-thresholds', okStatuses: [200], needs: ['server'] },
   { id: 'event-thresholds', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/event-thresholds/nomad', okStatuses: [200], needs: ['server'], fuzzPathParamIndex: 2 },
   { id: 'event-thresholds-unknown', method: 'GET', scope: 'protected', path: () => '/event-thresholds/unknown-event', okStatuses: [400], needs: ['server'] },
 
@@ -540,6 +541,8 @@ export const CATALOG: Endpoint[] = [
   { id: 'realtime-hourly', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ level_min: 1, level_max: 70 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['at', 'level_min', 'level_max', 'legendary_min', 'legendary_max', 'name', 'alliance_id', 'page'] },
   { id: 'realtime-hourly-bad-filter', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ legendary_min: 'abc' }), okStatuses: [400], needs: ['server'] },
   { id: 'realtime-hourly-bad-reading', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ at: '2001-01-01T00:00:00.000Z' }), okStatuses: [200, 400], needs: ['server'] },
+  { id: 'realtime-occurrences', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/occurrences', okStatuses: [200, 400], needs: ['server'], fuzzPathParamIndex: 3 },
+  { id: 'realtime-occurrences-unknown-event', method: 'GET', scope: 'protected', path: () => '/realtime/events/unknown-event/occurrences', okStatuses: [400], needs: ['server'] },
   { id: 'realtime-world-ranking', method: 'GET', scope: 'protected', path: () => '/realtime/world/nomad/ranking' + q({ page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['edition', 'page'], fuzzPathParamIndex: 3 },
   { id: 'realtime-world-ranking-unknown-edition', method: 'GET', scope: 'protected', path: () => '/realtime/world/nomad/ranking' + q({ edition: '2001-01-01T00:00:00.000Z' }), okStatuses: [400], needs: ['server'] },
   { id: 'realtime-world-ranking-unknown-event', method: 'GET', scope: 'protected', path: () => '/realtime/world/unknown-event/ranking', okStatuses: [400], needs: ['server'] },

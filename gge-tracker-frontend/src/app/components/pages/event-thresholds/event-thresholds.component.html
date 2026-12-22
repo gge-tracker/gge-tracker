@@ -10,8 +10,8 @@
 
   <nav class="thresholds-events" [attr.aria-label]="'Événement' | translate">
     @for (event of events; track event.slug) {
-    <button type="button" class="thresholds-event" [class.is-on]="event.slug === selectedEvent"
-      [attr.aria-pressed]="event.slug === selectedEvent" (click)="selectEvent(event.slug)">
+    <button type="button" class="thresholds-event" [class.is-on]="isEventChosen && event.slug === selectedEvent"
+      [attr.aria-pressed]="isEventChosen && event.slug === selectedEvent" (click)="selectEvent(event.slug)">
       <span class="thresholds-event-icon">
         <img [src]="event.icon" alt="" width="34" height="34">
         @if (liveEvents.has(event.slug)) {

@@ -49,8 +49,8 @@ const REFUSAL_LOG_INTERVAL_MS = 3_600_000;
 // Castle routes that send a command from a game account on a cache miss
 const GAME_COMMAND_ROUTE = /^\/api\/v1\/castle\/(analysis|player|search)\//i;
 const CASTLE_ANALYSIS_ROUTE = /^\/api\/v1\/castle\/analysis\//i;
-// Live event rankings: each uncached answer sends ranking commands through the bridge
-const REALTIME_ROUTE = /^\/api\/v1\/realtime\//i;
+// Live event rankings: each uncached answer sends ranking commands through the bridge, the occurrence list never does
+const REALTIME_ROUTE = /^\/api\/v1\/realtime\/(?!events\/[^/]+\/occurrences\/?$)/i;
 
 const positiveInteger = (value: string | undefined, fallback: number): number => {
   const parsed = Number(value);
