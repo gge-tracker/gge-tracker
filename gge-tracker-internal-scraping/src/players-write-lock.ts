@@ -16,5 +16,4 @@ export const PLAYERS_WRITE_LOCK_KEY = 7_265_004;
 // A promotion knows it can trust the lock over the flag
 export const PLAYERS_WRITE_LOCK_PARAMETER = 'players_write_lock';
 
-// Cron kills a fill after an hour, so a flag older than this was left by a fill that died
-export const FILL_MAX_RUN_MINUTES = 70;
+export const FILL_MAX_RUN_MINUTES = 95;

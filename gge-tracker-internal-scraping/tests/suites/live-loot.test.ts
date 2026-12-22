@@ -23,7 +23,8 @@ import {
   toLiveLootRows,
   unwrapLiveLoot,
 } from '../../src/live-loot';
-import { LOOT_COUNTER_RANGE } from '../../src/loot-counter';
+import { fixtures } from '../harness/fixtures';
+import { LOOT_COUNTER_RANGE, LootReading, unwrapLootRun } from '../../src/loot-counter';
 import { parseLootReset } from '../../src/loot-reset';
 import { readScrapingServers } from '../../src/servers-file';
 
@@ -176,6 +177,39 @@ describe('live loot: unwrapping against the latest reading of either job', () =>
   });
 });
 
+describe('live loot: the rules of the hourly fill, on the same readings', () => {
+  const { streams } = fixtures.lootStreams();
+  for (const [name, stream] of Object.entries(streams)) {
+    it(`gives the same scores on the stream ${name}`, () => {
+      const reset = parseLootReset(stream.resetTimezone, stream.resetTime)!;
+      const stored: LootReading[] = [];
+      for (const [iso, raw] of stream.readings) {
+        const at = Date.parse(iso);
+        const recent = [...stored].reverse();
+        const [hourly] = unwrapLootRun([{ raw, recent }], { at, finishedAt: at, reset });
+        const player = toLiveLootPlayer(row(1, raw, 1))!;
+        const [light] = unwrapLiveLoot([player], new Map([[1, recent]]), reset, at, at);
+        assert.deepEqual([light.loot, light.kind], [hourly.point, hourly.kind], iso);
+        stored.push({ at, point: hourly.point });
+      }
+    });
+  }
+
+  it('refuses more than 50 wraps in one read, as the fill does', () => {
+    const players = Array.from({ length: 51 }, (_, i) => toLiveLootPlayer(row(i + 1, 5, i + 1))!);
+    const last = { at: WEDNESDAY_NOON - 300_000, point: LOOT_COUNTER_RANGE - 10 };
+    const recent = new Map(players.map((player) => [player.playerId, [last]]));
+    const kinds = (count: number): Set<string> =>
+      new Set(
+        unwrapLiveLoot(players.slice(0, count), recent, PARIS_MONDAY, WEDNESDAY_NOON, WEDNESDAY_NOON).map(
+          (entry) => entry.kind,
+        ),
+      );
+    assert.deepEqual(kinds(51), new Set(['refused']));
+    assert.deepEqual(kinds(50), new Set(['wrapped']));
+  });
+});
+
 describe('live loot: turned on per server in servers.xml', () => {
   function serversFile(scraping: string): string {
     const dir = mkdtempSync(join(tmpdir(), 'live-loot-'));
@@ -192,19 +226,23 @@ describe('live loot: turned on per server in servers.xml', () => {
 
   it('is off when the block names no interval', () => {
     const [server] = readScrapingServers(serversFile(''));
-    assert.equal(server.fastRefreshMinutes, null);
+    assert.equal(server.fastRefresh, false);
+    assert.equal(server.fastRefreshMinMinutes, 5);
     assert.equal(server.fastRefreshMaxRank, null);
   });
 
   it('reads the interval and the rank cap', () => {
-    const file = serversFile('<fast-refresh>15</fast-refresh><fast-refresh-max-rank>500</fast-refresh-max-rank>');
+    const file = serversFile(
+      '<fast-refresh>true</fast-refresh><fast-refresh-min-minutes>15</fast-refresh-min-minutes><fast-refresh-max-rank>500</fast-refresh-max-rank>',
+    );
     const [server] = readScrapingServers(file);
-    assert.equal(server.fastRefreshMinutes, 15);
+    assert.equal(server.fastRefresh, true);
+    assert.equal(server.fastRefreshMinMinutes, 15);
     assert.equal(server.fastRefreshMaxRank, 500);
   });
 
-  it('raises an interval below the floor to 10 minutes', () => {
-    const [server] = readScrapingServers(serversFile('<fast-refresh>2</fast-refresh>'));
-    assert.equal(server.fastRefreshMinutes, 10);
+  it('raises an interval below the floor to 5 minutes', () => {
+    const [server] = readScrapingServers(serversFile('<fast-refresh-min-minutes>2</fast-refresh-min-minutes>'));
+    assert.equal(server.fastRefreshMinMinutes, 5);
   });
 });

@@ -34,7 +34,7 @@ type QueryParameters = Record<string, string | number>;
 export abstract class ApiLiveLoot implements ApiHelper {
   private static readonly CACHE_TTL_SECONDS = 60;
   // Mirrors the scraper's floor, so an interval below it reads as the one actually run
-  private static readonly MIN_INTERVAL_MINUTES = 10;
+  private static readonly MIN_INTERVAL_MINUTES = 5;
   private static readonly MISSING_SCHEMA_ERRORS = new Set(['UNKNOWN_TABLE', 'UNKNOWN_DATABASE']);
 
   public static async getPlayerLiveLoot(request: express.Request, response: express.Response): Promise<void> {
@@ -138,12 +138,14 @@ export abstract class ApiLiveLoot implements ApiHelper {
   }
 
   private static describeServer(server: string): { server: string; enabled: boolean; interval_minutes: number | null } {
-    const minutes = ApiHelper.ggeTrackerManager.getServerDefinition(server)?.scraping?.fastRefreshMinutes;
-    const enabled = minutes !== undefined && minutes > 0;
+    const scraping = ApiHelper.ggeTrackerManager.getServerDefinition(server)?.scraping;
+    const enabled = scraping?.fastRefresh === true;
     return {
       server,
       enabled,
-      interval_minutes: enabled ? Math.max(ApiLiveLoot.MIN_INTERVAL_MINUTES, minutes) : null,
+      interval_minutes: enabled
+        ? Math.max(ApiLiveLoot.MIN_INTERVAL_MINUTES, scraping.fastRefreshMinMinutes ?? 0)
+        : null,
     };
   }
 

@@ -10,13 +10,25 @@
 
 export const PLAYER_STATE_RETENTION_DAYS = 35;
 
-import { mainCastleMove } from './castle-movements';
+import { CastleMemory, MissingCastle, castleKey } from './castle-memory';
+import { castleMovements } from './castle-movements';
+import { QueryDb, readIdleFill } from './fill-state';
 import { Castle, CastleMovement } from './interfaces';
 import { LiveLootPlayer } from './live-loot';
-import { FILL_MAX_RUN_MINUTES, PLAYERS_WRITE_LOCK_KEY, PLAYERS_WRITE_LOCK_PARAMETER } from './players-write-lock';
+import { isCapture, isInMonthlyReset } from './monthly-resets';
+import { PLAYERS_WRITE_LOCK_KEY } from './players-write-lock';
 
 const PEACE_DRIFT_MS = 5 * 60_000;
-const MOVE_DEDUPE_HOURS = 2;
+const MOVEMENT_DEDUPE_HOURS = 3;
+const MAIN_CASTLE = 1;
+const MIN_ABNORMAL_CHANGES = 100;
+const ABNORMAL_SHARE = 0.02;
+const GIVE_WAY_TO_FILL = `
+  SET LOCAL lock_timeout = '5s';
+  SET LOCAL statement_timeout = '20s';
+  SET LOCAL idle_in_transaction_session_timeout = '20s'
+`;
+
 export interface StoredPlayerState {
   id: number;
   honor: number | null;
@@ -42,22 +54,44 @@ export interface StateRow {
   ruin: boolean;
 }
 
-export interface CastleMoveUpdate {
-  movement: CastleMovement;
+export interface Reappearance {
+  honor: number;
+  isRuin: boolean;
+}
+
+export interface CastlesUpdate {
+  playerId: number;
   castles: Castle[];
+  movements: CastleMovement[];
+  reappeared: Reappearance | null;
 }
 
 export interface LivePromotion {
   peace: PeaceUpdate[];
-  moves: CastleMoveUpdate[];
+  castles: CastlesUpdate[];
+  missing: MissingCastle[];
+  // Players whose castles or protection changed, without the monthly resets of the game
+  changedPlayers: number;
 }
 
-export interface PromotionDb {
-  query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>;
+export interface PromotionContext {
+  readAt: number;
+  timezone: string | null;
+  memory: CastleMemory;
 }
+
+export type PromotionDb = QueryDb;
 
 export type PromotionOutcome =
-  { promoted: true; changed: boolean; peace: number; stateRows: number; moves: number } | { promoted: false };
+  | {
+      promoted: true;
+      changed: boolean;
+      peace: number;
+      stateRows: number;
+      castles: number;
+      movements: number;
+    }
+  | { promoted: false; refusedChanges?: number };
 
 function isoOrNull(value: unknown): string | null {
   if (value === null || value === undefined) return null;
@@ -65,10 +99,10 @@ function isoOrNull(value: unknown): string | null {
   return Number.isNaN(at.getTime()) ? null : at.toISOString();
 }
 
-function planPeace(stored: StoredPlayerState, live: LiveLootPlayer, readAt: number): PeaceUpdate | null {
+function planPeace(stored: StoredPlayerState, live: LiveLootPlayer): PeaceUpdate | null {
   const liveProtected = live.peaceSeconds > 0;
   const storedProtected = stored.remainingPeace > 0;
-  const liveUntil = liveProtected ? new Date(readAt + live.peaceSeconds * 1000).toISOString() : null;
+  const liveUntil = liveProtected ? new Date(live.readAt + live.peaceSeconds * 1000).toISOString() : null;
   const update = { playerId: stored.id, remainingPeace: live.peaceSeconds, peaceUntil: liveUntil };
   if (liveProtected !== storedProtected) {
     // Same rule as the hourly fill: no history for a player it never saw with honor and a castle
@@ -88,28 +122,86 @@ function planPeace(stored: StoredPlayerState, live: LiveLootPlayer, readAt: numb
   return drift > PEACE_DRIFT_MS ? { ...update, stateRow: null } : null;
 }
 
-function planMove(stored: StoredPlayerState, live: LiveLootPlayer): CastleMoveUpdate | null {
-  if (!stored.castles || stored.castles.length === 0) return null;
-  const movement = mainCastleMove(stored.id, stored.castles, live.castles);
-  if (!movement) return null;
-  const castles = stored.castles.map((castle): Castle =>
-    castle[2] === 1 ? [movement.position_x_new!, movement.position_y_new!, 1] : castle,
-  );
-  return { movement, castles };
+type OwnerLookup = (playerId: number, type: number, key: string) => number | null;
+
+function ownerLookup(stored: StoredPlayerState[], context: PromotionContext): OwnerLookup {
+  const owners = new Map<string, number>();
+  for (const player of stored) for (const castle of player.castles ?? []) owners.set(castleKey(castle), player.id);
+  return (playerId, type, key) => {
+    if (!isCapture(type, context.readAt, context.timezone)) return null;
+    const owner = owners.get(key);
+    return owner === undefined || owner === playerId ? null : owner;
+  };
 }
 
-export function planLivePromotion(stored: StoredPlayerState[], live: LiveLootPlayer[], readAt: number): LivePromotion {
+interface CastlesPlan {
+  update: CastlesUpdate | null;
+  missing: MissingCastle[];
+  abnormal: boolean;
+}
+
+function planCastles(
+  stored: StoredPlayerState,
+  live: LiveLootPlayer,
+  claimed: Set<string>,
+  previousOwnerOf: OwnerLookup,
+  context: PromotionContext,
+): CastlesPlan | null {
+  // Only the hourly fill decides that a player left the map
+  if (!live.castles.some((castle) => castle[2] === MAIN_CASTLE)) return null;
+  const { readAt, timezone, memory } = context;
+  const current = stored.castles ?? [];
+  const liveKeys = new Set(live.castles.map(castleKey));
+  const currentKeys = new Set(current.map(castleKey));
+  const lost = current.filter((castle) => !liveKeys.has(castleKey(castle)));
+  const gained = live.castles.filter((castle) => !currentKeys.has(castleKey(castle)));
+  if (lost.length === 0 && gained.length === 0) return null;
+  const kept = lost.filter((castle) => {
+    const key = castleKey(castle);
+    if (claimed.has(key) || !isCapture(castle[2], readAt, timezone)) return false;
+    return !memory.wasMissing({ playerId: stored.id, key }, readAt);
+  });
+  const castles = [...live.castles, ...kept];
+  const changed = kept.length < lost.length || gained.length > 0;
+  return {
+    update: changed
+      ? {
+          playerId: stored.id,
+          castles,
+          movements: castleMovements(stored.id, current, castles, (type, key) => previousOwnerOf(stored.id, type, key)),
+          // The fill compares honor as soon as a player has castles, so a wiped player gets its real one back with them
+          reappeared: current.length === 0 ? { honor: live.honor, isRuin: live.isRuin } : null,
+        }
+      : null,
+    missing: kept.map((castle) => ({ playerId: stored.id, key: castleKey(castle) })),
+    abnormal: [...lost, ...gained].some((castle) => !isInMonthlyReset(castle[2], readAt, timezone)),
+  };
+}
+
+export function planLivePromotion(
+  stored: StoredPlayerState[],
+  live: LiveLootPlayer[],
+  context: PromotionContext,
+): LivePromotion {
   const liveById = new Map(live.map((player) => [player.playerId, player]));
-  const promotion: LivePromotion = { peace: [], moves: [] };
+  const claimed = new Set(live.flatMap((player) => player.castles.map(castleKey)));
+  const previousOwnerOf = ownerLookup(stored, context);
+  const promotion: LivePromotion = { peace: [], castles: [], missing: [], changedPlayers: 0 };
   for (const player of stored) {
     const reading = liveById.get(player.id);
     if (!reading) continue;
-    const peace = planPeace(player, reading, readAt);
+    const peace = planPeace(player, reading);
     if (peace) promotion.peace.push(peace);
-    const move = planMove(player, reading);
-    if (move) promotion.moves.push(move);
+    const castles = planCastles(player, reading, claimed, previousOwnerOf, context);
+    if (castles?.update) promotion.castles.push(castles.update);
+    if (castles) promotion.missing.push(...castles.missing);
+    if (castles?.abnormal || peace?.stateRow) promotion.changedPlayers++;
   }
   return promotion;
+}
+
+export function maxChangedPlayers(readPlayers: number): number {
+  return Math.max(MIN_ABNORMAL_CHANGES, Math.floor(readPlayers * ABNORMAL_SHARE));
 }
 
 function toStoredState(row: any): StoredPlayerState {
@@ -126,21 +218,6 @@ function toStoredState(row: any): StoredPlayerState {
 async function playersAreLocked(db: PromotionDb): Promise<boolean> {
   const { rows } = await db.query('SELECT pg_try_advisory_xact_lock($1) AS acquired', [PLAYERS_WRITE_LOCK_KEY]);
   return rows[0]?.acquired !== true;
-}
-
-// The fill sets the flag to NULL, reads players, sets 1, and writes 0 only once every write is done
-async function fillIsIdle(db: PromotionDb): Promise<boolean> {
-  const { rows } = await db.query(
-    `SELECT identifier, value, updated_at < NOW() - INTERVAL '${FILL_MAX_RUN_MINUTES} minutes' AS expired
-       FROM parameters WHERE identifier = ANY($1::text[]) FOR UPDATE`,
-    [['is_currently_updating', PLAYERS_WRITE_LOCK_PARAMETER]],
-  );
-  const flag = rows.find((row) => row.identifier === 'is_currently_updating');
-  if (!flag) return false;
-  if (flag.value !== null && Number(flag.value) === 0) return true;
-  // A fill that takes the lock is not running here, so a flag left set is a dead fill once no fill can still run
-  const lockAware = rows.some((row) => row.identifier === PLAYERS_WRITE_LOCK_PARAMETER && Number(row.value) === 1);
-  return lockAware && flag.expired === true;
 }
 
 async function writePeace(db: PromotionDb, updates: PeaceUpdate[], withHistory: boolean): Promise<number> {
@@ -164,62 +241,120 @@ async function writePeace(db: PromotionDb, updates: PeaceUpdate[], withHistory: 
   return stateRows;
 }
 
-async function writeMoves(db: PromotionDb, moves: CastleMoveUpdate[]): Promise<number> {
-  let written = 0;
-  for (const { movement, castles } of moves) {
-    const { rows } = await db.query(
+function placeOf(movement: CastleMovement): string {
+  return [movement.position_x_old, movement.position_y_old, movement.position_x_new, movement.position_y_new]
+    .map((value) => value || '')
+    .join(',');
+}
+
+function touches(row: CastleMovement, movement: CastleMovement): boolean {
+  if (row.player_id !== movement.player_id || row.castle_type !== movement.castle_type) return false;
+  const places = (entry: CastleMovement): string[] =>
+    [
+      [entry.position_x_old, entry.position_y_old],
+      [entry.position_x_new, entry.position_y_new],
+    ]
+      .filter(([x, y]) => x || y)
+      .map(([x, y]) => `${x || 0},${y || 0}`);
+  const wanted = new Set(places(movement));
+  return places(row).some((place) => wanted.has(place));
+}
+
+export function withoutRecorded(movements: CastleMovement[], recent: CastleMovement[]): CastleMovement[] {
+  return movements.filter((movement) => {
+    const last = recent.filter((row) => touches(row, movement)).at(-1);
+    return !last || last.movement_type !== movement.movement_type || placeOf(last) !== placeOf(movement);
+  });
+}
+
+async function readRecentMovements(db: PromotionDb, playerIds: number[]): Promise<CastleMovement[]> {
+  const { rows } = await db.query(
+    `SELECT player_id, castle_type, movement_type, position_x_old, position_y_old, position_x_new, position_y_new
+        FROM player_castle_movements_history
+      WHERE player_id = ANY($1::int[]) AND created_at > NOW() - INTERVAL '${MOVEMENT_DEDUPE_HOURS} hours'
+      ORDER BY created_at, id`,
+    [playerIds],
+  );
+  return rows.map((row) => ({
+    ...row,
+    player_id: Number(row.player_id),
+    castle_type: Number(row.castle_type),
+  }));
+}
+
+async function writeCastles(db: PromotionDb, updates: CastlesUpdate[], fillDied: boolean): Promise<number> {
+  if (updates.length === 0) return 0;
+  const planned = updates.flatMap((update) => update.movements);
+  const playerIds = updates.map((update) => update.playerId);
+  const movements = fillDied ? withoutRecorded(planned, await readRecentMovements(db, playerIds)) : planned;
+  for (const movement of movements) {
+    await db.query(
       `INSERT INTO player_castle_movements_history
-         (player_id, castle_type, movement_type, position_x_old, position_y_old, position_x_new, position_y_new)
-       SELECT $1, 1, 'move', $2, $3, $4, $5
-       WHERE NOT EXISTS (
-         SELECT 1 FROM player_castle_movements_history
-          WHERE player_id = $1 AND castle_type = 1 AND movement_type = 'move'
-            AND position_x_old = $2 AND position_y_old = $3
-            AND position_x_new = $4 AND position_y_new = $5
-            AND created_at > NOW() - INTERVAL '${MOVE_DEDUPE_HOURS} hours'
-       )
-       RETURNING 1`,
+         (player_id, castle_type, movement_type, position_x_old, position_y_old, position_x_new, position_y_new,
+          previous_owner_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         movement.player_id,
-        movement.position_x_old,
-        movement.position_y_old,
-        movement.position_x_new,
-        movement.position_y_new,
+        movement.castle_type,
+        movement.movement_type,
+        movement.position_x_old || null,
+        movement.position_y_old || null,
+        movement.position_x_new || null,
+        movement.position_y_new || null,
+        movement.previous_owner_id ?? null,
       ],
     );
-    await db.query(`UPDATE players SET castles = $1::jsonb WHERE id = $2`, [
-      JSON.stringify(castles),
-      movement.player_id,
-    ]);
-    written += rows.length;
   }
-  return written;
+  for (const { playerId, castles, reappeared } of updates) {
+    await db.query(
+      `UPDATE players SET castles = $1::jsonb, honor = COALESCE($2, honor), is_ruin = COALESCE($3, is_ruin)
+        WHERE id = $4`,
+      [JSON.stringify(castles), reappeared?.honor ?? null, reappeared?.isRuin ?? null, playerId],
+    );
+  }
+  return movements.length;
 }
 
 export async function promoteLiveRead(
   db: PromotionDb,
   live: LiveLootPlayer[],
-  readAt: number,
+  context: PromotionContext,
 ): Promise<PromotionOutcome> {
-  if (live.length === 0) return { promoted: true, changed: false, peace: 0, stateRows: 0, moves: 0 };
+  if (live.length === 0) {
+    return { promoted: true, changed: false, peace: 0, stateRows: 0, castles: 0, movements: 0 };
+  }
   await db.query('BEGIN');
   try {
-    // The fill takes this lock before clearing its flag, so it never reads players half promoted
-    if ((await playersAreLocked(db)) || !(await fillIsIdle(db))) {
+    await db.query(GIVE_WAY_TO_FILL);
+    const idleFill = (await playersAreLocked(db)) ? null : await readIdleFill(db);
+    if (!idleFill) {
       await db.query('ROLLBACK');
       return { promoted: false };
     }
+    // Every castle owner is read, in the ranking or not, to name who lost a captured castle
     const { rows } = await db.query(
-      `SELECT id, honor, remaining_peace_time, peace_disabled_at, is_ruin, castles FROM players WHERE id = ANY($1::bigint[])`,
+      `SELECT id, honor, remaining_peace_time, peace_disabled_at, is_ruin, castles
+         FROM players WHERE id = ANY($1::bigint[]) OR castles <> '[]'::jsonb`,
       [live.map((player) => player.playerId)],
     );
-    const plan = planLivePromotion(rows.map(toStoredState), live, readAt);
+    const plan = planLivePromotion(rows.map(toStoredState), live, context);
+    if (plan.changedPlayers > maxChangedPlayers(live.length)) {
+      await db.query('ROLLBACK');
+      return { promoted: false, refusedChanges: plan.changedPlayers };
+    }
     const { rows: tables } = await db.query(`SELECT to_regclass('player_state_history') IS NOT NULL AS present`);
     const stateRows = await writePeace(db, plan.peace, tables[0]?.present === true);
-    const moves = await writeMoves(db, plan.moves);
+    const movements = await writeCastles(db, plan.castles, idleFill.fillDied);
     await db.query('COMMIT');
-    const changed = plan.peace.length + plan.moves.length > 0;
-    return { promoted: true, changed, peace: plan.peace.length, stateRows, moves };
+    context.memory.replace(plan.missing, context.readAt);
+    return {
+      promoted: true,
+      changed: plan.peace.length + plan.castles.length > 0,
+      peace: plan.peace.length,
+      stateRows,
+      castles: plan.castles.length,
+      movements,
+    };
   } catch (error) {
     await db.query('ROLLBACK').catch(() => undefined);
     throw error;

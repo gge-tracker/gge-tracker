@@ -70,10 +70,11 @@
 															</xs:restriction>
 														</xs:simpleType>
 													</xs:element>
-													<xs:element name="fast-refresh" minOccurs="0">
+													<xs:element name="fast-refresh" type="xs:boolean" minOccurs="0" />
+													<xs:element name="fast-refresh-min-minutes" minOccurs="0">
 														<xs:simpleType>
 															<xs:restriction base="xs:integer">
-																<xs:minInclusive value="10" />
+																<xs:minInclusive value="5" />
 																<xs:maxInclusive value="60" />
 															</xs:restriction>
 														</xs:simpleType>

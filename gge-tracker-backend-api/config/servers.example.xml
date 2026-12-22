@@ -37,7 +37,7 @@
 				<connection-limit>10</connection-limit>
 				<dungeon>true</dungeon>
 				<storm>true</storm>
-				<fast-refresh>15</fast-refresh>
+				<fast-refresh>true</fast-refresh>
 			</scraping>
 		</server>
 		<server>
@@ -76,6 +76,7 @@
 				<connection-limit>1</connection-limit>
 				<dungeon>false</dungeon>
 				<storm>false</storm>
+				<fast-refresh>false</fast-refresh>
 			</scraping>
 		</server>
 		<server>
@@ -112,6 +113,7 @@
 				<connection-limit>5</connection-limit>
 				<dungeon>false</dungeon>
 				<storm>false</storm>
+				<fast-refresh>false</fast-refresh>
 			</scraping>
 		</server>
 	</servers>

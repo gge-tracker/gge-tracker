@@ -38,7 +38,7 @@ import { LootReading, LootReadingKind, lootCounterValue, unwrapLootRun } from '.
 import { LootReset, lootWeekStart } from './loot-reset';
 import { castleMovements } from './castle-movements';
 import { PLAYERS_WRITE_LOCK_KEY, PLAYERS_WRITE_LOCK_PARAMETER } from './players-write-lock';
-import { isInMonthlyReset, UNCAPTURABLE_CASTLE_TYPES } from './monthly-resets';
+import { isCapture } from './monthly-resets';
 import { PRUNE_PLAYER_STATE_HISTORY, RECORD_PLAYER_STATE_CHANGES } from './player-state-history';
 import {
   KINGDOMS_LEAGUE_ALLIANCE_LT,
@@ -5959,8 +5959,7 @@ export class GenericFetchAndSaveBackend {
   }
 
   private isCapture(castleType: number): boolean {
-    if (UNCAPTURABLE_CASTLE_TYPES.has(castleType)) return false;
-    return !isInMonthlyReset(castleType, Date.now(), this.resolveLootReset()?.timezone ?? null);
+    return isCapture(castleType, Date.now(), this.resolveLootReset()?.timezone ?? null);
   }
 
   private previousCastleOwner(castleKey: string, playerId: number): number | null {

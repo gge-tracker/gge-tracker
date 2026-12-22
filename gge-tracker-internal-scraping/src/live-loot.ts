@@ -13,13 +13,17 @@ import { RankingCursor, ReverseRankingCursor } from './ranking-cursor';
 
 export const WEEKLY_LOOT_LT = 2;
 const MAX_PAGES = 5000;
+export const MAX_STALLS = 3;
 
 export type RankingRow = [number, number, Record<string, any>];
 
 export interface RankingPage {
   rows: RankingRow[];
   ranked: number;
+  readAt?: number;
 }
+
+type RowKeeper = (row: RankingRow, readAt: number | undefined) => void;
 
 export type RankingPageReader = (sv: number) => Promise<RankingPage | null>;
 
@@ -31,6 +35,8 @@ export interface LiveLootPlayer {
   allianceId: number;
   honor: number;
   peaceSeconds: number;
+  isRuin: boolean;
+  readAt: number;
   castles: [number, number, number][];
 }
 
@@ -57,7 +63,7 @@ export interface LiveLootRow {
 
 export class LiveLootUnreadable extends Error {}
 
-export function toLiveLootPlayer(row: RankingRow): LiveLootPlayer | null {
+export function toLiveLootPlayer(row: RankingRow, readAt = Date.now()): LiveLootPlayer | null {
   const infos = row[2];
   const playerId = Number(infos?.OID);
   if (!Number.isInteger(playerId) || playerId <= 0) return null;
@@ -70,6 +76,8 @@ export function toLiveLootPlayer(row: RankingRow): LiveLootPlayer | null {
     allianceId: Number.isInteger(Number(infos.AID)) ? Number(infos.AID) : -1,
     honor: Number(infos.H) || 0,
     peaceSeconds: Math.max(0, Number(infos.RPT) || 0),
+    isRuin: Number(infos.R) === 1,
+    readAt,
     castles: castles
       .filter((castle: number[]) => castle[0] === 0)
       .map((castle: number[]): [number, number, number] => [castle[2], castle[3], castle[4]]),
@@ -85,8 +93,8 @@ export async function readLiveLootRanking(readPage: RankingPageReader, maxRank: 
     skippedRanks: 0,
   };
   const seen = new Set<number>();
-  const keep = (row: RankingRow): void => {
-    const player = toLiveLootPlayer(row);
+  const keep: RowKeeper = (row, readAt) => {
+    const player = toLiveLootPlayer(row, readAt);
     if (player && !seen.has(player.playerId)) {
       seen.add(player.playerId);
       sweep.players.push(player);
@@ -110,12 +118,18 @@ async function readPositiveHead(
   reader: RankingPageReader,
   maxRank: number | null,
   sweep: LiveLootSweep,
-  keep: (row: RankingRow) => void,
+  keep: RowKeeper,
 ): Promise<boolean> {
   const cursor = new RankingCursor(1);
+  let lastRank = 0;
+  let stalls = 0;
   while (true) {
     const page = await readPage(reader, cursor.sv, sweep);
-    if (page.rows.length === 0) return true;
+    if (page.rows.length === 0) {
+      // A ranking that empties while it is read was reset by the game
+      if (lastRank > 0) throw new LiveLootUnreadable(`the loot ranking stopped at rank ${lastRank}`);
+      return true;
+    }
     if (!cursor.advance(page.rows)) continue;
     for (const row of page.rows) {
       if (Number(row[1]) <= 0) return false;
@@ -123,29 +137,34 @@ async function readPositiveHead(
         sweep.complete = false;
         return false;
       }
-      keep(row);
+      keep(row, page.readAt);
     }
     sweep.skippedRanks = cursor.skippedRanks;
-    if (page.rows.some((row) => Number(row[0]) >= page.ranked)) return true;
-    if (cursor.stalled) return true;
+    lastRank = Math.max(lastRank, ...page.rows.map((row) => Number(row[0])));
+    if (lastRank >= page.ranked) return true;
+    stalls = cursor.stalled ? stalls + 1 : 0;
+    if (stalls >= MAX_STALLS) {
+      throw new LiveLootUnreadable(`the loot ranking keeps answering rank ${lastRank}`);
+    }
   }
 }
 
-async function readWrappedTail(
-  reader: RankingPageReader,
-  sweep: LiveLootSweep,
-  keep: (row: RankingRow) => void,
-): Promise<void> {
+async function readWrappedTail(reader: RankingPageReader, sweep: LiveLootSweep, keep: RowKeeper): Promise<void> {
   const cursor = new ReverseRankingCursor(sweep.ranked);
+  let stalls = 0;
   // A counter past 2^31 reads negative, so the biggest looters of the week sort last
   while (true) {
     const page = await readPage(reader, cursor.sv, sweep);
-    if (page.rows.length === 0) return;
+    if (page.rows.length === 0) throw new LiveLootUnreadable('the end of the loot ranking did not answer');
     const wrapped = page.rows.filter((row) => Number(row[1]) < 0);
-    wrapped.forEach(keep);
+    for (const row of wrapped) keep(row, page.readAt);
     if (wrapped.length < page.rows.length) return;
     cursor.advance(page.rows);
-    if (cursor.stalled) return;
+    if (page.rows.some((row) => Number(row[0]) <= 1)) return;
+    stalls = cursor.stalled ? stalls + 1 : 0;
+    if (stalls >= MAX_STALLS) {
+      throw new LiveLootUnreadable('the end of the loot ranking keeps answering the same ranks');
+    }
   }
 }
 
@@ -181,6 +200,25 @@ export function unwrapLiveLoot(
     loot: results[index].point,
     kind: results[index].kind,
   }));
+}
+
+const OLD_WEEK_SHARE = 0.25;
+const OLD_WEEK_MIN_PLAYERS = 10;
+const OLD_WEEK_MIN_LOOT = 500_000_000;
+
+export function withoutOldWeek(players: LiveLootPlayer[], finals: Map<number, number>): LiveLootPlayer[] | null {
+  const known = players.filter((player) => finals.has(player.playerId));
+  const atLeastFinal = known.filter(
+    (player) => lootCounterValue(player.raw) >= lootCounterValue(finals.get(player.playerId)!),
+  );
+  if (known.length >= OLD_WEEK_MIN_PLAYERS && atLeastFinal.length >= known.length * OLD_WEEK_SHARE) return null;
+  const old = new Set(atLeastFinal.filter((player) => lootCounterValue(player.raw) >= OLD_WEEK_MIN_LOOT));
+  return players.filter((player) => !old.has(player));
+}
+
+// A counter that restarted before the declared reset would end the player's week on a score near 0
+export function withoutEarlyResets(unwrapped: UnwrappedLiveLoot[]): UnwrappedLiveLoot[] {
+  return unwrapped.filter((entry) => entry.kind !== 'early-reset');
 }
 
 export function toClickHouseDateTime(at: number): string {

@@ -25,7 +25,8 @@ export interface ScrapingServer {
   storm: boolean;
   stormAccount: string | null;
   alertAfterFailures: number | null;
-  fastRefreshMinutes: number | null;
+  fastRefresh: boolean;
+  fastRefreshMinMinutes: number;
   fastRefreshMaxRank: number | null;
   kind: string;
   lootReset: LootReset | null;
@@ -43,12 +44,10 @@ function flag(value: unknown): boolean {
   return text(value).toLowerCase() === 'true';
 }
 
-export const FAST_REFRESH_MIN_MINUTES = 10;
+export const FAST_REFRESH_MIN_MINUTES = 5;
 
-function fastRefreshMinutes(value: unknown): number | null {
-  const minutes = Number(text(value));
-  if (!Number.isFinite(minutes) || minutes <= 0) return null;
-  return Math.max(FAST_REFRESH_MIN_MINUTES, minutes);
+function fastRefreshMinMinutes(value: unknown): number {
+  return Math.max(FAST_REFRESH_MIN_MINUTES, Number(text(value)) || 0);
 }
 
 function apiEnabled(row: Record<string, unknown>, channel: 'beta' | 'public'): boolean {
@@ -72,7 +71,8 @@ function toServer(row: Record<string, unknown>): ScrapingServer | null {
     storm: flag(scraping.storm),
     stormAccount: text(scraping['storm-account']) || null,
     alertAfterFailures: Number(text(scraping['alert-after-failures'])) || null,
-    fastRefreshMinutes: fastRefreshMinutes(scraping['fast-refresh']),
+    fastRefresh: flag(scraping['fast-refresh']),
+    fastRefreshMinMinutes: fastRefreshMinMinutes(scraping['fast-refresh-min-minutes']),
     fastRefreshMaxRank: Number(text(scraping['fast-refresh-max-rank'])) || null,
     kind: text(row.kind),
     lootReset: parseLootReset(text(row['reset-timezone']), text(row['reset-time'])),

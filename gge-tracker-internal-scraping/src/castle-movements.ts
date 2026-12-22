@@ -10,15 +10,12 @@
 
 export const PLAYER_STATE_RETENTION_DAYS = 35;
 
+import { castleKey } from './castle-memory';
 import { Castle, CastleMovement } from './interfaces';
 
 export type PreviousOwnerLookup = (castleType: number, castleKey: string) => number | null;
 
 const MAIN_CASTLE = 1;
-
-function castleKey(castle: Castle): string {
-  return `${castle[0]},${castle[1]},${castle[2]}`;
-}
 
 export function mainCastleMove(playerId: number, current: Castle[], next: Castle[]): CastleMovement | null {
   const currentMainCastle = current.find((c) => c[2] === MAIN_CASTLE);
