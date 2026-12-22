@@ -34,7 +34,7 @@ img,
   user-select: none;
 }
 
-.live-dot {
+.status-dot {
   background: #10b981;
   border-radius: 50%;
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
@@ -42,6 +42,16 @@ img,
   height: 6px;
   margin-left: auto;
   width: 6px;
+}
+
+.status-dot--unavailable {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+.status-dot--inactive {
+  background: transparent;
+  box-shadow: 0 0 0 1.5px #ef4444;
 }
 
 .img-icon {

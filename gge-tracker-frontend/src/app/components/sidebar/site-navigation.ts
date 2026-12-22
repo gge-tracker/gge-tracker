@@ -1,10 +1,12 @@
+import { NavigationStatusSource } from './navigation-status';
+
 export interface SiteNavigationItem {
   label: string;
   id?: string;
   url?: string;
   iconUrl?: string;
   iconClass?: string;
-  live?: boolean;
+  status?: NavigationStatusSource;
 }
 
 export interface SiteNavigationSection {
@@ -31,23 +33,33 @@ export const SITE_NAVIGATION: readonly SiteNavigationSection[] = [
   {
     title: 'Carte et combat',
     items: [
-      { label: 'Îles orageuses', id: 'storm-tracker', iconUrl: '/assets/storm-tracker/fort.png', live: true },
-      { label: 'Forteresses', id: 'dungeons', iconUrl: '/assets/tools/fortresses.webp', live: true },
-      { label: 'Châteaux', id: 'castles', iconUrl: '/assets/tools/castles.webp', live: true },
+      { label: 'Îles orageuses', id: 'storm-tracker', iconUrl: '/assets/storm-tracker/fort.png', status: 'storm' },
+      { label: 'Forteresses', id: 'dungeons', iconUrl: '/assets/tools/fortresses.webp', status: 'fortress' },
+      { label: 'Châteaux', id: 'castles', iconUrl: '/assets/tools/castles.webp', status: 'realtime' },
       { label: 'Cartographie', id: 'map', iconUrl: '/assets/tools/cartography.webp' },
     ],
   },
   {
     title: 'Événements',
     items: [
-      { label: 'Tournoi de la Faille', id: 'rift-raid', iconUrl: '/assets/tools/rift.webp' },
+      { label: 'Tournoi de la Faille', id: 'rift-raid', iconUrl: '/assets/tools/rift.webp', status: 'rift_raid' },
       { label: 'Classement des aigues-marines', id: 'stormy-isles', iconUrl: '/assets/tools/aquamarine.webp' },
-      { label: 'Le Grand Tournoi', id: 'grand-tournament', iconUrl: '/assets/tools/gt.webp' },
+      {
+        label: 'Le Grand Tournoi',
+        id: 'grand-tournament',
+        iconUrl: '/assets/tools/gt.webp',
+        status: 'grand_tournament',
+      },
       { label: 'Seuils des événements', id: 'event-thresholds', iconUrl: '/assets/event-logo-id-46.png' },
       { label: 'Scores finaux', id: 'events', iconUrl: '/assets/tools/events.webp' },
       { label: 'Ligue du royaume', id: 'kingdoms-league', iconUrl: '/assets/tools/kleague.webp' },
-      { label: 'temp_server_name_tooltip', id: 'live/outer-realms', iconUrl: '/assets/tools/or.webp', live: true },
-      { label: 'Classements en direct', id: 'realtime', iconUrl: '/assets/event-logo-id-44.png', live: true },
+      {
+        label: 'temp_server_name_tooltip',
+        id: 'live/outer-realms',
+        iconUrl: '/assets/tools/or.webp',
+        status: 'outer_realms',
+      },
+      { label: 'Classements en direct', id: 'realtime', iconUrl: '/assets/event-logo-id-44.png', status: 'realtime' },
       { label: 'Roue des richesses inimaginables', id: 'woa', iconUrl: '/assets/tools/woa.webp' },
     ],
   },

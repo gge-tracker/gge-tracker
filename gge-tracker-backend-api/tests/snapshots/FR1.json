@@ -33243,6 +33243,7 @@
         "discord_member_count",
         "discord_url",
         "documentation_url",
+        "events",
         "generated_at",
         "last_update",
         "platform",

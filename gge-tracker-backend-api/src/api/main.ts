@@ -653,6 +653,24 @@ publicRoutes.get('/languages/:lang', routingInstance.getLanguage.bind(routingIns
  *                     snapshot_at:
  *                       type: string
  *                       format: date-time
+ *                 events:
+ *                   type: object
+ *                   description: |
+ *                     Whether each cross-server event is running for the game of this server (EP or E4K), from its last stored
+ *                     reading. A tournament is read once an hour, so it stays true for up to three hours after its last reading
+ *                   properties:
+ *                     outer_realms:
+ *                       type: boolean
+ *                       nullable: true
+ *                       description: The Outer Realms, live ranking available, null when it could not be read
+ *                     rift_raid:
+ *                       type: boolean
+ *                       nullable: true
+ *                       description: The Rift Tournament, null when it could not be read
+ *                     grand_tournament:
+ *                       type: boolean
+ *                       nullable: true
+ *                       description: The Grand Tournament, null when it could not be read
  *                 weekly_loot_reset:
  *                   type: object
  *                   nullable: true

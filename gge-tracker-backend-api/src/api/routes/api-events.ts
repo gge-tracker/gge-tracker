@@ -12,6 +12,7 @@ import { EventVariants, VariantEventType } from '../helper/event-variants';
 import { OuterRealmsBoard, OuterRealmsBoardCache } from '../helper/cache/outer-realms-board';
 import { WoaEventsCatalogCache } from '../helper/cache/woa-events-catalog';
 import { HttpCache } from '../helper/http-cache';
+import { RunningEvents } from '../helper/running-events';
 import { OuterRealmsExport, OuterRealmsExportFormat } from '../helper/outer-realms-export';
 import { OuterRealmsQuery, OuterRealmsQueryParser } from '../helper/outer-realms-query';
 import { qFlag, qNumber } from '../helper/parse-query';
@@ -121,7 +122,6 @@ export abstract class ApiEvents implements ApiHelper {
 
   private static readonly OUTER_REALMS_ITEMS_PER_PAGE = 10;
   private static readonly OUTER_REALMS_CACHE_TTL_PLAYER = 2 * 60;
-  private static readonly OUTER_REALMS_LIVE_WINDOW_MINUTES = 10;
   private static readonly OUTER_REALMS_MAX_ITEMS_PER_PAGE = 100;
 
   private static readonly SMALLINT_MAX = 32_767;
@@ -2111,7 +2111,7 @@ export abstract class ApiEvents implements ApiHelper {
    */
   private static isOuterRealmsRankingStale(board: OuterRealmsBoard, pageSize: number, isFiltered: boolean): boolean {
     const collectedRecently =
-      board.collectedAt.getTime() >= Date.now() - ApiEvents.OUTER_REALMS_LIVE_WINDOW_MINUTES * 60 * 1000;
+      board.collectedAt.getTime() >= Date.now() - RunningEvents.OUTER_REALMS_WINDOW_MINUTES * 60 * 1000;
     if (isFiltered) return pageSize > 0 && !collectedRecently;
     return pageSize === 0 || !collectedRecently;
   }

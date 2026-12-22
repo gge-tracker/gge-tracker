@@ -1154,6 +1154,12 @@ export interface ApiRenames {
   new_player_name: string;
 }
 
+export interface ApiRunningEvents {
+  outer_realms: boolean | null;
+  rift_raid: boolean | null;
+  grand_tournament: boolean | null;
+}
+
 export interface ApiLastUpdates {
   api_url: string;
   documentation_url: string;
@@ -1192,6 +1198,7 @@ export interface ApiLastUpdates {
     steps: { name: string; completed_at: string; completed_in_last_fill: boolean }[];
   };
   dataset: { players: number | null; alliances: number | null; snapshot_at: string } | null;
+  events?: ApiRunningEvents;
   weekly_loot_reset: {
     offset_hours: number;
     timezone?: string;

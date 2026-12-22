@@ -2,6 +2,8 @@ import * as express from 'express';
 import * as pg from 'pg';
 import { ApiHelper } from '../helper/api-helper';
 import { HttpCache } from '../helper/http-cache';
+import { RankingUniverse } from '../helper/ranking-universe';
+import { RunningEvents, RunningEventsState } from '../helper/running-events';
 import { formatLootResetTime, lootResetOffsetHours, lootWeekEnd, lootWeekStart } from '../helper/loot-reset';
 
 interface ParameterRow {
@@ -39,6 +41,7 @@ interface StatusCore {
   weekly_reset_offset_hours: number | null;
   collection: CollectionState;
   dataset: DatasetState;
+  events: RunningEventsState;
 }
 
 /**
@@ -49,7 +52,7 @@ interface StatusCore {
  * It is intended to be used as a base class for API route handlers
  */
 export abstract class ApiStatus implements ApiHelper {
-  private static readonly CACHE_KEY_PREFIX = 'api_status:v2:';
+  private static readonly CACHE_KEY_PREFIX = 'api_status:v3:';
   private static readonly CATALOG_MAX_AGE_SECONDS = 300;
   private static readonly CACHE_TTL_SECONDS = 60;
   private static readonly LAST_DURATION_KEY_PREFIX = 'api_status:last-duration:';
@@ -216,10 +219,11 @@ export abstract class ApiStatus implements ApiHelper {
     const language = request['language'] as string;
     const code = request['code'] as string;
     const server = ApiHelper.ggeTrackerManager.get(language);
-    const [collection, dataset, discordMemberCount] = await Promise.all([
+    const [collection, dataset, discordMemberCount, events] = await Promise.all([
       this.readCollectionState(pool, code),
       this.readDatasetState(pool),
       this.readDiscordMemberCount(),
+      RunningEvents.of(RankingUniverse.gameOfServerName(language)),
     ]);
     return {
       server: language,
@@ -231,6 +235,7 @@ export abstract class ApiStatus implements ApiHelper {
       weekly_reset_offset_hours: ApiHelper.ggeTrackerManager.getServerResetOffsetByCode(code),
       collection,
       dataset,
+      events,
     };
   }
 
@@ -404,6 +409,7 @@ export abstract class ApiStatus implements ApiHelper {
         steps: collection.steps,
       },
       dataset: dataset.dataset,
+      events: core.events,
       weekly_loot_reset: this.buildWeeklyReset(core.server_code, now),
       polling: {
         recommended_interval_seconds: this.RECOMMENDED_POLL_INTERVAL_SECONDS,
@@ -465,7 +471,10 @@ export abstract class ApiStatus implements ApiHelper {
 
   private static buildEtag(core: StatusCore): string {
     const state = core.collection.update_in_progress ? 'updating' : 'idle';
-    return `W/"${core.server_code}-${core.data_version}-${state}-${ApiHelper.API_VERSION}"`;
+    const events = Object.values(core.events)
+      .map((running) => (running === null ? 'u' : Number(running)))
+      .join('');
+    return `W/"${core.server_code}-${core.data_version}-${state}-${events}-${ApiHelper.API_VERSION}"`;
   }
 
   private static isNotModified(request: express.Request, etag: string): boolean {

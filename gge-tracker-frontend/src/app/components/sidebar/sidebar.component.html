@@ -11,15 +11,17 @@
           <h3 class="sidebar-section-title" [style.--i]="section.order">{{ section.title | translate }}</h3>
         }
         @for (item of section.items; track item) {
+          @let status = statusOf(item);
           <a class="nav-item" [class.active-nav]="isActive(item.id || 'no-active')" [style.--i]="item.order"
-            [routerLink]="item.id" [title]="item.label | translate | titlecase">
+            [routerLink]="item.id" [title]="(item.label | translate | titlecase) + (status ? ' · ' + (status.label | translate) : '')">
             @if (item.iconUrl) {
               <img [src]="item.iconUrl" alt="{{ item.label | translate | titlecase }}" class="img-icon" />
             }
             <span>{{ item.label | translate }}</span>
-            @if (item.live) {
-              <span class="live-dot" aria-hidden="true" [title]="'Temps réel' | translate"></span>
-              <span class="visually-hidden">{{ 'Temps réel' | translate }}</span>
+            @if (status) {
+              <span class="status-dot" [class.status-dot--unavailable]="status.state === 'unavailable'"
+                [class.status-dot--inactive]="status.state === 'inactive'" aria-hidden="true"></span>
+              <span class="visually-hidden">{{ status.label | translate }}</span>
             }
           </a>
         }

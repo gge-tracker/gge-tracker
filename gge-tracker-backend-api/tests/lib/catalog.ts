@@ -133,7 +133,7 @@ export const CATALOG: Endpoint[] = [
     bypass: true,
     path: () => '/',
     okStatuses: [200],
-    shapeKeys: ['server', 'server_code', 'version', 'generated_at', 'data', 'dataset', 'polling', 'rate_limit'],
+    shapeKeys: ['server', 'server_code', 'version', 'generated_at', 'data', 'dataset', 'events', 'polling', 'rate_limit'],
     needs: ['server'],
     cases: [
       { label: 'If-None-Match * is answered 304', path: () => '/', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
