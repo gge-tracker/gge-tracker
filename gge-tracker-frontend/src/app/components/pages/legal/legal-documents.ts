@@ -123,6 +123,12 @@ export const PRIVACY_POLICY: LegalDocument = {
       blocks: paragraphs('privacy.game-objection-1', 'privacy.game-objection-2', 'privacy.game-objection-3'),
     },
     {
+      ...processingRecord('privacy.creators', 'privacy.creators-title', [
+        { labelKey: 'privacy.label-source', key: 'privacy.creators-source' },
+      ]),
+      level: 2,
+    },
+    {
       titleKey: 'privacy.recipients-title',
       level: 2,
       blocks: [
@@ -139,7 +145,11 @@ export const PRIVACY_POLICY: LegalDocument = {
       ],
     },
     { titleKey: 'privacy.transfers-title', level: 2, blocks: paragraphs('privacy.transfers-1') },
-    { titleKey: 'privacy.cookies-title', level: 2, blocks: paragraphs('privacy.cookies-1', 'privacy.cookies-2') },
+    {
+      titleKey: 'privacy.cookies-title',
+      level: 2,
+      blocks: paragraphs('privacy.cookies-1', 'privacy.cookies-youtube', 'privacy.cookies-2'),
+    },
     {
       titleKey: 'privacy.rights-title',
       level: 2,

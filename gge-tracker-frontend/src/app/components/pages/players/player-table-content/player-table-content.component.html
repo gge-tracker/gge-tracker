@@ -24,7 +24,7 @@
           <span class="badge-peace"
             [title]="('Actuellement en protection Fin le' | translate) + ' ' + (player.peaceDisabledAt | date: ('Date_3' | translate))">
             <i class="fa-solid fa-dove" [style.opacity]="getOpacityForPeaceTime(player.peaceDisabledAt)"></i>
-            <span>&nbsp;{{ 'En protection' | translate }}</span>
+            <span>&nbsp;{{ player.peaceDisabledAt | countdown: langageService.getCurrentLang() }}</span>
           </span>
         }
       }

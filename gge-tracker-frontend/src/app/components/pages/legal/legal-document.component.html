@@ -1,16 +1,30 @@
-<article class="container legal-container my-5">
+<article class="container legal-container my-5" [class.legal-container--dark]="darkMode()">
   <nav class="legal-tabs" [attr.aria-label]="'legal.navigation' | translate">
     <a class="legal-tab" routerLink="/legal" routerLinkActive="legal-tab--active" ariaCurrentWhenActive="page">
-      {{ 'legal.title' | translate }}
+      <svg class="legal-tab__icon" [lucideIcon]="LegalIcon" [size]="18" aria-hidden="true"></svg>
+      <span>{{ 'legal.title' | translate }}</span>
     </a>
     <a class="legal-tab" routerLink="/privacy" routerLinkActive="legal-tab--active" ariaCurrentWhenActive="page">
-      {{ 'privacy.title' | translate }}
+      <svg class="legal-tab__icon" [lucideIcon]="PrivacyIcon" [size]="18" aria-hidden="true"></svg>
+      <span>{{ 'privacy.title' | translate }}</span>
     </a>
   </nav>
 
   <header class="legal-header">
     <h1>{{ document.titleKey | translate }}</h1>
-    <p class="legal-updated">{{ 'legal.updated' | translate: { date: updatedOn } }}</p>
+    <div class="legal-meta">
+      <p class="legal-updated">{{ 'legal.updated' | translate: { date: updatedOn } }}</p>
+      <button
+        type="button"
+        class="legal-theme"
+        [attr.aria-pressed]="darkMode()"
+        [attr.aria-label]="'legal.dark-mode' | translate"
+        [attr.title]="'legal.dark-mode' | translate"
+        (click)="toggleDarkMode()"
+      >
+        <svg [lucideIcon]="darkMode() ? SunIcon : MoonIcon" [size]="18" aria-hidden="true"></svg>
+      </button>
+    </div>
     @for (key of document.introKeys; track key) {
       <p class="legal-intro">{{ key | translate }}</p>
     }
