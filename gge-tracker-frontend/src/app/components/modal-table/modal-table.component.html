@@ -36,6 +36,10 @@
               [ngTemplateOutlet]="rowTemplate()"
               [ngTemplateOutletContext]="{ $implicit: item }"
             />
+          } @empty {
+            <tr>
+              <td [attr.colspan]="columns().length">{{ 'Aucun résultat' | translate }}</td>
+            </tr>
           }
         </tbody>
       </table>

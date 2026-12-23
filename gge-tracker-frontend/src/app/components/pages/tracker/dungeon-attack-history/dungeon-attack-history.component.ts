@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
   input,
+  model,
   output,
   PLATFORM_ID,
   signal,
@@ -21,6 +22,10 @@ import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { LanguageService } from '@ggetracker-services/language.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import Modal from 'bootstrap/js/src/modal.js';
+import {
+  AttackPeriodSwitchComponent,
+  DEFAULT_ATTACK_PERIOD,
+} from '../attack-period-switch/attack-period-switch.component';
 import { DUNGEON_REALMS } from '../dungeon-map/dungeon-map.component';
 import { AttackSummary, DungeonAttack, summarizeAttacks, toDungeonAttacks } from './dungeon-attack-stats';
 import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
@@ -36,8 +41,6 @@ interface HeatCell {
   label: string;
 }
 
-const PERIODS = [7, 30, 90, 365];
-const DEFAULT_PERIOD = 30;
 const TOP_TARGETS = 6;
 const HOUR_TICKS = new Set([0, 3, 6, 9, 12, 15, 18, 21]);
 const REALM_COLORS: Record<number, string> = { 1: '#d57026', 2: '#6aa6d6', 3: '#cbb674' };
@@ -45,20 +48,19 @@ const REALM_COLORS: Record<number, string> = { 1: '#d57026', 2: '#6aa6d6', 3: '#
 @Component({
   selector: 'app-dungeon-attack-history',
   standalone: true,
-  imports: [TranslatePipe, ChartsWrapperComponent, ModalTableComponent],
+  imports: [TranslatePipe, ChartsWrapperComponent, ModalTableComponent, AttackPeriodSwitchComponent],
   templateUrl: './dungeon-attack-history.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dungeon-attack-history.component.css',
 })
 export class DungeonAttackHistoryComponent {
   public readonly playerId = input<number | null>(null);
+  public readonly period = model(DEFAULT_ATTACK_PERIOD);
   public readonly locate = output<DungeonLocation>();
 
-  public readonly periods = PERIODS;
   public readonly realms = DUNGEON_REALMS;
   public readonly hours = Array.from({ length: 24 }, (_, hour) => hour);
   public readonly hourTicks = HOUR_TICKS;
-  public readonly period = signal(DEFAULT_PERIOD);
   public readonly loading = signal(false);
   public readonly failed = signal(false);
   public readonly attacks = signal<DungeonAttack[]>([]);

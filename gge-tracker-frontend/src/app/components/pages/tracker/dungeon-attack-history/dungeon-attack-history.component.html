@@ -1,13 +1,6 @@
 <div class="dah" [class.is-loading]="loading()" [attr.aria-busy]="loading()">
   <div class="dah-bar">
-    <div class="dah-periods" role="radiogroup" [attr.aria-label]="'Période' | translate">
-      @for (days of periods; track days) {
-      <button type="button" class="dah-period" role="radio" [attr.aria-checked]="days === period()"
-        [class.is-on]="days === period()" (click)="period.set(days)">
-        {{ days }} {{ 'jours_j' | translate }}
-      </button>
-      }
-    </div>
+    <app-attack-period-switch [(period)]="period" />
     @if (playerId() !== null) {
     <a class="dah-profile" [href]="'/player/' + playerId()" (click)="openProfile($event)">
       <i class="fa-solid fa-user" aria-hidden="true"></i>

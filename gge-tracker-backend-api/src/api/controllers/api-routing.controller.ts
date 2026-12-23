@@ -341,6 +341,10 @@ export class ApiRoutingController {
     void ApiDungeons.getDungeonsMeta(request, response);
   }
 
+  public getDungeonAttackers(request: express.Request, response: express.Response): void {
+    void ApiDungeons.getDungeonAttackers(request, response);
+  }
+
   public getDungeonsByPlayerId(request: express.Request, response: express.Response): void {
     void ApiDungeons.getDungeonsByPlayer(request, response);
   }

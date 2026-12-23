@@ -29,6 +29,14 @@
             }
             }
           </div>
+          @if (isServerAllowed) {
+          <button type="button" class="dungeon-attackers-btn" data-bs-toggle="modal" data-bs-target="#dungeonHistoryModal"
+            [title]="'Attaquants récents' | translate" [attr.aria-label]="'Attaquants récents' | translate"
+            (click)="openAttackers()">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+            <span>{{ 'Attaquants récents' | translate }}</span>
+          </button>
+          }
           <app-view-switch
             [view]="view"
             (viewChange)="setView($event)"
@@ -334,14 +342,34 @@
         <div class="modal-header">
           <h5 class="modal-title" id="dungeonHistoryModalLabel">
             <i class="fa-solid fa-clock-rotate-left"></i>
+            @if (historyPlayerId === null) {
+            <span class="text-truncate">{{ 'Attaquants récents' | translate }}</span>
+            } @else {
             <span class="text-truncate">{{ 'Historique des attaques' | translate }} - {{ selectedPlayerName }}</span>
+            }
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"
             [attr.aria-label]="'Fermer' | translate"></button>
         </div>
         <div class="modal-body">
+          @if (attackersOpenCount > 0) {
+          <app-dungeon-attackers
+            [class.d-none]="historyPlayerId !== null"
+            [openCount]="attackersOpenCount"
+            [(period)]="attackPeriod"
+            (attackerSelected)="selectAttackHistoryPlayer(+$event.playerId, $event.playerName)"
+          />
+          }
+          @if (historyPlayerId !== null) {
+          <button type="button" class="dungeon-history-back" (click)="backToAttackers()">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span>{{ 'Attaquants récents' | translate }}</span>
+          </button>
+          }
           <app-dungeon-attack-history
+            [class.d-none]="historyPlayerId === null"
             [playerId]="historyPlayerId"
+            [(period)]="attackPeriod"
             (locate)="locateOnMap($event)"
           />
         </div>

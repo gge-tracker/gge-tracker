@@ -3434,6 +3434,80 @@ protectedRoutes.get('/dungeons', routingInstance.getDungeons.bind(routingInstanc
 protectedRoutes.get('/dungeons/meta', routingInstance.getDungeonsMeta.bind(routingInstance));
 
 /**
+ * @swagger
+ * /dungeons/attackers:
+ *   get:
+ *     summary: Retrieve the players who attacked dungeons recently
+ *     description: |
+ *       Returns every player of the requested server who attacked at least one dungeon in the last days, latest attack first.
+ *       Use `/dungeons/player/{playerId}` for the attacks of one of them
+ *     tags:
+ *       - Dungeons
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - name: lastDays
+ *         in: query
+ *         required: false
+ *         description: Number of past days to look for attacks in (1–365, default 30)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 365
+ *           example: 30
+ *     responses:
+ *       200:
+ *         description: Players who attacked a dungeon in the period
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 attackers:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       player_id:
+ *                         type: string
+ *                         example: "123456789"
+ *                       player_name:
+ *                         type: string
+ *                         example: "PlayerName"
+ *                       player_level:
+ *                         type: integer
+ *                         nullable: true
+ *                         example: 70
+ *                       player_legendary_level:
+ *                         type: integer
+ *                         nullable: true
+ *                         example: 950
+ *                       player_might:
+ *                         type: string
+ *                         nullable: true
+ *                         example: "12500000"
+ *                       alliance_name:
+ *                         type: string
+ *                         nullable: true
+ *                         example: "AllianceName"
+ *                       attack_count:
+ *                         type: integer
+ *                         description: Dungeons attacked in the period
+ *                         example: 42
+ *                       active_days:
+ *                         type: integer
+ *                         description: Distinct UTC days with at least one attack in the period, at most lastDays
+ *                         example: 12
+ *                       last_attack_at:
+ *                         type: string
+ *                         example: "2026-01-01T16:00:00.000Z"
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/dungeons/attackers', routingInstance.getDungeonAttackers.bind(routingInstance));
+
+/**
  * @openapi
  * /storms/forts:
  *   get:

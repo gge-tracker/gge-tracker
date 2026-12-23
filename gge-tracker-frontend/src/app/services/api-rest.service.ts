@@ -89,6 +89,7 @@ import {
   ApiWoaEventPlayerDataResponse,
   ApiDungeonsByPlayerIdResponse,
   ApiDungeonsMetaResponse,
+  ApiDungeonAttackersResponse,
   ApiAquamarinePlayerResponse,
   ApiStormyIslesLeaderboardResponse,
   ApiOfferHistory,
@@ -274,6 +275,12 @@ export class ApiRestService {
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
+  }
+
+  public async getDungeonAttackers(lastDays: number): Promise<ApiResponse<ApiDungeonAttackersResponse>> {
+    return this.apiFetch<ApiDungeonAttackersResponse>(
+      `${ApiRestService.apiUrl}dungeons/attackers?lastDays=${lastDays}`,
+    );
   }
 
   public async getDungeonsMeta(): Promise<ApiResponse<ApiDungeonsMetaResponse>> {

@@ -1012,6 +1012,22 @@ export interface ApiDungeonsByPlayerIdResponse extends ApiGenericResponse {
   dungeons: ApiDungeonsAttackHistory[];
 }
 
+export interface ApiDungeonAttacker {
+  player_id: string;
+  player_name: string;
+  player_level: number | null;
+  player_legendary_level: number | null;
+  player_might: string | null;
+  alliance_name: string | null;
+  attack_count: number;
+  active_days: number;
+  last_attack_at: string;
+}
+
+export interface ApiDungeonAttackersResponse {
+  attackers: ApiDungeonAttacker[];
+}
+
 export interface ApiDungeonsResponse extends ApiGenericResponse {
   dungeons: ApiDungeonsResource[];
 }

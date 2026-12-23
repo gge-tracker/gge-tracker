@@ -23,39 +23,6 @@
   justify-content: space-between;
 }
 
-.dah-periods {
-  background: var(--modal-surface-sunken);
-  border: 1px solid var(--modal-line);
-  border-radius: 10px;
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-}
-
-.dah-period {
-  background: transparent;
-  border: 0;
-  border-radius: 7px;
-  color: var(--modal-ink-soft);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 550;
-  min-width: 3.25rem;
-  padding: 0.3rem 0.7rem;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.dah-period:hover:not(.is-on) {
-  background: var(--modal-field);
-  color: var(--modal-ink);
-}
-
-.dah-period.is-on {
-  background: var(--modal-accent);
-  color: #fff;
-}
-
-.dah-period:focus-visible,
 .dah-profile:focus-visible,
 .dah-locate:focus-visible {
   box-shadow: 0 0 0 3px var(--modal-focus);
@@ -434,7 +401,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dah,
-  .dah-period,
   .dah-profile,
   .dah-locate {
     transition: none;

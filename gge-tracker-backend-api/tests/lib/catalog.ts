@@ -458,6 +458,7 @@ export const CATALOG: Endpoint[] = [
     },
   },
   { id: 'dungeons-meta', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/dungeons/meta', okStatuses: [200, 400], shapeKeys: ['last_scan_at'], needs: ['server'] },
+  { id: 'dungeons-attackers', snapshot: 'fields', method: 'GET', scope: 'protected', path: () => '/dungeons/attackers' + q({ lastDays: 365 }), okStatuses: [200, 400], shapeKeys: ['attackers'], needs: ['server'], fuzzQuery: ['lastDays'] },
   { id: 'dungeons-filtered', method: 'GET', scope: 'protected', path: (s) => '/dungeons' + q({ page: 1, size: 15, filterByKid: '[1,2,3]', filterByAttackCooldown: 1, filterByPlayerName: s.castlePlayerName ?? s.playerName ?? 'a', nearPlayerName: s.castlePlayerName ?? s.playerName ?? 'a' }), okStatuses: [200, 400], needs: ['server', 'player'] },
   { id: 'dungeons-at-position', method: 'GET', scope: 'protected', path: () => '/dungeons' + q({ page: 1, positionX: 640, positionY: 640 }), okStatuses: [200, 400], needs: ['server'] },
   { id: 'dungeons-player', method: 'GET', scope: 'public', path: (s) => `/dungeons/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'player'], fuzzQuery: ['lastDays'] },

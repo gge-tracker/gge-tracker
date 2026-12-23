@@ -32,6 +32,8 @@ import {
   DungeonAttackHistoryComponent,
   DungeonLocation,
 } from './dungeon-attack-history/dungeon-attack-history.component';
+import { DEFAULT_ATTACK_PERIOD } from './attack-period-switch/attack-period-switch.component';
+import { DungeonAttackersComponent } from './dungeon-attackers/dungeon-attackers.component';
 import Modal from 'bootstrap/js/src/modal.js';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
@@ -62,6 +64,7 @@ const DUNGEON_COLUMN_WIDTHS: Record<string, string> = {
     ModalFormGroupComponent,
     DungeonMapComponent,
     DungeonAttackHistoryComponent,
+    DungeonAttackersComponent,
     ViewSwitchComponent,
     LayeredSceneComponent,
     AttackMarkToggleComponent,
@@ -84,6 +87,8 @@ export class TrackerComponent extends GenericComponent {
   public mapFocus: DungeonMapFocus | null = null;
   public historyPlayerId: number | null = null;
   public selectedPlayerName: string | null = null;
+  public attackPeriod = DEFAULT_ATTACK_PERIOD;
+  public attackersOpenCount = 0;
   public readonly Search = LucideSearch;
   public readonly X = LucideX;
   public readonly MessageCircleQuestionMark = LucideMessageCircleQuestionMark;
@@ -174,6 +179,16 @@ export class TrackerComponent extends GenericComponent {
     } else {
       this.onPositionChange(request.x, request.y);
     }
+  }
+
+  public openAttackers(): void {
+    this.attackersOpenCount++;
+    this.showAttackers();
+  }
+
+  public backToAttackers(): void {
+    if (this.attackersOpenCount === 0) this.attackersOpenCount++;
+    this.showAttackers();
   }
 
   public openAttackHistory(attacker: { playerId: string; playerName: string }): void {
@@ -347,6 +362,11 @@ export class TrackerComponent extends GenericComponent {
     this.localStorage.setItem('selectedState', state);
     this.page = 1;
     void this.getData();
+  }
+
+  private showAttackers(): void {
+    this.historyPlayerId = null;
+    this.selectedPlayerName = null;
   }
 
   private clearOrigin(): void {
