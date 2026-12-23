@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, ElementRef, inject, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import {
   ApiEventThresholdSlug,
@@ -14,7 +15,7 @@ import { ServerService } from '@ggetracker-services/server.service';
 import { ResponseMemory } from '@ggetracker-services/response-memory';
 import { formatThousands } from '@ggetracker-services/text-format.utilities';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ApexAxisChartSeries, ApexOptions } from 'ng-apexcharts';
+import { ApexAxisChartSeries, ApexLegend, ApexOptions } from 'ng-apexcharts';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
 interface ThresholdEvent {
@@ -60,6 +61,7 @@ interface ChartLine {
   opacity: number;
 }
 
+type ApexMarkerHtml = NonNullable<NonNullable<ApexLegend['markers']>['customHTML']>;
 type HourlyCurve = (number | null)[];
 
 export const THRESHOLD_SLUG_BY_TABLE: Partial<Record<ApiPlayerStatsType, ApiEventThresholdSlug>> = {
@@ -104,7 +106,15 @@ const COLORS = { band: '#5b7186', median: '#a9b7c4', last: '#e2b45a', current: '
 @Component({
   selector: 'app-event-thresholds',
   standalone: true,
-  imports: [PunctuationPipe, DatePipe, DecimalPipe, TranslatePipe, ChartsWrapperComponent, LayeredSceneComponent],
+  imports: [
+    PunctuationPipe,
+    DatePipe,
+    DecimalPipe,
+    TranslatePipe,
+    ChartsWrapperComponent,
+    LayeredSceneComponent,
+    GuideVideosComponent,
+  ],
   templateUrl: './event-thresholds.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './event-thresholds.component.css',
@@ -392,6 +402,7 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
         height: 320,
         background: 'transparent',
         foreColor: '#c8d0c8',
+        fontFamily: 'inherit',
         animations: { enabled: false },
         toolbar: { show: false },
         zoom: { enabled: false },
@@ -399,8 +410,17 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
       stroke: { width: lines.map((line) => line.width), dashArray: lines.map((line) => line.dash), curve: 'smooth' },
       markers: { size: 0, hover: { size: 4 } },
       dataLabels: { enabled: false },
-      grid: { borderColor: 'rgba(255,255,255,0.07)', strokeDashArray: 3 },
-      legend: { show: true, position: 'top', horizontalAlign: 'left', labels: { colors: '#dfe6df' } },
+      grid: { borderColor: 'rgba(255,255,255,0.07)', strokeDashArray: 3, padding: { right: 16 } },
+      legend: {
+        show: true,
+        position: 'top',
+        horizontalAlign: 'left',
+        fontSize: '12.5px',
+        fontWeight: 500,
+        labels: { colors: 'rgba(255, 255, 255, 0.72)' },
+        itemMargin: { horizontal: 8, vertical: 2 },
+        markers: { size: 12, strokeWidth: 0, customHTML: this.legendKeys(lines) },
+      },
       xaxis: {
         type: 'numeric',
         tickAmount: 8,
@@ -419,6 +439,19 @@ export class EventThresholdsComponent extends GenericComponent implements OnInit
       title: { text: '' },
       plotOptions: {},
     };
+  }
+
+  private legendKeys(lines: ChartLine[]): ApexMarkerHtml {
+    const keys = lines.map((line) => (): string => this.legendKey(line));
+    return keys as unknown as ApexMarkerHtml;
+  }
+
+  private legendKey({ color, width, dash, opacity }: ChartLine): string {
+    const shape =
+      width === 0
+        ? `<rect y="7" width="18" height="10" rx="2" fill="${color}" fill-opacity="${opacity * 2}"/>`
+        : `<path d="M1 12H17" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash > 0 ? '4 2' : 'none'}"/>`;
+    return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">${shape}</svg>`;
   }
 
   private paceLine(

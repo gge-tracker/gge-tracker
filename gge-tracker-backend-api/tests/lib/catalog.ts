@@ -1554,6 +1554,31 @@ export const CATALOG: Endpoint[] = [
     ],
   },
   {
+    id: 'videos',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/videos',
+    okStatuses: [200],
+    shapeKeys: ['communities', 'videos'],
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/videos', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'video-thumbnail',
+    method: 'GET',
+    scope: 'public',
+    bypass: true,
+    path: () => '/assets/videos/exampleVid0.webp',
+    okStatuses: [200],
+    kind: 'binary',
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/assets/videos/exampleVid0.webp', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+      { label: 'a video outside the catalog answers 404', path: () => '/assets/videos/aaaaaaaaaaa.webp', expect: [404] },
+      { label: 'a path escaping the folder answers 404', path: () => '/assets/videos/..%2F..%2Fcatalog.webp', expect: [404] },
+    ],
+  },
+  {
     id: 'datasets',
     snapshot: 'shape',
     method: 'GET',

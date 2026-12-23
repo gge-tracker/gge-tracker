@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.component';
 import { PeriodOption, PeriodPickerComponent } from '@ggetracker-components/period-picker/period-picker.component';
 import {
@@ -91,6 +92,7 @@ const MAX_REMEMBERED_PAGES = 100;
     RealtimeSparklineComponent,
     TweenNumberDirective,
     TableComponent,
+    GuideVideosComponent,
   ],
   templateUrl: './realtime-events.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

@@ -94,5 +94,6 @@ export enum RouteErrorMessagesEnum {
   RealtimeQuotaExceeded = 'Too many live ranking requests. Wait a second before asking again',
   RouteMustBeNonEmpty = 'Route must be a non-empty string',
   TooManyIds = 'Too many IDs in a single request',
+  VideoNotFound = 'No community video has this ID',
   UnavailableForSpecialServers = 'This feature is unavailable for this server',
 }

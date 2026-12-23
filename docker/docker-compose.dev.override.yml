@@ -116,6 +116,7 @@ services:
       - REDIS_URL=redis://redis-server:6379/1
       # The fixture's servers only, so what the harness judges never moves with the live server list
       - SERVERS_FILE=/app/config/servers.example.xml
+      - VIDEOS_DIR=/app/config/videos.example
     image: backend-express-rest-api:mocked
     depends_on:
       postgres:

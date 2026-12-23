@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { FilterComponent } from '@ggetracker-components/filter/filter.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LoadingComponent } from '@ggetracker-components/loading/loading.component';
 import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
@@ -108,6 +109,7 @@ interface ConstructionEffect {
     FilterComponent,
     SearchbarComponent,
     CastleIsoViewComponent,
+    GuideVideosComponent,
   ],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,

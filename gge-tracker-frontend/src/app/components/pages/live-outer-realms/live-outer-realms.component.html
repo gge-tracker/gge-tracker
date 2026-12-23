@@ -80,6 +80,10 @@
               (gameChange)="selectGame($event)"
             />
           </section>
+          <app-guide-videos
+            class="mb-3"
+            [topics]="['outer-realms']"
+          />
           @if (!isInLoading) {
             <div class="col-12 realms-panel">
               <app-search-form
@@ -226,6 +230,10 @@
           (gameChange)="selectGame($event)"
         />
       </div>
+      <app-guide-videos
+        class="mb-3"
+        [topics]="['outer-realms']"
+      />
       <section class="ei-root" aria-labelledby="ei-title" tabindex="-1">
         <div class="ei-backdrop" aria-hidden="true"></div>
         <article class="ei-card" aria-describedby="ei-desc">

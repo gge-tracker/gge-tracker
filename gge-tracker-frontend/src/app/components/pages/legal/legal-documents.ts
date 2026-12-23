@@ -89,7 +89,7 @@ export const LEGAL_NOTICE: LegalDocument = {
 export const PRIVACY_POLICY: LegalDocument = {
   id: 'privacy',
   titleKey: 'privacy.title',
-  updatedOn: '2026-10-04',
+  updatedOn: '2026-12-23',
   introKeys: ['privacy.intro'],
   sections: [
     {
@@ -109,6 +109,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     processingRecord('privacy.cloudflare', 'privacy.cloudflare-title'),
     processingRecord('privacy.storage', 'privacy.storage-title'),
     processingRecord('privacy.github', 'privacy.github-title'),
+    processingRecord('privacy.youtube', 'privacy.youtube-title'),
     processingRecord('privacy.contact', 'privacy.contact-title'),
     processingRecord('privacy.apikeys', 'privacy.apikeys-title'),
     { titleKey: 'privacy.game-title', level: 2, blocks: paragraphs('privacy.game-1') },
@@ -128,7 +129,12 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           kind: 'list',
           introKey: 'privacy.recipients-1',
-          keys: ['privacy.recipient-ovh', 'privacy.recipient-cloudflare', 'privacy.recipient-github'],
+          keys: [
+            'privacy.recipient-ovh',
+            'privacy.recipient-cloudflare',
+            'privacy.recipient-github',
+            'privacy.recipient-youtube',
+          ],
         },
       ],
     },

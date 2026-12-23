@@ -23,6 +23,8 @@
     }
   </nav>
 
+  <app-guide-videos [topics]="[selectedEvent]" />
+
   @if (isInLoading && !data) {
   <div class="thresholds-card thresholds-empty">{{ 'Chargement' | translate }}</div>
   } @else if (data && data.occurrences.length === 0 && !data.current) {

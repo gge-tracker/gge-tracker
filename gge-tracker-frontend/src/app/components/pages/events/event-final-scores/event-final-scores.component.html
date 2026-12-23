@@ -60,6 +60,8 @@
     }
   </section>
 
+  <app-guide-videos [topics]="[eventType()]" />
+
   @if (podium.length > 0) {
     <section class="fs-podium" [attr.aria-label]="'Podium' | translate">
       @for (place of podium; track place.player.rank) {

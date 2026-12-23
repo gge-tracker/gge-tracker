@@ -16,6 +16,10 @@
         (openCastle)="onRosterCastle($event)"
         (shuffle)="onRosterShuffle()"
       />
+      <app-guide-videos
+        class="my-3"
+        [topics]="['castles']"
+      />
     }
           </div>
           @if (!isInLoading) {
@@ -224,6 +228,10 @@
                           }
                         </div>
                       }
+                      <app-guide-videos
+                        class="mt-3"
+                        [topics]="['castles']"
+                      />
                     </div>
 
                     <div class="side-pane castle-split-table table-wrapper dense" [hidden]="sideTab !== 'buildings'">

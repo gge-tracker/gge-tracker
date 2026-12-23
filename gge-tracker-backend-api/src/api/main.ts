@@ -875,6 +875,119 @@ publicRoutes.get('/release-notes', routingInstance.getReleaseNotes.bind(routingI
 
 /**
  * @openapi
+ * /videos:
+ *   get:
+ *     summary: Community YouTube videos shown on the pages of the website
+ *     description: >
+ *       Every video with the topics it is about and the audience it is meant for. An audience is `all`, or the
+ *       name of a community, which gathers the website languages and server countries it covers. Send the ETag
+ *       back as If-None-Match to be answered 304 while nothing changed
+ *     tags:
+ *       - Status
+ *     parameters:
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The communities and the videos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [communities, videos]
+ *               properties:
+ *                 communities:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: object
+ *                     required: [languages, countries]
+ *                     properties:
+ *                       languages:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: fr
+ *                       countries:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: FR
+ *                 videos:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [id, title, channel, durationSeconds, publishedOn, topics, audience]
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         description: The YouTube video id
+ *                       title:
+ *                         type: string
+ *                       channel:
+ *                         type: object
+ *                         required: [name, url]
+ *                         properties:
+ *                           name:
+ *                             type: string
+ *                           url:
+ *                             type: string
+ *                       durationSeconds:
+ *                         type: integer
+ *                         nullable: true
+ *                       publishedOn:
+ *                         type: string
+ *                         format: date
+ *                         nullable: true
+ *                       topics:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: samurai
+ *                       audience:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: fr
+ *       '304':
+ *         description: The If-None-Match ETag still matches, so the videos have not changed
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/videos', routingInstance.getVideos.bind(routingInstance));
+
+/**
+ * @openapi
+ * /assets/videos/{videoId}.webp:
+ *   get:
+ *     summary: Thumbnail of a community video
+ *     tags:
+ *       - Assets
+ *     parameters:
+ *       - name: videoId
+ *         in: path
+ *         required: true
+ *         description: The id of a video listed by /videos
+ *         schema:
+ *           type: string
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The thumbnail
+ *         content:
+ *           image/webp:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       '304':
+ *         description: The If-None-Match ETag still matches, so the thumbnail has not changed
+ *       '404':
+ *         $ref: '#/components/responses/NotFound'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/assets/videos/:videoId.webp', routingInstance.getVideoThumbnail.bind(routingInstance));
+
+/**
+ * @openapi
  * /datasets:
  *   get:
  *     summary: List the daily dataset files of every server

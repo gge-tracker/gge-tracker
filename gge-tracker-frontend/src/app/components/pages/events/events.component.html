@@ -33,6 +33,10 @@
       </div>
     </header>
 
+    <app-guide-videos
+      class="mb-3"
+      [topics]="guideTopics"
+    />
     <div class="events-grid">
       @for (event of events; track event.type + event.id) {
         <app-event-card

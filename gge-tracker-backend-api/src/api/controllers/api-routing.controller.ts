@@ -26,6 +26,7 @@ import { ApiChronicle } from '../routes/api-chronicle';
 import { ApiSeoPages } from '../routes/api-seo-pages';
 import { ApiSeoReleaseNotes } from '../routes/api-seo-release-notes';
 import { ApiReleaseNotes } from '../routes/api-release-notes';
+import { ApiVideos } from '../routes/api-videos';
 import { ApiEventPodium } from '../routes/api-event-podium';
 import { ApiEventThresholds } from '../routes/api-event-thresholds';
 import { ApiRealtimeEvents } from '../routes/api-realtime-events';
@@ -540,6 +541,14 @@ export class ApiRoutingController {
 
   public getReleaseNotes(request: express.Request, response: express.Response): void {
     ApiReleaseNotes.getReleaseNotes(request, response);
+  }
+
+  public getVideos(request: express.Request, response: express.Response): void {
+    void ApiVideos.getVideos(request, response);
+  }
+
+  public getVideoThumbnail(request: express.Request, response: express.Response): void {
+    void ApiVideos.getThumbnail(request, response);
   }
 
   public getReleaseNotesShareCard(request: express.Request, response: express.Response): void {
