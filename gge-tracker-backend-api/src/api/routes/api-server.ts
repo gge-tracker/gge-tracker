@@ -2,6 +2,7 @@ import * as express from 'express';
 import * as pg from 'pg';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
+import { CastlesFreshness } from '../helper/castles-freshness';
 import { ApiInvalidInputType } from '../types/parameter.types';
 import { QueryFilterBuilder } from '../helper/filters/impl/query-filter-builder';
 import { parseQuery, querySchema } from '../helper/parse-query';
@@ -80,6 +81,7 @@ export abstract class ApiServer implements ApiHelper {
       /* ---------------------------------
        * Validate parameters
        * --------------------------------- */
+      const liveReadAt = await CastlesFreshness.readLivePass(ApiHelper.redisClient, request['language']);
       const cacheVersion = await ApiHelper.getLiveAwareVersion(ApiHelper.redisClient, request['language']);
       const cacheKey = new CacheKeyBuilder(request['language'])
         .with(cacheVersion)
@@ -110,11 +112,16 @@ export abstract class ApiServer implements ApiHelper {
           allianceId,
         })
         .build();
+      const withLiveDate = <T extends { castles_updated_at: string | null }>(content: T): T => ({
+        ...content,
+        castles_updated_at: CastlesFreshness.latest(content.castles_updated_at, liveReadAt),
+      });
       const cachedData = await ApiHelper.redisClient.get(cacheKey);
       if (cachedData) {
-        response.status(ApiHelper.HTTP_OK).send(JSON.parse(cachedData));
+        response.status(ApiHelper.HTTP_OK).send(withLiveDate(JSON.parse(cachedData)));
         return;
       }
+      const storedAt = await CastlesFreshness.readStored(request['pg_pool'] as pg.Pool);
       /* ---------------------------------
        * Build query filters
        * --------------------------------- */
@@ -178,6 +185,7 @@ export abstract class ApiServer implements ApiHelper {
       const totalPages = Math.ceil(movementsCount / viewPerPage);
       if (page > totalPages) {
         const responseContent = {
+          castles_updated_at: storedAt,
           movements: [],
           pagination: {
             current_page: page,
@@ -187,7 +195,7 @@ export abstract class ApiServer implements ApiHelper {
           },
         };
         void ApiHelper.updateCache(cacheKey, responseContent);
-        response.status(ApiHelper.HTTP_OK).send(responseContent);
+        response.status(ApiHelper.HTTP_OK).send(withLiveDate(responseContent));
         return;
       }
       values.push(viewPerPage, (page - 1) * viewPerPage);
@@ -270,6 +278,7 @@ export abstract class ApiServer implements ApiHelper {
             };
           });
           const responseContent = {
+            castles_updated_at: storedAt,
             movements,
             pagination: {
               current_page: page,
@@ -282,7 +291,7 @@ export abstract class ApiServer implements ApiHelper {
            * Cache response and send to client
            * --------------------------------- */
           void ApiHelper.updateCache(cacheKey, responseContent);
-          response.status(ApiHelper.HTTP_OK).send(responseContent);
+          response.status(ApiHelper.HTTP_OK).send(withLiveDate(responseContent));
         }
       });
     } catch (error) {

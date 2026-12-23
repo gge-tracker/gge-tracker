@@ -358,6 +358,7 @@ export interface Rig {
   db: MemoryDatabase;
   store: MemoryLootStore;
   versions: number[];
+  castleReads: number[];
   steps: RefresherSteps;
   refresher: LiveRefresher;
   refresh(): ReturnType<LiveRefresher['refresh']>;
@@ -367,6 +368,7 @@ export function rig(world: World, server: LiveServer = SERVER, overrides: Partia
   const db = new MemoryDatabase(world);
   const store = new MemoryLootStore();
   const versions: number[] = [];
+  const castleReads: number[] = [];
   const steps: RefresherSteps = {
     bridgeUrl: 'http://bridge',
     get: world.get,
@@ -378,11 +380,12 @@ export function rig(world: World, server: LiveServer = SERVER, overrides: Partia
     database: db,
     isEnabled: () => true,
     bumpLiveVersion: async () => void versions.push(world.now),
+    recordCastlesRead: async (_server, readAt) => void castleReads.push(readAt),
     versionTimeoutMs: 20,
     ...overrides,
   };
   const refresher = new LiveRefresher(steps);
-  return { world, db, store, versions, steps, refresher, refresh: () => refresher.refresh(server) };
+  return { world, db, store, versions, castleReads, steps, refresher, refresh: () => refresher.refresh(server) };
 }
 
 export class HourlyFill {

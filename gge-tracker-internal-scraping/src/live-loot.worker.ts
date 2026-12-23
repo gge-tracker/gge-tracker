@@ -22,6 +22,8 @@ const TICK_MS = Number(process.env.LIVE_LOOT_TICK_MS) || 15_000;
 const MAX_RUNS = Math.max(1, Number(process.env.LIVE_LOOT_MAX_RUNS) || 8);
 const BRIDGE_URL = process.env.LIVE_LOOT_BRIDGE_URL || 'http://empire-api:3000';
 
+const CASTLES_READ_TTL_SECONDS = 24 * 3600;
+
 let enabledServers = new Set<string>();
 
 const failedReads = new FailureStreaks('Live loot read', '428');
@@ -51,6 +53,10 @@ const refresher = new LiveRefresher({
   bumpLiveVersion: async (server): Promise<void> => {
     if (!redis.isOpen) await redis.connect();
     await redis.incr(`live-version:${server}`);
+  },
+  recordCastlesRead: async (server, readAt): Promise<void> => {
+    if (!redis.isOpen) await redis.connect();
+    await redis.set(`live-castles-read-at:${server}`, new Date(readAt).toISOString(), { EX: CASTLES_READ_TTL_SECONDS });
   },
 });
 

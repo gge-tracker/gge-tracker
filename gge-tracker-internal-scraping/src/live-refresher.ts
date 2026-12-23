@@ -50,6 +50,7 @@ export interface RefresherSteps {
   database: LiveDatabase;
   isEnabled(server: string): boolean;
   bumpLiveVersion(server: string): Promise<void>;
+  recordCastlesRead(server: string, readAt: number): Promise<void>;
   versionTimeoutMs?: number;
 }
 
@@ -165,11 +166,11 @@ export class LiveRefresher {
   private async promote(server: LiveServer, players: LiveLootPlayer[], readAt: number): Promise<PromotionOutcome> {
     const context = { readAt, timezone: server.lootReset?.timezone ?? null, memory: this.memoryOf(server) };
     const outcome = await this.steps.database.withConnection(server.sql, (db) => promoteLiveRead(db, players, context));
-    if (outcome.promoted && outcome.changed) await this.bumpLiveVersion(server);
+    if (outcome.promoted && players.length > 0) await this.publishCastles(server, outcome.changed, readAt);
     return outcome;
   }
 
-  private async bumpLiveVersion(server: LiveServer): Promise<void> {
+  private async publishCastles(server: LiveServer, changed: boolean, readAt: number): Promise<void> {
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(
@@ -178,9 +179,10 @@ export class LiveRefresher {
       );
     });
     try {
-      await Promise.race([this.steps.bumpLiveVersion(server.server), timeout]);
+      if (changed) await Promise.race([this.steps.bumpLiveVersion(server.server), timeout]);
+      await Promise.race([this.steps.recordCastlesRead(server.server, readAt), timeout]);
     } catch (error) {
-      Utils.logWarning(`Live version of ${server.server} not moved: ${Utils.describeError(error)}`);
+      Utils.logWarning(`Live version or read date of ${server.server} not moved: ${Utils.describeError(error)}`);
     } finally {
       clearTimeout(timer);
     }

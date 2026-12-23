@@ -994,6 +994,7 @@ export interface ApiGenericResponse {
   pagination: ApiPagination;
 }
 export interface ApiMovementsResponse extends ApiGenericResponse {
+  castles_updated_at?: string | null;
   movements: ApiMovement[];
 }
 

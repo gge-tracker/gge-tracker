@@ -3734,6 +3734,11 @@ protectedRoutes.get('/storms/meta', routingInstance.getStormMeta.bind(routingIns
  *             schema:
  *               type: object
  *               properties:
+ *                 castles_updated_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                   description: When the castles of this server were last read from the game, whether or not one moved
  *                 movements:
  *                   type: array
  *                   items:

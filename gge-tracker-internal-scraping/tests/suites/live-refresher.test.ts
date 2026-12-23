@@ -55,6 +55,14 @@ describe('light read: a normal pass', () => {
     await bench.refresh();
     assert.deepEqual(bench.versions, []);
   });
+
+  it('dates the castles at the start of the read, even when nothing moved', async () => {
+    const bench = filled(WEDNESDAY);
+    const startedAt = bench.world.now;
+    await bench.refresh();
+    assert.equal(bench.castleReads.length, 1);
+    assert.ok(bench.castleReads[0] >= startedAt && bench.castleReads[0] <= bench.world.now);
+  });
 });
 
 describe('light read: the weekly reset, worst cases', () => {
@@ -329,9 +337,11 @@ describe('light read: the hourly fill always comes first', () => {
     assert.equal(await bench.refresh(), 'done');
     assert.equal(bench.store.live.length, 60);
     assert.equal(bench.db.movements.length, 0);
+    assert.deepEqual(bench.castleReads, []);
     bench.db.flag = { value: 1, expired: true };
     await bench.refresh();
     assert.equal(bench.db.movements.length, 1);
+    assert.equal(bench.castleReads.length, 1);
   });
 
   it('does not record again what a dead fill wrote before it stopped', async () => {
@@ -673,6 +683,7 @@ describe('light read: failures', () => {
         assert.equal(await bench.refresh(), 'done');
         assert.equal(bench.db.movements.length, 1);
         assert.match(String(spy.calls.logWarning.at(-1)), /not moved/);
+        assert.deepEqual(bench.castleReads, []);
       });
     }
   });

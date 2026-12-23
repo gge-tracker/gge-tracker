@@ -5,6 +5,12 @@
 <div class="container my-3 movements">
   <header class="movement-hero">
     <h1>{{ 'Mouvements' | translate }}</h1>
+    @if (castlesUpdatedAt) {
+    <p class="movement-freshness">
+      <i class="fa-regular fa-clock" aria-hidden="true"></i>
+      <span>{{ 'Dernière mise à jour' | translate | punctuation: ':' }} <app-time-ago [at]="castlesUpdatedAt" /></span>
+    </p>
+    }
   </header>
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">

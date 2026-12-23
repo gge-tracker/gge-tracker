@@ -6,10 +6,12 @@ import { GenericComponent } from '@ggetracker-components/generic/generic.compone
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
+import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { ApiMovementsResponse, ErrorType, Movement, SearchType } from '@ggetracker-interfaces/empire-ranking';
 import { BoundType, FilterKeyMap } from '@ggetracker-interfaces/filter';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
+import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideArrowBigRightDash } from '@ggetracker-components/icon/lucide-icons';
@@ -53,6 +55,8 @@ interface FormFilters {
     TranslatePipe,
     ModalFormGroupComponent,
     LayeredSceneComponent,
+    TimeAgoComponent,
+    PunctuationPipe,
   ],
   standalone: true,
   providers: [FormatNumberPipe],
@@ -90,6 +94,7 @@ export class MovementsComponent extends GenericComponent implements OnInit {
   public page = 1;
   public readonly ArrowBigRightDash = LucideArrowBigRightDash;
   public movements: Movement[] = [];
+  public castlesUpdatedAt: string | null = null;
   public displayFormValues = {
     might: { min: '', max: '' },
     loot: { min: '', max: '' },
@@ -318,6 +323,7 @@ export class MovementsComponent extends GenericComponent implements OnInit {
   }
 
   private mapMovementsFromApi(movements: ApiMovementsResponse, rankFunction: (rank: number) => number): Movement[] {
+    this.castlesUpdatedAt = movements.castles_updated_at ?? null;
     if (movements.pagination) {
       this.maxPage = movements.pagination.total_pages;
     } else {
