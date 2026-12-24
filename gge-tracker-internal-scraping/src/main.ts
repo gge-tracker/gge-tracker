@@ -74,6 +74,16 @@ import {
   isKnownDivisionRound,
   KNOWN_DIVISION_ROUNDS_KEY,
 } from './division-round';
+import {
+  buildDungeonScanPlan,
+  describeKingdomScan,
+  describeWholeScan,
+  DungeonInitOptions,
+  DungeonScanPlan,
+  DungeonScanTile,
+  formatDuration,
+  KINGDOM_COOLDOWN_MS,
+} from './dungeon-scan-plan';
 import { CustomEventName, PREVIOUS_RUN_COMMAND, readPreviousRunSettingId } from './event-variant';
 import { findTempServerSetting } from './temp-server-settings';
 import { scheduleDiscordPost } from './discord-schedule';
@@ -233,16 +243,6 @@ interface MapPosition {
   y: number;
 }
 
-interface DungeonScanBounds {
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-  step: number;
-  zone: number;
-  totalRequests: number;
-}
-
 interface EventHistoryEntity {
   playerId: number;
   playerName: string;
@@ -359,9 +359,7 @@ export class GenericFetchAndSaveBackend {
     745, // SERVER_OVERLOADED
   ]);
 
-  private static readonly SCAN_DELAY_MIN_MS = 100;
   private static readonly EMPTY_LOOT_RANKING_AFTER_RESET_MS = 6 * 60 * 60 * 1000;
-  private static readonly SCAN_DELAY_MAX_MS = 1100;
   private static readonly LOOT_MOVES_REPORTED = 20;
   private static readonly CLICKHOUSE_INSERT_CHUNK_SIZE = 50000;
   private static readonly CLICKHOUSE_MAX_ATTEMPTS = 6;
@@ -396,6 +394,7 @@ export class GenericFetchAndSaveBackend {
     process.env.GGE_TRACKER_API_URL || 'https://api.gge-tracker.com/api/v1';
   private readonly MAP_SIZE = 1286;
   private readonly DUNGEON_REALM_KIDS = [1, 2, 3];
+  private readonly DUNGEON_INIT_KIDS = [2, 1, 3];
   private readonly DUNGEON_SCAN_STEP = 100;
   private readonly DUNGEON_SCAN_ZONE = 101;
   private readonly DUNGEON_SPAWN_RADIUS = 30;
@@ -539,21 +538,6 @@ export class GenericFetchAndSaveBackend {
       default:
         return `empire-ranking-${server.toLowerCase()}`;
     }
-  }
-
-  private static buildThrottleDelays(totalRequests: number): number[] {
-    const randoms: number[] = [];
-    for (let i = 0; i < totalRequests; i++) {
-      randoms.push(
-        randomInt(GenericFetchAndSaveBackend.SCAN_DELAY_MIN_MS, GenericFetchAndSaveBackend.SCAN_DELAY_MAX_MS + 1),
-      );
-    }
-    // We shuffle the list to avoid having patterns in the requests
-    for (let i = randoms.length - 1; i > 0; i--) {
-      const j = randomInt(i + 1);
-      [randoms[i], randoms[j]] = [randoms[j], randoms[i]];
-    }
-    return randoms;
   }
 
   private static appendDungeons(data: any, dungeonMaps: DungeonMap[]): void {
@@ -996,48 +980,19 @@ export class GenericFetchAndSaveBackend {
     });
   }
 
-  /**
-   * Retrieves the list of dungeons for a given world and map size, processes the data,
-   * and inserts the results into the database.
-   *
-   * The method divides the map into grid sections, sends throttled API requests to fetch dungeon data,
-   * displays a progress bar in the console, and stores relevant dungeon information in the database.
-   * This method use a MariaDB connection pool (legacy database)
-   *
-   * @param worldNumber - The identifier of the world to retrieve dungeons from.
-   * @returns A Promise that resolves when the dungeon list has been retrieved and stored.
-   */
-  public async getDungeonsList(worldNumber: number): Promise<void> {
-    const castles = await this.collectRealmCastles(worldNumber);
-    if (!castles || castles.length === 0) return;
-
-    const bounds = this.computeDungeonScanBounds(castles);
-    const randoms = GenericFetchAndSaveBackend.buildThrottleDelays(bounds.totalRequests);
-    if (!(await this.confirmDungeonScan(worldNumber, bounds))) {
-      Utils.logMessage('Dungeon retrieval aborted by user.');
+  /** Scans every realm, then stores all of it at once: a scan that fails stores nothing */
+  public async initDungeons(options: DungeonInitOptions): Promise<void> {
+    const plans = await this.planDungeonScans(options.zone);
+    if (plans.length === 0) {
+      Utils.logMessage('No realm castles found in the database. Aborting dungeon retrieval.');
       return;
     }
-
-    const dungeonMaps: DungeonMap[] = [];
-    const start = Date.now();
-    const completed = await this.withDungeonLock('full realm scan', () =>
-      this.scanDungeonArea(worldNumber, bounds, randoms, dungeonMaps),
-    );
-    if (!completed) return;
-
-    const elapsedTimeInSeconds = Math.floor((Date.now() - start) / 1000);
-    console.log(
-      '\nTime taken to retrieve dungeons:',
-      elapsedTimeInSeconds,
-      'seconds (',
-      Math.floor(elapsedTimeInSeconds / 60),
-      'minutes) : ',
-      dungeonMaps.length,
-      'dungeons found.',
-    );
-    console.log('Database connection successful');
-    await this.insertDungeonRows(worldNumber, dungeonMaps);
-    console.log('\nDungeons list updated successfully for world', worldNumber, '\n');
+    const isLockFree = await this.withDungeonLock('full realm scan', async () => {
+      const dungeonsByKid = await this.scanDungeonKingdoms(plans, options.auto);
+      await this.storeDungeonKingdoms(dungeonsByKid);
+      return true;
+    });
+    if (!isLockFree) throw new Error('another dungeon job is running on this server');
   }
 
   public async isDungeonDiscoveryDue(): Promise<boolean> {
@@ -2298,144 +2253,89 @@ export class GenericFetchAndSaveBackend {
     }
   }
 
-  private async collectRealmCastles(worldNumber: number): Promise<Castle[] | null> {
-    const pgSqlPlayerCastles = 'SELECT castles_realm FROM players WHERE castles IS NOT NULL';
-    const pgSqlPlayerCastlesResult = await this.pgSqlQuery(pgSqlPlayerCastles);
-    if (!pgSqlPlayerCastlesResult.rows || pgSqlPlayerCastlesResult.rows.length === 0) {
-      Utils.logMessage('No castles found in the database. Aborting dungeon retrieval.');
-      return null;
-    }
-    const castles: Castle[] = [];
-    for (const { castles_realm } of pgSqlPlayerCastlesResult.rows) {
-      if (!Array.isArray(castles_realm)) continue;
-      for (const castleData of castles_realm) {
-        if (
-          Array.isArray(castleData) &&
-          castleData.length === 4 &&
-          castleData[3] === 12 &&
-          castleData[0] === worldNumber
-        ) {
-          castles.push([castleData[0], castleData[1], castleData[2]]);
-        }
-      }
-    }
-    return castles;
+  private async planDungeonScans(zone: number): Promise<DungeonScanPlan[]> {
+    const castlesByKid = await this.collectRealmCastlesByKid();
+    return this.DUNGEON_INIT_KIDS.map((kid) => ({
+      kid,
+      castles: castlesByKid.get(kid) ?? [],
+    }))
+      .filter(({ castles }) => castles.length > 0)
+      .map(({ kid, castles }) => buildDungeonScanPlan(kid, castles, zone));
   }
 
-  private computeDungeonScanBounds(castles: Castle[]): DungeonScanBounds {
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-
-    for (const castle of castles) {
-      const [, x, y] = castle;
-      if (x < minX) minX = x;
-      if (y < minY) minY = y;
-      if (x > maxX) maxX = x;
-      if (y > maxY) maxY = y;
-    }
-
-    const step = this.DUNGEON_SCAN_STEP;
-    const zone = this.DUNGEON_SCAN_ZONE;
-    const margin = zone * 2;
-
-    minX = Math.floor(Math.max(0, minX - margin) / zone) * zone;
-    minY = Math.floor(Math.max(0, minY - margin) / zone) * zone;
-    maxX = Math.ceil(Math.min(this.MAP_SIZE, maxX + margin) / zone) * zone;
-    maxY = Math.ceil(Math.min(this.MAP_SIZE, maxY + margin) / zone) * zone;
-    const totalRequests = Math.ceil((maxX - minX) / zone) * Math.ceil((maxY - minY) / zone);
-
-    return { minX, minY, maxX, maxY, step, zone, totalRequests };
-  }
-
-  private async confirmDungeonScan(worldNumber: number, bounds: DungeonScanBounds): Promise<boolean> {
-    const { minX, minY, maxX, maxY, step, zone, totalRequests } = bounds;
-    const averageDelayMs =
-      (GenericFetchAndSaveBackend.SCAN_DELAY_MIN_MS + GenericFetchAndSaveBackend.SCAN_DELAY_MAX_MS) / 2;
-    const minuteToRetrieve = Math.ceil((totalRequests * averageDelayMs) / 60000);
-    const confirmationMessage = `About to retrieve dungeons for world ${worldNumber} with the following parameters:
-      - minX: ${minX}
-      - minY: ${minY}
-      - maxX: ${maxX}
-      - maxY: ${maxY}
-      - step: ${step}
-      - zone: ${zone}
-      This will result in approximately ${totalRequests} API requests, which may take around ${minuteToRetrieve} minutes to complete. Do you want to proceed? (yes/no)`;
-    return this.askConfirmation(confirmationMessage);
-  }
-
-  private async scanDungeonArea(
-    worldNumber: number,
-    bounds: DungeonScanBounds,
-    randoms: number[],
-    dungeonMaps: DungeonMap[],
-  ): Promise<boolean> {
-    const { minX, minY, maxX, maxY, step, zone, totalRequests } = bounds;
-    const delay = (ms: number): Promise<void> => new Promise((res) => setTimeout(res, ms));
-    let done = 0;
-    let rowIndex = 0;
-    for (let y = minY; y < maxY; y += zone) {
-      const xValues: number[] = [];
-      for (let x = minX; x < maxX; x += zone) {
-        xValues.push(x);
-      }
-      if (rowIndex % 2 !== 0) {
-        xValues.reverse();
-      }
-      for (const x of xValues) {
-        const keepScanning = await this.scanDungeonTile(worldNumber, x, y, step, dungeonMaps);
-        if (!keepScanning) return false;
-        // Throttle management
-        await delay(randoms[rowIndex % randoms.length]);
-        done++;
-        GenericFetchAndSaveBackend.renderScanProgress(done, totalRequests);
-      }
-      rowIndex++;
-    }
-    return true;
-  }
-
-  private async scanDungeonTile(
-    worldNumber: number,
-    x: number,
-    y: number,
-    step: number,
-    dungeonMaps: DungeonMap[],
-  ): Promise<boolean> {
-    const json = `"KID":${worldNumber},"AX1":${x},"AY1":${y},"AX2":${x + step},"AY2":${y + step}`;
-    const url: string = encodeURI(this.BASE_API_URL + 'gaa/' + json);
-    try {
-      const response = await axios.get(url);
-      const data = response.data;
-      if (data?.['return_code'] == '0') {
-        GenericFetchAndSaveBackend.appendDungeons(data, dungeonMaps);
-        return true;
-      }
-      console.error('Invalid response for URL:', url, data);
-      console.error('Waiting 3 seconds before retrying...');
-      await this.sleep(3000);
-      // We retry once if the response is invalid, as it can be a temporary issue
-      const retryResponse = await axios.get(url);
-      const retryData = retryResponse.data;
-      if (retryData?.['return_code'] == '0') {
-        GenericFetchAndSaveBackend.appendDungeons(retryData, dungeonMaps);
+  private async scanDungeonKingdoms(plans: DungeonScanPlan[], auto: boolean): Promise<Map<number, DungeonMap[]>> {
+    const dungeonsByKid = new Map<number, DungeonMap[]>();
+    for (const [index, plan] of plans.entries()) {
+      if (index === 0) {
+        console.log(describeWholeScan(plans));
       } else {
-        console.error('Retry failed for URL:', url, retryData);
+        console.log(`Waiting ${formatDuration(KINGDOM_COOLDOWN_MS)} before world ${plan.kid}...`);
+        await this.sleep(KINGDOM_COOLDOWN_MS);
       }
-      return true;
-    } catch (err) {
-      console.error('Error on URL:', url, err);
-      this.DB_UPDATES.criticalErrors++;
-      if (this.DB_UPDATES.criticalErrors >= 10) {
-        console.error('Too many errors encountered. Aborting dungeon retrieval.');
-        return false;
+      console.log(describeKingdomScan(plan));
+      const isConfirmed = (auto && index > 0) || (await this.askConfirmation('Do you want to proceed? (yes/no) '));
+      if (!isConfirmed) {
+        Utils.logMessage(`Stopped by the operator before world ${plan.kid}. Scanned worlds: ${dungeonsByKid.size}.`);
+        break;
       }
-      return true;
+      dungeonsByKid.set(plan.kid, await this.scanDungeonKingdom(plan));
     }
+    return dungeonsByKid;
   }
 
-  private async insertDungeonRows(worldNumber: number, dungeonMaps: DungeonMap[]): Promise<void> {
+  private async scanDungeonKingdom(plan: DungeonScanPlan): Promise<DungeonMap[]> {
+    const dungeons: DungeonMap[] = [];
+    const start = Date.now();
+    for (const [index, tile] of plan.tiles.entries()) {
+      const sentAt = Date.now();
+      dungeons.push(...(await this.fetchDungeonInitTile(plan, tile)));
+      GenericFetchAndSaveBackend.renderScanProgress(index + 1, plan.tiles.length);
+      await this.sleep(Math.max(0, tile.intervalMs - (Date.now() - sentAt)));
+    }
+    console.log(`\nWorld ${plan.kid}: ${dungeons.length} dungeons found in ${formatDuration(Date.now() - start)}`);
+    return dungeons;
+  }
+
+  private async fetchDungeonInitTile(plan: DungeonScanPlan, { x, y }: DungeonScanTile): Promise<DungeonMap[]> {
+    const step = plan.zone - 1;
+    const json = `"KID":${plan.kid},"AX1":${x},"AY1":${y},"AX2":${x + step},"AY2":${y + step}`;
+    const url = encodeURI(this.BASE_API_URL + 'gaa/' + json);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      if (attempt > 1) await this.sleep(3000);
+      const { data } = await axios.get(url);
+      if (data?.['return_code'] == '0') {
+        const dungeons: DungeonMap[] = [];
+        GenericFetchAndSaveBackend.appendDungeons(data, dungeons);
+        return dungeons;
+      }
+    }
+    throw new Error(`world ${plan.kid}, tile ${x}:${y} was refused or never answered`);
+  }
+
+  private async storeDungeonKingdoms(dungeonsByKid: Map<number, DungeonMap[]>): Promise<void> {
+    if (dungeonsByKid.size === 0) return;
+    const client = await this.getPool().connect();
+    try {
+      await client.query('BEGIN');
+      for (const [kid, dungeons] of dungeonsByKid) {
+        await this.insertDungeonRows(kid, dungeons, (sql, params) => client.query(sql, params));
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    const total = [...dungeonsByKid.values()].reduce((sum, dungeons) => sum + dungeons.length, 0);
+    console.log(`${total} dungeons stored for worlds ${[...dungeonsByKid.keys()].join(', ')}`);
+  }
+
+  private async insertDungeonRows(
+    worldNumber: number,
+    dungeonMaps: DungeonMap[],
+    runQuery: (sql: string, params: any[]) => Promise<unknown> = (sql, params) => this.pgSqlQuery(sql, params),
+  ): Promise<void> {
     const CHUNK_SIZE = 500;
     const chunks = this.chunkArray(dungeonMaps, CHUNK_SIZE);
     for (const chunk of chunks) {
@@ -2444,7 +2344,7 @@ export class GenericFetchAndSaveBackend {
         .map((dungeon, i) => {
           const baseIndex = i * 4;
           const coordinates = dungeon.coordinates;
-          const global_available_at = new Date(Date.now() + dungeon.time * 1000);
+          const global_available_at = new Date(dungeon.updatedAt.getTime() + dungeon.time * 1000);
 
           values.push(worldNumber, coordinates[0], coordinates[1], global_available_at);
 
@@ -2452,7 +2352,7 @@ export class GenericFetchAndSaveBackend {
         })
         .join(', ');
 
-      await this.pgSqlQuery(
+      await runQuery(
         `INSERT INTO dungeons (kid, position_x, position_y, global_available_at) VALUES ${placeholders} ON CONFLICT DO NOTHING`,
         values,
       );
@@ -5246,9 +5146,10 @@ export class GenericFetchAndSaveBackend {
 
     return new Promise((resolve) => {
       rl.question(question, (answer) => {
-        rl.close();
         resolve(answer.trim().toLowerCase() === 'y' || answer.trim().toLowerCase() === 'yes');
+        rl.close();
       });
+      rl.on('close', () => resolve(false));
     });
   }
 
