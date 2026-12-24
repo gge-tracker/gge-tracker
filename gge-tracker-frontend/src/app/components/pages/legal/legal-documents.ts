@@ -89,7 +89,7 @@ export const LEGAL_NOTICE: LegalDocument = {
 export const PRIVACY_POLICY: LegalDocument = {
   id: 'privacy',
   titleKey: 'privacy.title',
-  updatedOn: '2026-12-23',
+  updatedOn: '2026-12-24',
   introKeys: ['privacy.intro'],
   sections: [
     {
