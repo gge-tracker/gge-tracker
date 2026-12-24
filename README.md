@@ -181,6 +181,19 @@ cd empire-api && npm test
 cd gge-tracker-fetcher && npm test
 ```
 
+### Security checks
+
+The same script runs on your machine and in CI (`gge-tracker-security.yml`). It downloads a pinned, checksum-verified
+[Trivy](https://trivy.dev) (Linux x86_64) and fails on high or critical findings that already have a fix.
+
+```bash
+./gge-tracker-tools/security-check.sh                      # packages, Dockerfiles and secrets, a few seconds
+./gge-tracker-tools/security-check.sh images [service...]  # builds the production images and scans them
+./gge-tracker-tools/security-check.sh third-party          # published images (Postgres, Redis, ...), report only
+```
+
+Renovate (`renovate.json`) proposes the updates every Monday on the `feature/dev-rc*` branches.
+
 ## Contributing
 
 Contributions are welcome!
