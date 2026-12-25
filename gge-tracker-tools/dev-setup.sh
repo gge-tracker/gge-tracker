@@ -55,6 +55,13 @@ for file in instances credentials; do
   done
 done
 
+if [ -d gge-tracker-backend-api/dist ]; then
+  ok "gge-tracker-backend-api/dist exists, left alone"
+else
+  mkdir gge-tracker-backend-api/dist
+  made "gge-tracker-backend-api/dist"
+fi
+
 if [ -e gge-tracker-internal-scraping/.env ]; then
   ok "gge-tracker-internal-scraping/.env exists, left alone"
 else
