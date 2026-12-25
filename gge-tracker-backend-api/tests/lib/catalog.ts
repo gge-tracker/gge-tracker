@@ -156,14 +156,14 @@ export const CATALOG: Endpoint[] = [
   { id: 'servers-catalog', method: 'GET', scope: 'public', path: () => '/servers/catalog', okStatuses: [200], kind: 'any' },
 
   // Assets (public, rate-limit bypass)
-  { id: 'assets-items', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/items', okStatuses: [200], kind: 'any' },
+  { id: 'assets-items', snapshot: 'external', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/items', okStatuses: [200], kind: 'any', shapeKeys: ['buildings', 'constructionItems', 'effectCaps', 'effects', 'effecttypes', 'equipments', 'versionInfo', 'worldmapskins'] },
   { id: 'assets-image', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/images/keepbuildinglevel8.jpg', okStatuses: [200, 404], kind: 'any', fuzzPathParamIndex: 3 },
   { id: 'assets-image-variant', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/images/castlewall.jpg' + q({ level: '3', type: 'gate', quality: 'basic' }), okStatuses: [200, 404], kind: 'any', fuzzQuery: ['level', 'type', 'quality'] },
   { id: 'assets-common', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/common/keepbuildinglevel8.json', okStatuses: [200, 404], kind: 'any', fuzzPathParamIndex: 3 },
   { id: 'assets-update', method: 'PUT', scope: 'public', token: true, path: () => '/assets/update/not-a-valid-token', okStatuses: [400, 401, 403, 404] },
 
   // Languages (public, bypass)
-  { id: 'languages', method: 'GET', scope: 'public', bypass: true, path: () => '/languages/en', okStatuses: [200], kind: 'any', fuzzPathParamIndex: 2 },
+  { id: 'languages', snapshot: 'external', method: 'GET', scope: 'public', bypass: true, path: () => '/languages/en', okStatuses: [200], kind: 'any', shapeKeys: ['@metadata', 'kingdomName_Classic', 'kingdomName_Icecream'], fuzzPathParamIndex: 2 },
 
   // Mini-games (protected)
   { id: 'minigame-daily', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/mini-games/daily', okStatuses: [200, 404], needs: ['server'] },
@@ -867,9 +867,9 @@ export const CATALOG: Endpoint[] = [
 
   // Statistics (public)
   { id: 'stats-player', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
-  { id: 'stats-alliance', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
+  { id: 'stats-alliance', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
   { id: 'stats-alliance-trimmed', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}` + q({ events: 'player_might_history,player_loot_history', limit: 5 }), okStatuses: [200, 400, 404], needs: ['server', 'alliance'], fuzzQuery: ['events', 'limit'] },
-  { id: 'stats-alliance-pulse', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}/pulse`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
+  { id: 'stats-alliance-pulse', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}/pulse`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
   { id: 'stats-ranking-player', method: 'GET', scope: 'public', path: (s) => `/statistics/ranking/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
   { id: 'stats-player-event-duration', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/player_event_nomad_history/30`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
   { id: 'stats-player-trimmed', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}` + q({ events: 'player_might_history,player_loot_history', since: 30, limit: 50, dedup: 1 }), okStatuses: [200, 400, 404], needs: ['server', 'player'], fuzzQuery: ['events', 'since', 'limit', 'dedup'] },
