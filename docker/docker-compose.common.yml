@@ -54,6 +54,10 @@ services:
       - "effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-4GB}"
       - "-c"
       - "maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-64MB}"
+      - "-c"
+      - "work_mem=${PG_WORK_MEM:-4MB}"
+      - "-c"
+      - "max_wal_size=${PG_MAX_WAL_SIZE:-1GB}"
     environment:
       POSTGRES_DB: ${SQL_DATABASE}
       POSTGRES_USER: ${SQL_USER}
@@ -79,10 +83,12 @@ services:
       - CLICKHOUSE_S3_ACCESS_KEY=${CLICKHOUSE_S3_ACCESS_KEY:-}
       - CLICKHOUSE_S3_SECRET_KEY=${CLICKHOUSE_S3_SECRET_KEY:-}
       - CLICKHOUSE_STORAGE=${CLICKHOUSE_STORAGE}
+      - CLICKHOUSE_MAX_SERVER_MEMORY=${CLICKHOUSE_MAX_SERVER_MEMORY:-0}
     volumes:
       - clickhouse_data:/var/lib/clickhouse
       - ./../database/conf/clickhouse_${CLICKHOUSE_STORAGE}.xml:/etc/clickhouse-server/config.d/s3.xml:ro
       - ./../database/conf/clickhouse_logs.xml:/etc/clickhouse-server/config.d/logs.xml:ro
+      - ./../database/conf/clickhouse_memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
     healthcheck:
       test: ["CMD-SHELL", "clickhouse-client --user=${CLICKHOUSE_USER} --password=${CLICKHOUSE_PASSWORD} --query='SELECT 1'"]
       interval: 10s
