@@ -1,9 +1,24 @@
-<app-realm-map-shell [points]="points()" [extent]="extent" [gridStep]="100" [field]="realm().field"
-  [ground]="realm().ground" [origin]="origin()" [originQuery]="originQuery()" [rings]="rings"
-  [selectedId]="selectedId()" [legend]="legend()" [nearest]="nearest()" [loading]="loading()"
-  [lastScanAt]="lastScanAt()" (pointSelected)="selectedId.set($event)" (locate)="onLocate($event)"
-  (clearOrigin)="onClearOrigin()" (toggleGroup)="toggleKey($event)" (toggleItem)="toggleKey($event)"
-  (refresh)="reload()">
+<app-realm-map-shell
+  [points]="points()"
+  [extent]="extent"
+  [gridStep]="100"
+  [field]="realm().field"
+  [ground]="realm().ground"
+  [origin]="origin()"
+  [originQuery]="originQuery()"
+  [rings]="rings"
+  [selectedId]="selectedId()"
+  [legend]="legend()"
+  [nearest]="nearest()"
+  [loading]="loading()"
+  [lastScanAt]="lastScanAt()"
+  (pointSelected)="selectedId.set($event)"
+  (locate)="onLocate($event)"
+  (clearOrigin)="onClearOrigin()"
+  (toggleGroup)="toggleKey($event)"
+  (toggleItem)="toggleKey($event)"
+  (refresh)="reload()"
+>
   <ng-container ngProjectAs="[map-detail]">
     @if (selected(); as dungeon) {
     <div class="rmd">
@@ -59,6 +74,13 @@
         <dd class="rmd-mono">{{ dungeon.availableDurationSeconds | duration }}</dd>
         }
       </dl>
+      @if (stateOf(dungeon) === 'ready' || isAttacked(dungeon)) {
+      <button type="button" class="rmd-mark" [class.rmd-mark--on]="isAttacked(dungeon)"
+        [attr.aria-pressed]="isAttacked(dungeon)" (click)="toggleAttacked(dungeon)">
+        <svg class="rmd-mark-icon" [lucideIcon]="isAttacked(dungeon) ? CircleCheck : Circle"></svg>
+        {{ (isAttacked(dungeon) ? 'Attaquée' : 'Marquer comme attaquée') | translate }}
+      </button>
+      }
     </div>
     }
   </ng-container>

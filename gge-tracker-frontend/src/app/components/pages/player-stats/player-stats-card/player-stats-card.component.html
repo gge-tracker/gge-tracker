@@ -1,5 +1,9 @@
-<app-stats-panel [title]="title()" [subtitle]="subtitle() ?? ''" [accent]="backgroundColour()"
-  [bannerImage]="backgroundIconImage()">
+<app-stats-panel
+  [title]="title()"
+  [subtitle]="subtitle() ?? ''"
+  [accent]="backgroundColour()"
+  [bannerImage]="backgroundIconImage()"
+>
   <ul class="nav nav-tabs mt-3 ps-3 align-items-center">
     @for (chart of charts() | keyvalue: originalOrder; track chart.key) {
       <li class="nav-item">
@@ -47,14 +51,27 @@
         <ng-container *ngTemplateOutlet="loadingChart"></ng-container>
       }
       @if (chart.value && chart.value.series && selectedTab === chart.key && isBrowser) {
-        <app-charts-wrapper #chartComp
-          [ngClass]="isReady ? '' : 'opacity-0'" [series]="chart.value.series" [annotations]="chart.value.annotations || {}"
-          [chart]="chart.value.chart" [xaxis]="chart.value.xaxis" [yaxis]="chart.value.yaxis"
-          [dataLabels]="chart.value.dataLabels" [plotOptions]="chart.value.plotOptions" [labels]="chart.value.labels || []"
-          [grid]="chart.value.grid" [colors]="chart.value.colors" [markers]="chart.value.markers || {}"
-          [fill]="chart.value.fill" [stroke]="chart.value.stroke" [title]="chart.value.title"
-          [tooltip]="chart.value.tooltip" [legend]="chart.value.legend"
-        (chartComponentOutput)="onChartComponentInitialized($event)"></app-charts-wrapper>
+        <app-charts-wrapper
+          #chartComp
+          [ngClass]="isReady ? '' : 'opacity-0'"
+          [series]="chart.value.series"
+          [annotations]="chart.value.annotations || {}"
+          [chart]="chart.value.chart"
+          [xaxis]="chart.value.xaxis"
+          [yaxis]="chart.value.yaxis"
+          [dataLabels]="chart.value.dataLabels"
+          [plotOptions]="chart.value.plotOptions"
+          [labels]="chart.value.labels || []"
+          [grid]="chart.value.grid"
+          [colors]="chart.value.colors"
+          [markers]="chart.value.markers || {}"
+          [fill]="chart.value.fill"
+          [stroke]="chart.value.stroke"
+          [title]="chart.value.title"
+          [tooltip]="chart.value.tooltip"
+          [legend]="chart.value.legend"
+          (chartComponentOutput)="onChartComponentInitialized($event)"
+        ></app-charts-wrapper>
       }
       @if (chart.value && chart.value.series && selectedTab === chart.key && isBrowser && isReady) {
         <div class="text-center"

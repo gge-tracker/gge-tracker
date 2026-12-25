@@ -58,7 +58,8 @@ export class FakeGameApi {
     const callIndex = this.counters.get(request.command) ?? 0;
     this.counters.set(request.command, callIndex + 1);
     if (!handler) return { status: 200, data: unknownCommand(request) };
-    return { status: 200, data: handler(request, callIndex) };
+    const data = handler(request, callIndex);
+    return { status: 200, data: request.command === 'gaa' ? keepStormObjectsInArea(request, data) : data };
   }
 
   private parse(url: string): ApiRequest {
@@ -130,6 +131,27 @@ export const STORM_BORDER_OBJECT = 31;
 
 export function stormArea(objects: unknown[][]): Record<string, unknown> {
   return { return_code: '0', content: { AI: objects } };
+}
+
+export function stormBorder(): unknown[] {
+  return [STORM_BORDER_OBJECT, null, null];
+}
+
+export function misdeliveredStormArea(objects: unknown[][]): Record<string, unknown> {
+  return { ...stormArea(objects), misdelivered: true };
+}
+
+function keepStormObjectsInArea(request: ApiRequest, data: any): unknown {
+  const { KID, AX1, AY1, AX2, AY2 } = request.parameters;
+  if (Number(KID) !== 4 || !Array.isArray(data?.content?.AI)) return data;
+  if (data.misdelivered) return { return_code: data.return_code, content: data.content };
+  const placed = (object: unknown[]): unknown[] =>
+    object[1] === null ? [object[0], Number(AX1), Number(AY1), ...object.slice(3)] : object;
+  const inArea = (object: unknown[]): boolean => {
+    const [x, y] = [Number(object[1]), Number(object[2])];
+    return x >= Number(AX1) && x <= Number(AX2) && y >= Number(AY1) && y <= Number(AY2);
+  };
+  return { ...data, content: { ...data.content, AI: data.content.AI.map(placed).filter(inArea) } };
 }
 
 export function stormFort(x: number, y: number, { locked = false } = {}): unknown[] {

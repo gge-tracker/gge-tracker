@@ -377,6 +377,115 @@ export const options = {
             },
           },
         },
+        RealtimeRankingRow: {
+          type: 'object',
+          required: ['rank', 'points', 'player_id', 'player_name', 'tracked', 'gained_since_reading', 'past'],
+          properties: {
+            rank: { type: 'integer', description: 'Rank in the bracket (live) or among the filtered readers (hourly)' },
+            overall_rank: { type: 'integer', nullable: true, description: 'Hourly only: rank among every participant' },
+            points: { type: 'number' },
+            player_id: { type: 'string', description: 'Player ID carrying its server code' },
+            player_name: { type: 'string' },
+            level: { type: 'integer', nullable: true },
+            legendary_level: { type: 'integer', nullable: true },
+            might: { type: 'number', nullable: true },
+            alliance_id: { type: 'string', nullable: true },
+            alliance_name: { type: 'string', nullable: true },
+            castle: {
+              type: 'object',
+              nullable: true,
+              description: 'Live only: the main castle in the green kingdom',
+              properties: { x: { type: 'integer' }, y: { type: 'integer' } },
+            },
+            tracked: { type: 'boolean', description: 'Whether GGE Tracker has a player page for this player' },
+            gained_since_reading: {
+              type: 'number',
+              nullable: true,
+              description: 'Live: points since the last stored hourly reading. Hourly: points since the reading before',
+            },
+            progress: {
+              type: 'object',
+              nullable: true,
+              description: 'Live only, while the event runs: the stored readings of this occurrence',
+              properties: {
+                last_reading_at: { type: 'string', format: 'date-time' },
+                last_reading_points: { type: 'number' },
+                points_per_hour: { type: 'number', nullable: true },
+                pace_since: { type: 'string', format: 'date-time', nullable: true },
+                series: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: { at: { type: 'string', format: 'date-time' }, points: { type: 'number' } },
+                  },
+                },
+              },
+            },
+            past: {
+              type: 'object',
+              nullable: true,
+              description: 'Best score and attendance over the last completed occurrences',
+              properties: {
+                best_points: { type: 'number' },
+                occurrences_played: { type: 'integer' },
+                occurrences_count: { type: 'integer' },
+              },
+            },
+          },
+        },
+        RealtimeOccurrencePeriod: {
+          type: 'object',
+          required: ['started_at', 'ended_at', 'running'],
+          properties: {
+            started_at: { type: 'string', format: 'date-time' },
+            ended_at: { type: 'string', format: 'date-time', description: 'The last reading' },
+            running: { type: 'boolean' },
+          },
+        },
+        RealtimeOccurrence: {
+          type: 'object',
+          required: ['started_at', 'ended_at', 'running', 'readings'],
+          properties: {
+            started_at: { type: 'string', format: 'date-time' },
+            ended_at: { type: 'string', format: 'date-time', description: 'The last reading' },
+            running: { type: 'boolean' },
+            readings: { type: 'array', items: { type: 'string', format: 'date-time' } },
+          },
+        },
+        RealtimeWorldEdition: {
+          type: 'object',
+          required: ['started_at', 'ended_at', 'running', 'servers'],
+          properties: {
+            started_at: { type: 'string', format: 'date-time' },
+            ended_at: { type: 'string', format: 'date-time', description: 'The last reading of any server' },
+            running: { type: 'boolean' },
+            servers: { type: 'integer', description: 'Servers that stored a reading of this edition' },
+          },
+        },
+        RealtimeWorldRow: {
+          type: 'object',
+          required: ['rank', 'points', 'server', 'player_id', 'player_name', 'tracked'],
+          properties: {
+            rank: { type: 'integer' },
+            server_rank: { type: 'integer', description: 'Rank among the players of the same server' },
+            edition_started_at: {
+              type: 'string',
+              format: 'date-time',
+              description: 'Hall of fame only: the edition of the best score',
+            },
+            points: { type: 'number' },
+            server: { type: 'string', nullable: true },
+            player_id: { type: 'string' },
+            player_name: { type: 'string', nullable: true, description: 'Null for a player no longer tracked' },
+            level: { type: 'integer', nullable: true },
+            legendary_level: { type: 'integer', nullable: true },
+            might: { type: 'number', nullable: true },
+            might_all_time: { type: 'number', nullable: true },
+            alliance_id: { type: 'string', nullable: true },
+            alliance_name: { type: 'string', nullable: true },
+            tracked: { type: 'boolean' },
+          },
+        },
         Pagination: {
           type: 'object',
           properties: {
@@ -442,6 +551,10 @@ export const options = {
               },
             },
           },
+        },
+        RealtimeQuotaExceeded: {
+          description: 'More than the allowed live ranking requests in one second; retry after Retry-After seconds',
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
         },
         ServiceUnavailable: {
           description: 'A third-party service this route depends on did not answer',

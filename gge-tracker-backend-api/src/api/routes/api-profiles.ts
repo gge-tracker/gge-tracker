@@ -336,7 +336,7 @@ export abstract class ApiProfiles implements ApiHelper {
     context: ProfileContext,
     subject: string,
   ): Promise<boolean> {
-    const dataVersion = await ApiHelper.getCacheVersion(ApiHelper.redisClient, context.server);
+    const dataVersion = await ApiHelper.getLiveAwareVersion(ApiHelper.redisClient, context.server);
     const key = this.cacheKey(context, subject, dataVersion);
     if (
       HttpCache.handleConditional(request, response, {
@@ -360,7 +360,7 @@ export abstract class ApiProfiles implements ApiHelper {
     subject: string,
     profile: Record<string, unknown>,
   ): Promise<void> {
-    const dataVersion = await ApiHelper.getCacheVersion(ApiHelper.redisClient, context.server);
+    const dataVersion = await ApiHelper.getLiveAwareVersion(ApiHelper.redisClient, context.server);
     void ApiHelper.updateCache(this.cacheKey(context, subject, dataVersion), profile, this.CACHE_TTL_SECONDS);
     response.status(ApiHelper.HTTP_OK).send(profile);
   }

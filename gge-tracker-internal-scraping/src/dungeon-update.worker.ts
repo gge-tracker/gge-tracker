@@ -8,6 +8,7 @@
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
 import { BridgeStatus, isSocketDown, readBridgeStatus, reportDisconnectedAccount } from './bridge-status';
+import { DungeonDiscoveryBacklog } from './dungeon-discovery-backlog';
 import { FailureStreaks } from './failure-streaks';
 import { GenericFetchAndSaveBackend } from './main';
 import { ScrapingServer, readScrapingServers } from './servers-file';
@@ -18,6 +19,8 @@ export type ServerConfig = ScrapingServer;
 const INTERVAL_MS = Number(process.env.INTERVAL_MS || 90_000);
 const BASE_API_HOST = 'http://empire-api-realtime:3000';
 const failedSweeps = new FailureStreaks('Dungeon cooldown sweep', '432');
+const failedDiscoveries = new FailureStreaks('Weekly dungeon discovery', '433');
+const discoveryBacklog = new DungeonDiscoveryBacklog();
 
 const colors = {
   gray: (type: string): string => `\x1b[90m${type}\x1b[0m`,
@@ -90,11 +93,11 @@ async function processServer(
   let discoveryAttempted = false;
   let discoveryCompleted = false;
   try {
-    if ((await backend.isDungeonDiscoveryDue()) && claimDiscovery()) {
+    const isDue = !discoveryBacklog.isWaiting(server.name) && (await backend.isDungeonDiscoveryDue());
+    if (isDue && claimDiscovery()) {
       logStep(`${server.name} is due for the weekly dungeon discovery`);
       discoveryAttempted = true;
-      discoveryCompleted = await backend.discoverNewDungeons();
-      if (!discoveryCompleted) logWarn(`${server.name} discovery incomplete, it stays due`);
+      discoveryCompleted = await runDiscovery(backend, server.name);
     }
     await backend.updateDungeonsList();
     const failure = backend.lastJobFailure?.failureReason ?? null;
@@ -111,6 +114,21 @@ async function processServer(
   } finally {
     await safeCloseConnections(backend);
   }
+}
+
+async function runDiscovery(backend: GenericFetchAndSaveBackend, server: string): Promise<boolean> {
+  const week = backend.dungeonDiscoveryWeek;
+  const watched = { name: server, alertAfterFailures: null };
+  if (await backend.discoverNewDungeons(discoveryBacklog.squaresLeft(server, week))) {
+    discoveryBacklog.clear(server);
+    failedDiscoveries.recordSuccess(watched);
+    return true;
+  }
+  const left = backend.dungeonSquaresLeft;
+  discoveryBacklog.postpone(server, week, left);
+  failedDiscoveries.recordFailure(watched, backend.lastJobFailure?.failureReason ?? 'another dungeon job was running');
+  logWarn(`${server} discovery incomplete, ${left.length} square(s) left, next try in an hour`);
+  return false;
 }
 
 async function safeCloseConnections(backend: GenericFetchAndSaveBackend): Promise<void> {

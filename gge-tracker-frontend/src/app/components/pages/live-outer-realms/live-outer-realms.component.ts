@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { GameSwitchComponent } from '@ggetracker-components/game-switch/game-switch.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { MyStandingComponent } from '@ggetracker-components/my-standing/my-standing.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
@@ -66,6 +67,7 @@ interface GenericChartConfig {
     NgLabelTemplateDirective,
     NgOptionTemplateDirective,
     MyStandingComponent,
+    GuideVideosComponent,
   ],
   templateUrl: './live-outer-realms.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -399,16 +401,6 @@ export class LiveOuterRealmsComponent extends GenericComponent {
 
   public navigateTo(page: number): void {
     void this.loadData(page);
-  }
-
-  public previousPage(): void {
-    if (this.pagination.current_page > 1) void this.loadData(this.pagination.current_page - 1);
-  }
-
-  public nextPage(): void {
-    if (this.pagination.current_page < this.pagination.total_pages) {
-      void this.loadData(this.pagination.current_page + 1);
-    }
   }
 
   private async loadMyRow(): Promise<void> {

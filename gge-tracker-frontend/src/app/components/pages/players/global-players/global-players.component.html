@@ -1,8 +1,15 @@
 <div [ngClass]="{ 'loading': isInLoading }">
-  <app-search-form [formFilters]="filterBadge" filtersModalId="globalPlayersFiltersModal" [isInLoading]="isInLoading" [inputTip]="'Rechercher un joueur' | translate"
-    [defaultSearch]="search" [searchTypes]="{ player: true, alliance: false }"
+  <app-search-form
+    [formFilters]="filterBadge"
+    filtersModalId="globalPlayersFiltersModal"
+    [isInLoading]="isInLoading"
+    [inputTip]="'Rechercher un joueur' | translate"
+    [defaultSearch]="search"
+    [searchTypes]="{ player: true, alliance: false }"
     (searchPlayer)="searchPlayer($event)"
-    [exportDataEnabled]="true" (exportData)="exportData()"></app-search-form>
+    [exportDataEnabled]="true"
+    (exportData)="exportData()"
+  ></app-search-form>
 
   <div class="global-toolbar mt-2">
     <div class="game-filter" role="group">
@@ -20,9 +27,17 @@
   </div>
 
   <div class="flex flex-col justify-between gap-6 mt-2">
-    <app-table [sort]="sort" [reverse]="reverse" [isInLoading]="isInLoading" [maxPage]="maxPage" [page]="page"
-      [search]="search" [headers]="headers" (sortOutput)="sortPlayers($event)" (navigateToPage)="navigateTo($event)"
-      (previousPage)="navigateTo(page - 1)" (nextPage)="navigateTo(page + 1)">
+    <app-table
+      [sort]="sort"
+      [reverse]="reverse"
+      [isInLoading]="isInLoading"
+      [maxPage]="maxPage"
+      [page]="page"
+      [search]="search"
+      [headers]="headers"
+      (sortOutput)="sortPlayers($event)"
+      (pageChange)="navigateTo($event)"
+    >
       @if (players.length === 0 && !isInLoading) {
         <tr>
           <td colspan="12" class="no-data">{{ 'Aucun joueur trouvé' | translate }}</td>
@@ -120,5 +135,9 @@
   </div>
 </div>
 
-<app-global-ranking-filters modalId="globalPlayersFiltersModal" [fields]="filterFields" [applied]="rangeFilters"
-  (apply)="applyRangeFilters($event)"></app-global-ranking-filters>
+<app-global-ranking-filters
+  modalId="globalPlayersFiltersModal"
+  [fields]="filterFields"
+  [applied]="rangeFilters"
+  (apply)="applyRangeFilters($event)"
+></app-global-ranking-filters>

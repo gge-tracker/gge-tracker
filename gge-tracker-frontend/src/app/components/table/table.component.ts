@@ -1,7 +1,22 @@
 import { NgClass, NgTemplateOutlet } from '@angular/common';
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 import { LucideChevronsDown, LucideChevronsUp, LucideChevronsUpDown } from '@ggetracker-components/icon/lucide-icons';
 
 const HEADER_ICON_SIZES: Record<string, { width: number; height: number }> = {
@@ -22,9 +37,16 @@ const HEADER_ICON_SIZES: Record<string, { width: number; height: number }> = {
   '/assets/aquamarine_100.webp': { width: 40, height: 40 },
 };
 
+const DIM_DELAY_MS = 150;
+const DIMMED_OPACITY = 0.45;
+const UNDIMMED_SWAP_OPACITY = 0.7;
+const SWAP_DURATION_MS = 180;
+const SWAP_SHIFT_PX = 8;
+const SWAP_EASING = 'cubic-bezier(0.2, 0.9, 0.2, 1)';
+
 @Component({
   selector: 'app-table',
-  imports: [NgTemplateOutlet, NgClass, TranslatePipe, LucideDynamicIcon],
+  imports: [NgTemplateOutlet, NgClass, TranslatePipe, LucideDynamicIcon, PaginationComponent],
   standalone: true,
   templateUrl: './table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -37,16 +59,30 @@ export class TableComponent {
   public search = input.required<string>();
   public maxPage = input.required<number>();
   public isInLoading = input.required<boolean>();
-  public isPaginationHidden = input<boolean>();
   public headers = input.required<[string, string, string?, boolean?][]>();
   public iconCaptions = input<boolean>(false);
+  public columnWidths = input<(string | null)[]>([]);
   public sortOutput = output<string>();
-  public previousPage = output<void>();
-  public nextPage = output<void>();
-  public navigateToPage = output<number>();
+  public pageChange = output<number>();
   public readonly ChevronsUpDown = LucideChevronsUpDown;
   public readonly ChevronsUp = LucideChevronsUp;
   public readonly ChevronsDown = LucideChevronsDown;
+  public readonly dimmed = signal(false);
+  public readonly settled = signal(false);
+
+  private readonly body = viewChild<ElementRef<HTMLTableSectionElement>>('body');
+  private readonly injector = inject(Injector);
+  private hasLoaded = false;
+  private displayedPage = 0;
+  private dimTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    effect(() => {
+      const loading = this.isInLoading();
+      untracked(() => (loading ? this.startLoading() : this.finishLoading()));
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.dimTimer));
+  }
 
   public headerIconSize(source: string): { width: number; height: number } | undefined {
     return HEADER_ICON_SIZES[source];
@@ -62,20 +98,36 @@ export class TableComponent {
     this.sortOutput.emit(sort);
   }
 
-  public visiblePages(): number[] {
-    const maxPage = this.maxPage();
-    const page = this.page();
-    if (!maxPage) return [];
-    let pageCutLow = Math.max(1, page - 1);
-    let pageCutHigh = Math.min(maxPage, page + 1);
-    if (page === 1) pageCutHigh += 2;
-    if (page === 2) pageCutHigh += 1;
-    if (page === maxPage) pageCutLow -= 2;
-    if (page === maxPage) pageCutLow -= 1;
-    return Array.from({ length: pageCutHigh - pageCutLow + 1 }, (_, index) => pageCutLow + index);
+  private startLoading(): void {
+    if (this.hasLoaded) this.settled.set(true);
+    clearTimeout(this.dimTimer);
+    this.dimTimer = setTimeout(() => this.dimmed.set(true), DIM_DELAY_MS);
   }
 
-  public allPages(): number[] {
-    return Array.from({ length: this.maxPage() || 1 }, (_, index) => index + 1);
+  private finishLoading(): void {
+    clearTimeout(this.dimTimer);
+    const wasDimmed = this.dimmed();
+    this.dimmed.set(false);
+    const direction = Math.sign(this.page() - this.displayedPage);
+    this.displayedPage = this.page();
+    if (!this.hasLoaded) {
+      this.hasLoaded = true;
+      return;
+    }
+    afterNextRender({ write: () => this.playSwap(wasDimmed, direction) }, { injector: this.injector });
+  }
+
+  private playSwap(fromDimmed: boolean, direction: number): void {
+    const body = this.body()?.nativeElement;
+    if (!body?.animate) return;
+    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const shift = reducedMotion ? 0 : direction * SWAP_SHIFT_PX;
+    body.animate(
+      [
+        { opacity: fromDimmed ? DIMMED_OPACITY : UNDIMMED_SWAP_OPACITY, transform: `translateX(${shift}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: SWAP_DURATION_MS, easing: SWAP_EASING },
+    );
   }
 }

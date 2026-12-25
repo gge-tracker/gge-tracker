@@ -255,6 +255,16 @@ describe('updateServerStatistics', () => {
     });
   });
 
+  it('does not count a failure an earlier step already counted', async () => {
+    await withSandbox({}, async (sandbox) => {
+      sandbox.setState('playerLootAndMightPointHistoryList', { 900001: player() });
+      sandbox.setState('DB_UPDATES', { ...sandbox.state<Record<string, number>>('DB_UPDATES'), criticalErrors: 1 });
+      await sandbox.call('updateServerStatistics');
+      assert.deepEqual(sandbox.db.matching(/INSERT INTO server_statistics/), []);
+      assert.equal(sandbox.state('DB_UPDATES').criticalErrors, 1);
+    });
+  });
+
   it('holds up on a whole run built from captured rankings', async () => {
     await withSandbox({}, async (sandbox) => {
       sandbox.api.serveRanking(fixtures.lootHead(), fixtures.might());

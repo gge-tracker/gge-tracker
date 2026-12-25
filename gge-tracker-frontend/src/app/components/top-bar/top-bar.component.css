@@ -79,14 +79,6 @@ a:visited {
   border-radius: 10px;
 }
 
-.breadcrumb-label {
-  color: #6b7280;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .discord-badge {
   background: #5865f2;
   border-radius: 10px;
@@ -338,90 +330,6 @@ a:visited {
   margin: 0.5rem 0;
 }
 
-.advanced-castle-icon {
-  color: #f5c542;
-  font-size: 0.75rem;
-}
-
-.server-badge {
-  font-weight: bold;
-}
-
-.server-dropdown {
-  animation: dropIn 0.2s ease-out;
-  background: #15161e;
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,0.08);
-  box-shadow: 0 2px 15px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.02);
-  left: 50px;
-  max-height: 50vh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  width: max-content;
-  z-index: 50;
-  max-width: clamp(230px, 40vw, 100vw);
-}
-
-.server-dropdown button {
-  align-items: center;
-  background: transparent;
-  border-bottom: 1px solid rgba(255,255,255,0.05);
-  border: none;
-  color: white;
-  cursor: pointer;
-  display: flex;
-  gap: 1.4rem;
-  justify-content: space-between;
-  padding: 0.7rem 0.9rem;
-  transition: background 0.2s ease;
-  width: 100%;
-}
-
-.server-dropdown button:hover {
-  background: rgba(255,255,255,0.06);
-}
-
-.server-dropdown button:last-child {
-  border-bottom: none;
-}
-
-.server-dropdown::-webkit-scrollbar {
-  width: 8px;
-}
-
-.server-dropdown::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.1);
-  border-radius: 6px;
-}
-
-.server-dropdown::-webkit-scrollbar-thumb:hover {
-  background: rgba(255,255,255,0.2);
-}
-
-.server-selector {
-  align-items: center;
-  background: transparent;
-  border: none;
-  color: white;
-  cursor: pointer;
-  display: flex;
-  font-size: 1rem;
-  font-weight: 600;
-  gap: 0.4rem;
-  padding: 0.25rem 0.4rem;
-  transition: color 0.25s ease;
-}
-
-.server-selector .chevron {
-  transition: 0.25s ease;
-}
-
-.server-selector:hover {
-  color: #fbbf24;
-}
-
 .topbar-brand {
   border-radius: 8px;
   display: flex;
@@ -546,18 +454,6 @@ a:visited {
   height: 36px;
 }
 
-@keyframes dropIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 @keyframes fadeInLang {
   from {
     opacity: 0;
@@ -587,10 +483,6 @@ a:visited {
 
   .topbar .gap-4 {
     gap: 0.6rem !important;
-  }
-
-  .breadcrumb-label {
-    display: none;
   }
 
   .topbar-brand img {
@@ -631,7 +523,6 @@ a:visited {
     justify-content: center;
   }
 
-  .server-selector,
   .lang-pill {
     min-height: 44px;
   }

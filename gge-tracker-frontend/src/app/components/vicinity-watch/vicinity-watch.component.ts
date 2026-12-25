@@ -155,7 +155,7 @@ export class VicinityWatchComponent {
       opportunity: entries.filter((entry) => this.matchesTally(entry, 'opportunity')).length,
       fresh: entries.filter((entry) => this.matchesTally(entry, 'fresh')).length,
       neighbours: shown.length,
-      protected: shown.filter((neighbour) => neighbour.in_protection).length,
+      protected: shown.filter((neighbour) => this.isProtected(neighbour)).length,
     };
   });
 
@@ -327,6 +327,15 @@ export class VicinityWatchComponent {
 
   public neighbourDistance(neighbour: ApiVicinityNeighbour): number {
     return this.distanceFromOrigin(neighbour, this.origin());
+  }
+
+  public isProtected(neighbour: ApiVicinityNeighbour): boolean {
+    if (neighbour.protected_until === null) return neighbour.in_protection;
+    return Date.parse(neighbour.protected_until) > Date.now();
+  }
+
+  public protectionJustEnded(neighbour: ApiVicinityNeighbour): boolean {
+    return neighbour.protected_until !== null && Date.parse(neighbour.protected_until) <= Date.now();
   }
 
   public protectionEnd(neighbour: ApiVicinityNeighbour): string {

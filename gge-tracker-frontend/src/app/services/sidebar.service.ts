@@ -8,8 +8,6 @@ export class SidebarService {
   private static readonly OVERLAY_MAX_WIDTH = 1200;
   public _isSidebarOpen = new BehaviorSubject<boolean>(true);
   public isSidebarOpen$ = this._isSidebarOpen.asObservable();
-  public _isServerMenuOpen = new BehaviorSubject<boolean>(false);
-  public isServerMenuOpen$ = this._isServerMenuOpen.asObservable();
   public _isLanguageMenuOpen = new BehaviorSubject<boolean>(false);
   public isLanguageMenuOpen$ = this._isLanguageMenuOpen.asObservable();
   public _searchQuery = new BehaviorSubject<string>('');
@@ -50,20 +48,8 @@ export class SidebarService {
     document.body.classList.remove('no-scroll');
   }
 
-  public closeServerMenu(): void {
-    this._isServerMenuOpen.next(false);
-  }
-
   public isSidebarOpen(): boolean {
     return this._isSidebarOpen.value;
-  }
-
-  public toggleServerMenu(): void {
-    this._isServerMenuOpen.next(!this._isServerMenuOpen.value);
-  }
-
-  public isServerMenuOpen(): boolean {
-    return this._isServerMenuOpen.value;
   }
 
   private updateSidebarState(state: boolean): void {

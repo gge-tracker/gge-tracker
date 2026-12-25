@@ -1,7 +1,9 @@
-import { DatePipe, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
+import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.component';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
 import { SelectComponent } from '@ggetracker-components/select/select.component';
@@ -21,6 +23,8 @@ import { CooldownPipe } from '@ggetracker-pipes/cooldown.pipe';
 import { DurationPipe } from '@ggetracker-pipes/duration.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
+import { AttackMarksService, AttackMarkTarget } from '@ggetracker-services/attack-marks.service';
+import { AttackMarkToggleComponent } from '@ggetracker-components/attack-mark-toggle/attack-mark-toggle.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideMessageCircleQuestionMark, LucideSearch, LucideX } from '@ggetracker-components/icon/lucide-icons';
@@ -29,12 +33,24 @@ import {
   DungeonAttackHistoryComponent,
   DungeonLocation,
 } from './dungeon-attack-history/dungeon-attack-history.component';
+import { DEFAULT_ATTACK_PERIOD } from './attack-period-switch/attack-period-switch.component';
+import { DungeonAttackersComponent } from './dungeon-attackers/dungeon-attackers.component';
 import Modal from 'bootstrap/js/src/modal.js';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
+
+const RANK_COLUMN_WIDTH = '56px';
+const DUNGEON_COLUMN_WIDTHS: Record<string, string> = {
+  position: '152px',
+  distance: '96px',
+  state: '24%',
+  availableDurationSeconds: '136px',
+  attacked: '104px',
+};
 
 @Component({
   selector: 'app-tracker',
   imports: [
+    GuideVideosComponent,
     ServerUnavailableNoticeComponent,
     PunctuationPipe,
     NgClass,
@@ -46,12 +62,14 @@ import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
     CooldownPipe,
     DurationPipe,
     FormsModule,
-    DatePipe,
+    TimeAgoComponent,
     ModalFormGroupComponent,
     DungeonMapComponent,
     DungeonAttackHistoryComponent,
+    DungeonAttackersComponent,
     ViewSwitchComponent,
     LayeredSceneComponent,
+    AttackMarkToggleComponent,
   ],
   standalone: true,
   templateUrl: './tracker.component.html',
@@ -71,6 +89,8 @@ export class TrackerComponent extends GenericComponent {
   public mapFocus: DungeonMapFocus | null = null;
   public historyPlayerId: number | null = null;
   public selectedPlayerName: string | null = null;
+  public attackPeriod = DEFAULT_ATTACK_PERIOD;
+  public attackersOpenCount = 0;
   public readonly Search = LucideSearch;
   public readonly X = LucideX;
   public readonly MessageCircleQuestionMark = LucideMessageCircleQuestionMark;
@@ -84,6 +104,7 @@ export class TrackerComponent extends GenericComponent {
   public maxPage: number | null = null;
   public page = 1;
   public headers: [string, string, string, boolean][] = [];
+  public columnWidths: (string | null)[] = [];
   public dungeons: Dungeon[] = [];
   public dungeonsMeta: ApiDungeonsMetaResponse | null = null;
   public filterByPlayerName: string | null = null;
@@ -103,6 +124,7 @@ export class TrackerComponent extends GenericComponent {
   public selectedRealm: string[] = ['2'];
   public filterByKid: string[] = ['2'];
   private readonly localStorage = inject(LocalStorageService);
+  private readonly attackMarks = inject(AttackMarksService);
   private isListStale = false;
 
   constructor() {
@@ -161,6 +183,16 @@ export class TrackerComponent extends GenericComponent {
     }
   }
 
+  public openAttackers(): void {
+    this.attackersOpenCount++;
+    this.showAttackers();
+  }
+
+  public backToAttackers(): void {
+    if (this.attackersOpenCount === 0) this.attackersOpenCount++;
+    this.showAttackers();
+  }
+
   public openAttackHistory(attacker: { playerId: string; playerName: string }): void {
     this.selectAttackHistoryPlayer(Number(attacker.playerId), attacker.playerName);
     const modal = document.querySelector('#dungeonHistoryModal');
@@ -179,33 +211,11 @@ export class TrackerComponent extends GenericComponent {
     return this.serverService.xmlServers.filter((s) => s.fortress).map((s) => s.name);
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page++;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const dungeons = data.data;
-    this.dungeons = this.mapDungeonsFromApi(dungeons, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.isInLoading = false;
-  }
-
   public changeState(input: string | null): void {
     const targetItem = Object.entries(this.states)
       .map(this.mapStateEntry)
       .find((item) => item.value === input);
     if (targetItem) this.onStateChange(targetItem.label as keyof typeof this.states);
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page--;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const dungeons = data.data;
-    this.dungeons = this.mapDungeonsFromApi(dungeons, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.isInLoading = false;
   }
 
   public async navigateTo(page: number): Promise<void> {
@@ -340,12 +350,25 @@ export class TrackerComponent extends GenericComponent {
     return availableAt > now;
   }
 
+  public isAttacked(dungeon: Dungeon): boolean {
+    return this.attackMarks.isAttacked('dungeon', this.markTarget(dungeon));
+  }
+
+  public toggleAttacked(dungeon: Dungeon): void {
+    this.attackMarks.toggle('dungeon', this.markTarget(dungeon));
+  }
+
   public onStateChange(state: keyof typeof this.states): void {
     this.selectedState = state;
     this.filterByAttackCooldown = this.states[state];
     this.localStorage.setItem('selectedState', state);
     this.page = 1;
     void this.getData();
+  }
+
+  private showAttackers(): void {
+    this.historyPlayerId = null;
+    this.selectedPlayerName = null;
   }
 
   private clearOrigin(): void {
@@ -495,6 +518,13 @@ export class TrackerComponent extends GenericComponent {
     return { label, value: String(value) };
   }
 
+  private markTarget(dungeon: Dungeon): AttackMarkTarget {
+    return {
+      key: `${dungeon.kid}:${dungeon.positionX}:${dungeon.positionY}`,
+      availableAt: new Date(dungeon.effectiveCooldownUntil).getTime(),
+    };
+  }
+
   private mapDungeonsFromApi(dungeons: ApiDungeonsResponse, rankFunction: (rank: number) => number): Dungeon[] {
     if (dungeons.pagination) {
       this.maxPage = dungeons.pagination.total_pages;
@@ -568,6 +598,8 @@ export class TrackerComponent extends GenericComponent {
       ['state', 'Etat', '', true],
       ['playerName', 'Attaqué par', '', true],
       ['availableDurationSeconds', 'Durée de disponibilité', '', true],
+      ['attacked', 'Attaquée', '', true],
     ];
+    this.columnWidths = [RANK_COLUMN_WIDTH, ...this.headers.map(([key]) => DUNGEON_COLUMN_WIDTHS[key] ?? null)];
   }
 }

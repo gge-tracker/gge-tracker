@@ -9,6 +9,7 @@ import {
   LucideBriefcaseConveyorBelt as BriefcaseConveyorBeltData,
   LucideCalendarCheck as CalendarCheckData,
   LucideCalendarDays as CalendarDaysData,
+  LucideCalendarRange as CalendarRangeData,
   LucideCastle as CastleData,
   LucideChartSpline as ChartSplineData,
   LucideCheck as CheckData,
@@ -18,6 +19,8 @@ import {
   LucideChevronsDown as ChevronsDownData,
   LucideChevronsUp as ChevronsUpData,
   LucideChevronsUpDown as ChevronsUpDownData,
+  LucideCircle as CircleData,
+  LucideCircleCheck as CircleCheckData,
   LucideCircleX as CircleXData,
   LucideClock as ClockData,
   LucideCodeXml as CodeXmlData,
@@ -31,22 +34,29 @@ import {
   LucideHardDrive as HardDriveData,
   LucideInfo as InfoData,
   LucideLock as LockData,
+  LucideLogIn as LogInData,
+  LucideLogOut as LogOutData,
   LucideMapPin as MapPinData,
   LucideMenu as MenuData,
   LucideMessageCircleQuestionMark as MessageCircleQuestionMarkData,
+  LucideMoon as MoonData,
   LucideRefreshCw as RefreshCwData,
   LucideRotateCcwClock as RotateCcwClockData,
+  LucideScale as ScaleData,
   LucideScrollText as ScrollTextData,
   LucideSearch as SearchData,
+  LucideShieldCheck as ShieldCheckData,
   LucideShuffle as ShuffleData,
   LucideSparkles as SparklesData,
   LucideSquareArrowUpRightExit as SquareArrowUpRightExitData,
   LucideSquareUser as SquareUserData,
+  LucideSun as SunData,
   LucideTrendingDown as TrendingDownData,
   LucideTriangleExclamationPoint as TriangleExclamationPointData,
   LucideTrophy as TrophyData,
   LucideUsers as UsersData,
   LucideX as XData,
+  LucideZoomIn as ZoomInData,
   LucideZap as ZapData,
 } from '@lucide/icons';
 
@@ -60,6 +70,7 @@ export const LucideArrowUpRight = ArrowUpRightData as LucideIconData;
 export const LucideBriefcaseConveyorBelt = BriefcaseConveyorBeltData as LucideIconData;
 export const LucideCalendarCheck = CalendarCheckData as LucideIconData;
 export const LucideCalendarDays = CalendarDaysData as LucideIconData;
+export const LucideCalendarRange = CalendarRangeData as LucideIconData;
 export const LucideCastle = CastleData as LucideIconData;
 export const LucideChartSpline = ChartSplineData as LucideIconData;
 export const LucideCheck = CheckData as LucideIconData;
@@ -69,6 +80,8 @@ export const LucideChevronRight = ChevronRightData as LucideIconData;
 export const LucideChevronsDown = ChevronsDownData as LucideIconData;
 export const LucideChevronsUp = ChevronsUpData as LucideIconData;
 export const LucideChevronsUpDown = ChevronsUpDownData as LucideIconData;
+export const LucideCircle = CircleData as LucideIconData;
+export const LucideCircleCheck = CircleCheckData as LucideIconData;
 export const LucideCircleX = CircleXData as LucideIconData;
 export const LucideClock = ClockData as LucideIconData;
 export const LucideCodeXml = CodeXmlData as LucideIconData;
@@ -82,20 +95,27 @@ export const LucideGlobe = GlobeData as LucideIconData;
 export const LucideHardDrive = HardDriveData as LucideIconData;
 export const LucideInfo = InfoData as LucideIconData;
 export const LucideLock = LockData as LucideIconData;
+export const LucideLogIn = LogInData as LucideIconData;
+export const LucideLogOut = LogOutData as LucideIconData;
 export const LucideMapPin = MapPinData as LucideIconData;
 export const LucideMenu = MenuData as LucideIconData;
 export const LucideMessageCircleQuestionMark = MessageCircleQuestionMarkData as LucideIconData;
+export const LucideMoon = MoonData as LucideIconData;
 export const LucideRefreshCw = RefreshCwData as LucideIconData;
 export const LucideRotateCcwClock = RotateCcwClockData as LucideIconData;
+export const LucideScale = ScaleData as LucideIconData;
 export const LucideScrollText = ScrollTextData as LucideIconData;
 export const LucideSearch = SearchData as LucideIconData;
+export const LucideShieldCheck = ShieldCheckData as LucideIconData;
 export const LucideShuffle = ShuffleData as LucideIconData;
 export const LucideSparkles = SparklesData as LucideIconData;
 export const LucideSquareArrowUpRightExit = SquareArrowUpRightExitData as LucideIconData;
 export const LucideSquareUser = SquareUserData as LucideIconData;
+export const LucideSun = SunData as LucideIconData;
 export const LucideTrendingDown = TrendingDownData as LucideIconData;
 export const LucideTriangleExclamationPoint = TriangleExclamationPointData as LucideIconData;
 export const LucideTrophy = TrophyData as LucideIconData;
 export const LucideUsers = UsersData as LucideIconData;
 export const LucideX = XData as LucideIconData;
+export const LucideZoomIn = ZoomInData as LucideIconData;
 export const LucideZap = ZapData as LucideIconData;

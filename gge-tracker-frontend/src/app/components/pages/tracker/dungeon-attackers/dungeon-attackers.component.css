@@ -1,0 +1,84 @@
+:host {
+  color: var(--modal-ink);
+  display: block;
+}
+
+.attackers {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  transition: opacity 0.2s ease;
+}
+
+.attackers.is-loading {
+  opacity: 0.55;
+}
+
+.attackers app-modal-table,
+.attackers-empty {
+  width: 100%;
+}
+
+.attackers-empty {
+  background: var(--modal-surface-sunken);
+  border: 1px dashed var(--modal-line-strong);
+  border-radius: 12px;
+  color: var(--modal-ink-soft);
+  margin: 0;
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+
+.attackers-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.attacker {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  max-width: 100%;
+  min-height: 40px;
+  overflow-wrap: anywhere;
+  padding: 0.2rem 0.5rem;
+}
+
+.attacker__name {
+  color: var(--modal-accent-ink);
+  display: block;
+  font-weight: 600;
+}
+
+.attacker:hover .attacker__name {
+  text-decoration: underline;
+}
+
+.attacker:focus-visible {
+  box-shadow: 0 0 0 3px var(--modal-focus);
+  outline: none;
+}
+
+.attacker__alliance {
+  display: block;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 575.98px) {
+  .attackers ::ng-deep .modern-table th,
+  .attackers ::ng-deep .modern-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .attackers ::ng-deep .modern-table thead th {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attackers {
+    transition: none;
+  }
+}

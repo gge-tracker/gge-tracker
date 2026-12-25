@@ -1099,80 +1099,52 @@
   font-size: 0.85rem;
 }
 
-.home-explore-groups {
-  column-gap: 24px;
-  columns: 4 240px;
-}
-
-.home-explore-group {
-  break-inside: avoid;
-  padding-bottom: 14px;
-}
-
-.home-explore-group-title {
-  color: var(--home-label);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  margin: 0 0 4px;
-  opacity: 0.75;
-  padding: 0 10px;
-  text-transform: uppercase;
-}
-
 .home-explore-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
 
 .home-explore-link {
   align-items: center;
-  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
   color: var(--home-text);
   display: grid;
   gap: 12px;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  min-height: 44px;
-  padding: 7px 10px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
   text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .home-explore-icon {
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-  height: 28px;
+  height: 36px;
   object-fit: contain;
-  width: 28px;
+  width: 36px;
 }
 
 .home-explore-text {
-  align-items: baseline;
-  column-gap: 8px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  row-gap: 2px;
 }
 
 .home-explore-label {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.home-explore-badge {
-  background: var(--home-amber-wash);
-  border-radius: 999px;
-  color: var(--home-amber);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.5;
-  padding: 0 7px;
-  text-transform: uppercase;
-  white-space: nowrap;
+.home-explore-description {
+  color: var(--home-label);
+  font-size: 0.8rem;
+  line-height: 1.35;
 }
 
 .home-explore-chevron {
@@ -1185,6 +1157,7 @@
 .home-explore-link:hover,
 .home-explore-link:focus-visible {
   background: var(--home-amber-wash);
+  border-color: rgba(251, 191, 36, 0.25);
   color: #fff;
 }
 

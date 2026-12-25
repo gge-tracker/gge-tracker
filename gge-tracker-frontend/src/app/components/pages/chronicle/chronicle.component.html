@@ -177,7 +177,11 @@
                     <p class="eyebrow">{{ t('rankEye') }}</p>
                     <p class="hero" [appCountUp]="ranking.places" countStyle="grouped" countPrefix="+"></p>
                     <p class="lead">{{ t('rankLead', { server: server() }) }}</p>
-                    <app-chronicle-rank [ranks]="ranking.monthly" [months]="hero.might.months" [label]="t('rankChart', { server: server() })" />
+                    <app-chronicle-rank
+                      [ranks]="ranking.monthly"
+                      [months]="hero.might.months"
+                      [label]="t('rankChart', { server: server() })"
+                    />
                     <p class="caption">{{ rankFrom() }}</p>
                     @if (rankMilestone()) {
                       <p class="pill"><i class="fas fa-flag"></i> {{ rankMilestone() }}</p>
@@ -428,7 +432,10 @@
                   <h2 class="title">{{ persona()?.title }}</h2>
                   <p class="lead">{{ persona()?.line }}</p>
                   @if (showsProfile()) {
-                    <app-chronicle-radar [axes]="profileAxes()" [label]="t('profileChart')" />
+                    <app-chronicle-radar
+                      [axes]="profileAxes()"
+                      [label]="t('profileChart')"
+                    />
                     <p class="caption">{{ t('profileCaption', { server: server() }) }}</p>
                   }
                   <p class="pill"><i class="fas fa-feather-pointed"></i> {{ personaReason() }}</p>

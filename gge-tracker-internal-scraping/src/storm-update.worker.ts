@@ -52,6 +52,10 @@ function logStep(msg: string): void {
   console.log(`${timestampTag()} ${colors.cyan('[STEP]')} ${msg}`);
 }
 
+function stormBridgeUrl(server: ServerConfig): string {
+  return `${BASE_API_HOST}/${server.stormAccount ?? server.zone}/`;
+}
+
 export function parseServersConf(): ServerConfig[] {
   const servers = readScrapingServers().filter((server) => server.storm);
   logInfo(`Loaded ${servers.length} servers from config`);
@@ -62,7 +66,7 @@ async function processServer(server: ServerConfig, index: string, total: number)
   logStep(`[${index}/${total}] Updating ${server.name}`);
 
   const backend = new GenericFetchAndSaveBackend(
-    `${BASE_API_HOST}/${server.zone}/`,
+    stormBridgeUrl(server),
     {},
     {
       host: 'postgres',
@@ -108,8 +112,8 @@ async function runOnce(): Promise<void> {
   let skipped = 0;
   await runInLanes(servers, WORKER_LANES, async (server, index) => {
     const cleanIndex: string = `${index + 1}`.padStart(servers.length.toString().length, ' ');
-    if (isSocketDown(bridge, server.zone)) {
-      reportDisconnectedAccount(server.name, `${BASE_API_HOST}/${server.zone}/`, 'storm sweep');
+    if (isSocketDown(bridge, server.stormAccount ?? server.zone)) {
+      reportDisconnectedAccount(server.name, stormBridgeUrl(server), 'storm sweep');
       skipped++;
       return;
     }

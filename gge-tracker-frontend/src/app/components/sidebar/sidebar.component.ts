@@ -8,17 +8,17 @@ import {
   inject,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import package_ from '../../../../package.json';
 import { SidebarService } from '@ggetracker-services/sidebar.service';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
+import { ServerService } from '@ggetracker-services/server.service';
+import { UtilitiesService } from '@ggetracker-services/utilities.service';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  SITE_NAVIGATION,
-  SITE_NAVIGATION_TAG_LABELS,
-  SiteNavigationItem,
-  SiteNavigationSection,
-} from './site-navigation';
+import { MascotBannerComponent } from '@ggetracker-components/mascot-banner/mascot-banner.component';
+import { NavigationStatus, navigationStatusOf } from './navigation-status';
+import { EXTERNAL_LINKS, SITE_NAVIGATION, SiteNavigationItem, SiteNavigationSection } from './site-navigation';
 
 type OrderedSection = SiteNavigationSection & {
   order?: number;
@@ -27,7 +27,7 @@ type OrderedSection = SiteNavigationSection & {
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, TranslatePipe, NgClass, TitleCasePipe],
+  imports: [RouterLink, TranslatePipe, NgClass, TitleCasePipe, MascotBannerComponent],
   standalone: true,
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css'],
@@ -43,10 +43,12 @@ export class SidebarComponent implements AfterViewInit, OnDestroy {
   public sidebarService = inject(SidebarService);
   public apiRestService = inject(ApiRestService);
   public version = package_.version.split('-')[0].replaceAll('.', '-');
-  public readonly tagLabels = SITE_NAVIGATION_TAG_LABELS;
+  public readonly externalLinks = EXTERNAL_LINKS;
   public readonly menuStructure: OrderedSection[] = structuredClone(SITE_NAVIGATION) as OrderedSection[];
 
   private readonly router = inject(Router);
+  private readonly serverService = inject(ServerService);
+  private readonly serverState = toSignal(inject(UtilitiesService).data$);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private widthObserver?: ResizeObserver;
 
@@ -79,6 +81,10 @@ export class SidebarComponent implements AfterViewInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.widthObserver?.disconnect();
+  }
+
+  public statusOf(item: SiteNavigationItem): NavigationStatus | null {
+    return navigationStatusOf(item.status, this.serverService.currentServer, this.serverState()?.events);
   }
 
   public isActive(route: string | string[]): boolean {

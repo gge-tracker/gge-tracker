@@ -30,6 +30,7 @@ export interface AllianceDatabase {
 
 export interface DiscordApiMessageBody {
   channelId: string;
+  publish?: boolean;
   embeds: {
     title: string;
     color: number;
@@ -97,7 +98,6 @@ export interface StormScanResult {
   radius: number;
   borderReached: boolean;
   failedTiles: number;
-  saturatedTiles: number;
   complete: boolean;
 }
 

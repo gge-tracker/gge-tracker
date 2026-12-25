@@ -52,9 +52,8 @@
             ['', '', undefined, true]
           ]"
           (sortOutput)="sortAlliances($event)"
-          (navigateToPage)="navigateTo($event)"
-          (previousPage)="previousPage()"
-          (nextPage)="nextPage()">
+          (pageChange)="navigateTo($event)"
+        >
           @if (alliances.length === 0  && !isInLoading) {
             <tr>
               <td colspan="10" class="no-data">{{ 'Aucune alliance trouvée' | translate }}</td>

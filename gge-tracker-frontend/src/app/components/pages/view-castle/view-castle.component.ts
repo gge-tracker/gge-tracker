@@ -11,7 +11,9 @@ import {
 import { FormsModule } from '@angular/forms';
 import { FilterComponent } from '@ggetracker-components/filter/filter.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LoadingComponent } from '@ggetracker-components/loading/loading.component';
+import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
 import { ISelectItem, SelectComponent } from '@ggetracker-components/select/select.component';
 import { SwitchComponent } from '@ggetracker-components/switch/switch.component';
@@ -93,6 +95,7 @@ interface ConstructionEffect {
   selector: 'app-view-castle',
   imports: [
     PunctuationPipe,
+    PaginationComponent,
     CastleRosterComponent,
     TranslatePipe,
     DecimalPipe,
@@ -106,6 +109,7 @@ interface ConstructionEffect {
     FilterComponent,
     SearchbarComponent,
     CastleIsoViewComponent,
+    GuideVideosComponent,
   ],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -318,7 +322,7 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     const playerId = this.route.snapshot.queryParamMap.get('player');
     await this.translateKeys();
     if (cid && !Number.isNaN(+cid)) {
-      void this.fetchCastleData(+cid, +(kid || 0));
+      void this.openLinkedCastle(+cid, +(kid || 0));
     } else if (playerId && !Number.isNaN(+playerId)) {
       this.search = search ?? '';
       void this.searchPlayerById(+playerId);
@@ -535,8 +539,8 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     return String(value).charAt(0).toUpperCase() + String(value).slice(1);
   }
 
-  public changePage(delta: number): void {
-    this.currentPage = Math.min(this.totalPages, Math.max(1, this.currentPage + delta));
+  public goToPage(page: number): void {
+    this.currentPage = Math.min(this.totalPages, Math.max(1, page));
   }
 
   public sortBy(column: string): void {
@@ -635,8 +639,10 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     this.isInLoading = true;
     const cid = castleData.id;
     this.cid = cid;
-    await this.router.navigate([], { queryParams: { analysis: cid, kid: castleData.kingdomId } });
-    await this.fetchCastleData(+cid, +(castleData.kingdomId || 0));
+    const isOpened = await this.fetchCastleData(+cid, +(castleData.kingdomId || 0), castleData.name);
+    if (isOpened) {
+      await this.router.navigate([], { queryParams: { analysis: cid, kid: castleData.kingdomId } });
+    }
     this.cdr.detectChanges();
   }
 
@@ -738,6 +744,15 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     }
   }
 
+  public get paginatedBuildings(): IMappedBuildingWithGround[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this._filteredBuildings.slice(start, start + this.pageSize);
+  }
+
+  public get galleryBuildings(): IMappedBuildingWithGround[] {
+    return this._filteredBuildings;
+  }
+
   private async displayPlayerCastles(request: Promise<ApiResponse<ApiPlayerCastleNameResponse[]>>): Promise<void> {
     const castleJsonData = await this.fetchCastleJsonItems();
     const castleResponse = await request;
@@ -754,14 +769,42 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
-  private async fetchCastleData(cid: number, kid: number): Promise<void> {
+  private async openLinkedCastle(cid: number, kid: number): Promise<void> {
+    if (await this.fetchCastleData(cid, kid)) return;
+    await this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    await this.fetchRandomCastles();
+  }
+
+  private async fetchCastleData(cid: number, kid: number, castleName?: string): Promise<boolean> {
     this.kingdomId = kid;
     const castleResponse = await this.apiRestService.getCastlePlayerDataByCastleID(cid, kid);
     if (!castleResponse.success) {
       console.error('Failed to fetch castle data:', castleResponse);
-      return;
+      this.returnToRoster(this.castleFailureMessage(castleResponse.code, castleName));
+      return false;
     }
-    await this.mapCastleJson(castleResponse.data);
+    try {
+      await this.mapCastleJson(castleResponse.data);
+    } catch (error) {
+      console.error('Failed to display castle data:', error);
+      this.returnToRoster(ErrorType.ERROR_OCCURRED);
+      return false;
+    }
+    this.cdr.detectChanges();
+    return true;
+  }
+
+  private castleFailureMessage(code?: string, castleName?: string): string {
+    if (code !== 'CASTLE_IN_RUINS') return ErrorType.ERROR_OCCURRED;
+    const reason = this.translateService.instant('En ruines');
+    return castleName ? `${castleName} - ${reason}` : reason;
+  }
+
+  private returnToRoster(message: string): void {
+    this.cid = null;
+    this.canvasReady = false;
+    this.isInLoading = false;
+    this.toastService.add(message, 5000, 'error');
     this.cdr.detectChanges();
   }
 
@@ -1136,15 +1179,6 @@ export class ViewCastleComponent extends GenericComponent implements OnInit {
     }
     this.totalPages = Math.max(1, Math.ceil(filtered.length / this.pageSize));
     this._filteredBuildings = filtered;
-  }
-
-  public get paginatedBuildings(): IMappedBuildingWithGround[] {
-    const start = (this.currentPage - 1) * this.pageSize;
-    return this._filteredBuildings.slice(start, start + this.pageSize);
-  }
-
-  public get galleryBuildings(): IMappedBuildingWithGround[] {
-    return this._filteredBuildings;
   }
 
   private computeCastleProperties(): void {

@@ -9,6 +9,16 @@ import {
   ApiResponse,
   ApiEventThresholdSlug,
   ApiEventThresholdsResponse,
+  ApiLiveEventsResponse,
+  ApiRealtimeEventSlug,
+  ApiRealtimeHourlyFilters,
+  ApiRealtimeHallOfFameResponse,
+  ApiRealtimeHourlyResponse,
+  ApiRealtimeOccurrencesResponse,
+  ApiRealtimeOverviewResponse,
+  ApiRealtimeRankingResponse,
+  ApiRealtimeSearchResponse,
+  ApiRealtimeWorldRankingResponse,
   ApiTop3EventsById,
   ApiPlayersResponse,
   ApiGlobalAlliancesResponse,
@@ -45,6 +55,7 @@ import {
   ApiAllianceSuggestion,
   ApiPlayerProfile,
   ApiVicinity,
+  ApiPlayerLiveLoot,
   ApiPlayerSuggestion,
   ApiSuggestionsResponse,
   ApiRankingStatsPlayer,
@@ -78,6 +89,7 @@ import {
   ApiWoaEventPlayerDataResponse,
   ApiDungeonsByPlayerIdResponse,
   ApiDungeonsMetaResponse,
+  ApiDungeonAttackersResponse,
   ApiAquamarinePlayerResponse,
   ApiStormyIslesLeaderboardResponse,
   ApiOfferHistory,
@@ -163,6 +175,7 @@ export class ApiRestService {
         return {
           success: false,
           error: error.error || ErrorType.ERROR_OCCURRED,
+          code: error.code,
         };
       }
       const data = await response.json();
@@ -263,6 +276,12 @@ export class ApiRestService {
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
+  }
+
+  public async getDungeonAttackers(lastDays: number): Promise<ApiResponse<ApiDungeonAttackersResponse>> {
+    return this.apiFetch<ApiDungeonAttackersResponse>(
+      `${ApiRestService.apiUrl}dungeons/attackers?lastDays=${lastDays}`,
+    );
   }
 
   public async getDungeonsMeta(): Promise<ApiResponse<ApiDungeonsMetaResponse>> {
@@ -965,6 +984,10 @@ export class ApiRestService {
     return { success: true, data: response.data };
   }
 
+  public async getLiveEvents(): Promise<ApiResponse<ApiLiveEventsResponse>> {
+    return this.apiFetch<ApiLiveEventsResponse>(`${ApiRestService.apiUrl}event-thresholds`);
+  }
+
   public async getEventThresholds(
     event: ApiEventThresholdSlug,
     server?: string,
@@ -974,6 +997,73 @@ export class ApiRestService {
       `${ApiRestService.apiUrl}event-thresholds/${event}`,
       true,
       options,
+    );
+  }
+
+  public async getRealtimeOverview(): Promise<ApiResponse<ApiRealtimeOverviewResponse>> {
+    return this.apiFetch<ApiRealtimeOverviewResponse>(`${ApiRestService.apiUrl}realtime/events`);
+  }
+
+  public async getRealtimeRanking(
+    event: ApiRealtimeEventSlug,
+    bracket: number,
+    page: number,
+  ): Promise<ApiResponse<ApiRealtimeRankingResponse>> {
+    const query = new URLSearchParams({ bracket: String(bracket), page: String(page) });
+    return this.apiFetch<ApiRealtimeRankingResponse>(
+      `${ApiRestService.apiUrl}realtime/events/${event}/ranking?${query.toString()}`,
+    );
+  }
+
+  public async searchRealtimePlayer(
+    event: ApiRealtimeEventSlug,
+    name: string,
+  ): Promise<ApiResponse<ApiRealtimeSearchResponse>> {
+    const query = new URLSearchParams({ name });
+    return this.apiFetch<ApiRealtimeSearchResponse>(
+      `${ApiRestService.apiUrl}realtime/events/${event}/search?${query.toString()}`,
+    );
+  }
+
+  public async getRealtimeHourly(
+    event: ApiRealtimeEventSlug,
+    filters: ApiRealtimeHourlyFilters,
+  ): Promise<ApiResponse<ApiRealtimeHourlyResponse>> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+    }
+    return this.apiFetch<ApiRealtimeHourlyResponse>(
+      `${ApiRestService.apiUrl}realtime/events/${event}/hourly?${query.toString()}`,
+    );
+  }
+
+  public async getRealtimeOccurrences(
+    event: ApiRealtimeEventSlug,
+  ): Promise<ApiResponse<ApiRealtimeOccurrencesResponse>> {
+    return this.apiFetch<ApiRealtimeOccurrencesResponse>(
+      `${ApiRestService.apiUrl}realtime/events/${event}/occurrences`,
+    );
+  }
+
+  public async getRealtimeWorldRanking(
+    event: ApiRealtimeEventSlug,
+    edition: string | null,
+    page: number,
+  ): Promise<ApiResponse<ApiRealtimeWorldRankingResponse>> {
+    const query = new URLSearchParams({ page: String(page) });
+    if (edition) query.set('edition', edition);
+    return this.apiFetch<ApiRealtimeWorldRankingResponse>(
+      `${ApiRestService.apiUrl}realtime/world/${event}/ranking?${query.toString()}`,
+    );
+  }
+
+  public async getRealtimeHallOfFame(
+    event: ApiRealtimeEventSlug,
+    page: number,
+  ): Promise<ApiResponse<ApiRealtimeHallOfFameResponse>> {
+    return this.apiFetch<ApiRealtimeHallOfFameResponse>(
+      `${ApiRestService.apiUrl}realtime/world/${event}/hall-of-fame?page=${page}`,
     );
   }
 
@@ -1288,6 +1378,10 @@ export class ApiRestService {
 
   public async getPlayerVicinity(playerId: string, radius: number): Promise<ApiResponse<ApiVicinity>> {
     return this.apiFetch<ApiVicinity>(`${ApiRestService.apiUrl}players/${playerId}/vicinity?radius=${radius}`);
+  }
+
+  public async getPlayerLiveLoot(playerId: string): Promise<ApiResponse<ApiPlayerLiveLoot>> {
+    return this.apiFetch<ApiPlayerLiveLoot>(`${ApiRestService.apiUrl}players/${playerId}/live-loot`);
   }
 
   public async getAllianceProfile(allianceId: string, include = 'none'): Promise<ApiResponse<ApiAllianceProfile>> {

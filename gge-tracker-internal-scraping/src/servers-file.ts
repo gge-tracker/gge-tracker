@@ -23,7 +23,11 @@ export interface ScrapingServer {
   limit: number;
   dungeon: boolean;
   storm: boolean;
+  stormAccount: string | null;
   alertAfterFailures: number | null;
+  fastRefresh: boolean;
+  fastRefreshMinMinutes: number;
+  fastRefreshMaxRank: number | null;
   kind: string;
   lootReset: LootReset | null;
   enabledBeta: boolean;
@@ -38,6 +42,12 @@ function text(value: unknown): string {
 
 function flag(value: unknown): boolean {
   return text(value).toLowerCase() === 'true';
+}
+
+export const FAST_REFRESH_MIN_MINUTES = 5;
+
+function fastRefreshMinMinutes(value: unknown): number {
+  return Math.max(FAST_REFRESH_MIN_MINUTES, Number(text(value)) || 0);
 }
 
 function apiEnabled(row: Record<string, unknown>, channel: 'beta' | 'public'): boolean {
@@ -59,7 +69,11 @@ function toServer(row: Record<string, unknown>): ScrapingServer | null {
     limit: Number(text(scraping['connection-limit'])) || 1,
     dungeon: flag(scraping.dungeon),
     storm: flag(scraping.storm),
+    stormAccount: text(scraping['storm-account']) || null,
     alertAfterFailures: Number(text(scraping['alert-after-failures'])) || null,
+    fastRefresh: flag(scraping['fast-refresh']),
+    fastRefreshMinMinutes: fastRefreshMinMinutes(scraping['fast-refresh-min-minutes']),
+    fastRefreshMaxRank: Number(text(scraping['fast-refresh-max-rank'])) || null,
     kind: text(row.kind),
     lootReset: parseLootReset(text(row['reset-timezone']), text(row['reset-time'])),
     enabledBeta: apiEnabled(row, 'beta'),
@@ -73,7 +87,7 @@ function readServerRows(file: string): Record<string, unknown>[] {
   return Array.isArray(rows) ? rows : [rows];
 }
 
-export function readScrapingServers(file: string = SERVERS_FILE): ScrapingServer[] {
+export function readScrapingServers(file: string = process.env.SERVERS_FILE || SERVERS_FILE): ScrapingServer[] {
   return readServerRows(file)
     .map((row: Record<string, unknown>) => toServer(row))
     .filter((server: ScrapingServer | null): server is ScrapingServer => server !== null && server.name !== '');
@@ -83,7 +97,10 @@ export function readScrapingServers(file: string = SERVERS_FILE): ScrapingServer
  * Resolves by section first so a cron line written for servers.conf keeps working, then by the
  * server name, which is what a new one would use
  */
-export function findScrapingServer(wanted: string, file: string = SERVERS_FILE): ScrapingServer | null {
+export function findScrapingServer(
+  wanted: string,
+  file: string = process.env.SERVERS_FILE || SERVERS_FILE,
+): ScrapingServer | null {
   const servers = readScrapingServers(file);
   const target = wanted.trim().toUpperCase();
   return (

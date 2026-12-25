@@ -77,33 +77,14 @@
 }
 
 .league-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  min-width: 13rem;
-}
+  --period-text: var(--tracker-text);
+  --period-muted: var(--tracker-muted);
+  --period-label-size: 0.75rem;
+  --period-label-weight: 700;
+  --period-label-spacing: 0.05em;
+  --period-label-case: uppercase;
 
-.league-picker span {
-  color: var(--tracker-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.league-picker .form-select {
-  color: var(--tracker-text);
-}
-
-.league-picker .form-select:disabled {
-  background-color: rgb(126 126 126 / 15%);
-  cursor: progress;
-  opacity: 0.6;
-}
-
-.league-picker .form-select option {
-  background: #12171e;
-  color: var(--tracker-text);
+  min-width: 15rem;
 }
 
 .league-tabs {

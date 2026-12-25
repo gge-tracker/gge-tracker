@@ -34,6 +34,7 @@
   font-weight: 600;
   margin-right: 6px;
   padding: 2px 6px;
+  white-space: nowrap;
 }
 
 ::ng-deep #table-component .bar-blue {
@@ -279,6 +280,67 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   transform: translateY(0);
   transition: background 0.2s ease;
+}
+
+::ng-deep #table-component .table-custom.is-settled tbody tr {
+  animation: none;
+}
+
+.table-custom tbody {
+  transition: opacity 160ms ease;
+}
+
+.table-custom.is-dimmed tbody {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.table-scroll {
+  position: relative;
+}
+
+.table-progress {
+  height: 2px;
+  left: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  transition: opacity 160ms ease;
+  z-index: 2;
+}
+
+.table-progress.is-active {
+  opacity: 1;
+}
+
+.table-progress.is-active::before {
+  animation: table-progress 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+  content: "";
+  inset: 0 auto 0 0;
+  position: absolute;
+  width: 40%;
+}
+
+@keyframes table-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-progress.is-active::before {
+    animation: none;
+    opacity: 0.6;
+    width: 100%;
+  }
 }
 
 ::ng-deep #table-component tbody tr:not(.row-favorite):hover {
@@ -750,62 +812,5 @@
 
   ::ng-deep #table-component .table-custom tbody tr:has(> td:only-child) {
     grid-column: 1 / -1;
-  }
-}
-
-ul {
-  display: flex;
-  justify-content: center;
-  gap: 0.4rem;
-  margin-bottom: 0;
-  padding: 0;
-  list-style: none;
-  flex-wrap: wrap;
-
-  li {
-    button {
-      display: block;
-      font-family: inherit;
-      line-height: inherit;
-      padding: 0.45rem 0.8rem;
-      text-decoration: none !important;
-      border-radius: 0.6rem;
-      background: rgba(255, 255, 255, 0.03);
-      color: #d6d6d6 !important;
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition:
-        background 0.25s ease,
-        transform 0.15s ease;
-      user-select: none;
-      backdrop-filter: blur(2px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-
-      &:hover {
-        background: rgba(255, 255, 255, 0.06);
-        transform: scale(1.03);
-      }
-
-      &.loading {
-        opacity: 0.4;
-        pointer-events: none;
-      }
-    }
-
-    &.active button {
-      background: rgba(240, 240, 240, 0.08);
-      color: #fff;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-    }
-
-    &.out-of-range button {
-      pointer-events: none;
-      opacity: 0.5;
-      font-style: italic;
-    }
   }
 }

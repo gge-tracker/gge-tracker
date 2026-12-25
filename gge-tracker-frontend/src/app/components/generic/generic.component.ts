@@ -351,15 +351,6 @@ export class GenericComponent {
     }
   }
 
-  private clearStructuredData(): void {
-    const existingScripts = document.querySelectorAll('script[type="application/ld+json"]');
-    existingScripts.forEach((script) => {
-      if (script.parentNode) {
-        script.remove();
-      }
-    });
-  }
-
   public get isInLoading(): boolean {
     return this.rankingService.isInLoading;
   }
@@ -370,5 +361,14 @@ export class GenericComponent {
 
   public get currentLang(): string {
     return this.langageService.currentLang;
+  }
+
+  private clearStructuredData(): void {
+    const existingScripts = document.querySelectorAll('script[type="application/ld+json"]');
+    existingScripts.forEach((script) => {
+      if (script.parentNode) {
+        script.remove();
+      }
+    });
   }
 }

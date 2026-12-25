@@ -256,6 +256,10 @@ export abstract class ApiHelper {
     return (await cacheVersion.getCacheVersion(redis, language)) || '1';
   }
 
+  public static async getLiveAwareVersion(redis: CacheStore, language: string): Promise<string> {
+    return (await cacheVersion.getLiveAwareVersion(redis, language)) || '1';
+  }
+
   /**
    * Updates the Redis cache with the specified key and data
    *

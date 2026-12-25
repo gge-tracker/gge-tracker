@@ -1,28 +1,25 @@
-@for (toast of toastService.toasts; track toast; let i = $index) {
-  <div class="toast-container custom-toast-container">
-    <div class="custom-toast animate-fade-in"
-      [ngClass]="{ 'toast-error' : toast.type === 'error', 'toast-info': toast.type === 'info' }" role="alert"
-      aria-live="assertive" aria-atomic="true">
-      <div class="custom-toast-header">
-        @if (toast.type === 'error') {
-          <span class="icon"><i class="fas fa-exclamation-circle"></i></span>
-        }
-        @if (toast.type === 'info') {
-          <span class="icon"><i class="fas fa-info-circle"></i></span>
-        }
-        <strong class="title">
-          {{ (toast.type === 'error' ? 'Erreur' : 'Information') | translate }}
-        </strong>
-        <small class="date">{{ toast.date | date: ('Date_5' | translate) }}</small>
-        <button type="button" class="btn-close" (click)="toastService.remove(i)"
-        [attr.aria-label]="'Fermer' | translate"></button>
+<div class="custom-toast-stack" aria-live="assertive" aria-atomic="false">
+  @for (toast of toastService.toasts; track toast) {
+    <div class="custom-toast" [class.custom-toast--error]="toast.type === 'error'"
+      [class.custom-toast--info]="toast.type === 'info'" [style.--toast-duration.ms]="toast.duration" role="alert">
+      <span class="custom-toast-icon" aria-hidden="true">
+        <svg [lucideIcon]="toast.type === 'error' ? CircleXIcon : InfoIcon"></svg>
+      </span>
+      <div class="custom-toast-content">
+        <div class="custom-toast-heading">
+          <strong class="custom-toast-title">{{ (toast.type === 'error' ? 'Erreur' : 'Information') | translate }}</strong>
+          <time class="custom-toast-date">{{ toast.date | date: ('Date_5' | translate) }}</time>
+        </div>
+        <p class="custom-toast-message">{{ toast.message | translate }}</p>
       </div>
-      <div class="custom-toast-body">
-        {{ toast.message | translate }}
-      </div>
+      <button type="button" class="custom-toast-close" (click)="toastService.remove(toast)"
+        [attr.aria-label]="'Fermer' | translate">
+        <svg [lucideIcon]="CloseIcon" aria-hidden="true"></svg>
+      </button>
+      <span class="custom-toast-timer" aria-hidden="true"></span>
     </div>
-  </div>
-}
+  }
+</div>
 
 <div class="d-flex" id="app-container">
   <app-sidebar></app-sidebar>

@@ -8,6 +8,7 @@
 //  Copyrights (c) 2025 - gge-tracker.com & gge-tracker contributors
 //
 import { exit } from 'node:process';
+import { parseDungeonInitOptions } from './dungeon-scan-plan';
 import { GenericFetchAndSaveBackend } from './main';
 
 const ID_SERVER = process.env.ID_SERVER;
@@ -30,17 +31,21 @@ const postgresConfig = {
 };
 
 async function executeFillInOrder(): Promise<void> {
+  const options = parseDungeonInitOptions(process.argv.slice(2));
   console.log('Starting the dungeon fetcher for ' + logSuffix + '...');
   const generic = new GenericFetchAndSaveBackend(BASE_API_URL, {}, postgresConfig, logSuffix);
-  await generic.getDungeonsList(2);
-  console.log('Finished fetching dungeons for ' + logSuffix + '. Waiting 1 minute before fetching again...');
-  await new Promise((resolve) => setTimeout(resolve, 60000));
-  await generic.getDungeonsList(1);
-  console.log('Finished fetching dungeons for ' + logSuffix + '. Waiting 1 minute before fetching again...');
-  await new Promise((resolve) => setTimeout(resolve, 60000));
-  await generic.getDungeonsList(3);
+  await generic.initDungeons(options);
   console.log('Finished fetching dungeons for ' + logSuffix + '.');
-  exit(0);
 }
 
-void executeFillInOrder();
+function abort(reason: string): never {
+  console.error(`\nDungeon init of ${logSuffix} stopped, nothing was stored: ${reason}`);
+  exit(1);
+}
+
+process.on('SIGINT', () => abort('interrupted'));
+process.on('SIGTERM', () => abort('interrupted'));
+
+executeFillInOrder()
+  .then(() => exit(0))
+  .catch((error: unknown) => abort(error instanceof Error ? error.message : String(error)));

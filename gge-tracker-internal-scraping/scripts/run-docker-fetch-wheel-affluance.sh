@@ -17,12 +17,12 @@ SERVER="$1"
 load_server_config "$SERVER"
 LOG_SUFFIX=$SERVER
 
-docker run --rm --network backend --env-file=$BASE_SCRIPT_DIR/.env \
+docker run --rm --network backend --env-file="${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env}" \
     --name ic-fetch-wheel-of-unimaginable-affluence-$SERVER \
     -e ID_SERVER=$ID_SERVER \
     -e PG_DB=$PG_DB \
     -e CLICKHOUSE_DB=$CLICKHOUSE_DB \
     -e LOG_SUFFIX=AFFLUENCE-WHEEL-$LOG_SUFFIX \
     -e CONNECTION_LIMIT=$CONNECTION_LIMIT \
-    --cpus="1" \
+    ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \
     gge-tracker-internal-scraping dist/fetch-and-save-wheel-affluence.js

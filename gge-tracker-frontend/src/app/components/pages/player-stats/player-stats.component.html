@@ -1,9 +1,17 @@
 <div class="player-stats-view position-relative">
-  <app-share-link #playerShare="shareLink" subject="player" [subjectId]="playerId ?? 0" [name]="playerName ?? ''" />
+  <app-share-link
+    #playerShare="shareLink"
+    subject="player"
+    [subjectId]="playerId ?? 0"
+    [name]="playerName ?? ''"
+  />
   @if (!isInLoading) {
   <div class="player-dock d-none d-md-flex" role="toolbar" [attr.aria-label]="'Joueur' | translate">
     @if (playerId) {
-    <app-chronicle-cta variant="dock" [playerId]="'' + playerId" />
+    <app-chronicle-cta
+      variant="dock"
+      [playerId]="'' + playerId"
+    />
     }
     <a class="player-dock-item" [routerLink]="['/compare', 'players']" [queryParams]="{ a: playerId }"
       [title]="'Comparer' | translate" [attr.aria-label]="'Comparer' | translate">
@@ -39,11 +47,18 @@
     }
   </div>
   @if (playerId) {
-  <app-chronicle-intro [playerId]="'' + playerId" [playerName]="playerName ?? ''" [mine]="isMe()" />
+  <app-chronicle-intro
+    [playerId]="'' + playerId"
+    [playerName]="playerName ?? ''"
+    [mine]="isMe()"
+  />
   }
   }
   @if (!isInLoading) {
-  <app-layered-scene scene="scouting" class="player-stats-scene" />
+  <app-layered-scene
+    scene="scouting"
+    class="player-stats-scene"
+  />
   <div class="position-relative player-stats-container">
     <div class="position-relative player-hero d-flex flex-column justify-content-center"
       [ngClass]="{'d-none': !playerName}">
@@ -67,10 +82,10 @@
               [alt]="'Pseudonyme' | translate" data-bs-toggle="modal" data-bs-target="#playerModal">
           </div>
           }
-          @if (stats && stats.peaceDisabledAt) {
-          <div class="d-inline-block alliance-more-info position-relative" [attr.data-updates]="peaceDisabledAtInDays">
+          @if (stats && stats.peaceDisabledAt && peaceRemainingMs) {
+          <div class="d-inline-block alliance-more-info position-relative" [attr.data-updates]="peaceRemainingBadge">
             <img src="/assets/icon_peace.png" width="50"
-              [title]="('Actuellement en protection Fin le' | translate) + ' ' + (stats.peaceDisabledAt | date: ('Date_1' | translate))"
+              [title]="('Actuellement en protection Fin le' | translate) + ' ' + (stats.peaceDisabledAt | date: ('Date_1' | translate)) + ' (' + peaceRemainingText + ')'"
               class="img-fluid mt-3" [alt]="'Protection' | translate">
           </div>
           }
@@ -79,7 +94,10 @@
       @if (playerId) {
       <div class="d-md-none player-share-row">
         <div class="player-share-chronicle">
-          <app-chronicle-cta variant="pill" [playerId]="'' + playerId" />
+          <app-chronicle-cta
+            variant="pill"
+            [playerId]="'' + playerId"
+          />
         </div>
         <button type="button" class="player-share-pill" aria-haspopup="dialog" (click)="playerShare.open()">
           <i class="fas fa-share-nodes"></i>
@@ -248,12 +266,19 @@
         <div class="row">
           <div class="col-12 col-lg-6 mb-2" #chartContainer data-chart="might">
             @if (charts['might'] && chartVisibles.might) {
-            <app-player-stats-card [charts]="{ 'Graphique': charts['might'] }" [data]="[]"
-              [title]="'Points de puissance' | translate" [dataName]="'Points de puissance' | translate"
-              [backgroundIconImage]="'/assets/banner-pp.png'" [needSpecialLoader]="true"
-              [eventName]="'player_might_history'" [isWeekly]="true" [playerId]="playerId"
+            <app-player-stats-card
+              [charts]="{ 'Graphique': charts['might'] }"
+              [data]="[]"
+              [title]="'Points de puissance' | translate"
+              [dataName]="'Points de puissance' | translate"
+              [backgroundIconImage]="'/assets/banner-pp.png'"
+              [needSpecialLoader]="true"
+              [eventName]="'player_might_history'"
+              [isWeekly]="true"
+              [playerId]="playerId"
               (changePeriodOutput)="onMightPeriodChange($event)"
-              [backgroundColour]="'rgb(255 230 35)'"></app-player-stats-card>
+              [backgroundColour]="'rgb(255 230 35)'"
+            ></app-player-stats-card>
             } @else {
             <ng-container *ngTemplateOutlet="chartPlaceholder; context: {
               chart: 'might',
@@ -265,11 +290,16 @@
           </div>
           <div class="col-12 col-lg-6 mb-2" #chartContainer data-chart="loot">
             @if (charts['loot'] && chartVisibles.loot) {
-            <app-player-stats-card [charts]="eventCharts['loot'] ?? { 'Graphique': charts['loot'] }" [data]="[]"
+            <app-player-stats-card
+              [charts]="eventCharts['loot'] ?? { 'Graphique': charts['loot'] }"
+              [data]="[]"
               [title]="'Pillage hebdomadaire' | translate"
               [dataName]="'Points de pillage' | translate"
-              [playerId]="playerId" [eventName]="'player_loot_history'"
-              [backgroundIconImage]="'/assets/banner-loot.png'" [backgroundColour]="'#e7a220'"></app-player-stats-card>
+              [playerId]="playerId"
+              [eventName]="'player_loot_history'"
+              [backgroundIconImage]="'/assets/banner-loot.png'"
+              [backgroundColour]="'#e7a220'"
+            ></app-player-stats-card>
             } @else {
             <ng-container *ngTemplateOutlet="chartPlaceholder; context: {
               chart: 'loot',
@@ -283,11 +313,16 @@
         <div class="row mt-3">
           <div class="col-12 col-lg-6 mb-2" #chartContainer data-chart="glory">
             @if (charts['glory'] && chartVisibles.glory) {
-            <app-player-stats-card [charts]="{ 'Graphique': charts['glory'] }" [data]="[]"
-              [title]="'Points de gloire' | translate" [dataName]="'Points de gloire' | translate"
-              [playerId]="playerId" [eventName]="'player_glory_history'"
+            <app-player-stats-card
+              [charts]="{ 'Graphique': charts['glory'] }"
+              [data]="[]"
+              [title]="'Points de gloire' | translate"
+              [dataName]="'Points de gloire' | translate"
+              [playerId]="playerId"
+              [eventName]="'player_glory_history'"
               [backgroundIconImage]="'/assets/site/header-glory.webp'"
-              [backgroundColour]="'#0F5784'"></app-player-stats-card>
+              [backgroundColour]="'#0F5784'"
+            ></app-player-stats-card>
             } @else {
             <ng-container *ngTemplateOutlet="chartPlaceholder; context: {
               chart: 'glory',
@@ -299,14 +334,21 @@
           </div>
           <div class="col-12 col-lg-6 mb-2" #chartContainer data-chart="nomad">
             @if (eventCharts['nomad'] && chartVisibles.nomad) {
-            <app-player-stats-card [charts]="eventCharts['nomad']" [data]="[]"
-              [title]="'Nomades' | translate" [dataName]="'Points de nomades' | translate" [playerId]="playerId"
-              [eventName]="'player_event_nomad_history'" (fullHistoryRequested)="loadFullHistory('nomad')"
-              [scopeShown]="drawnSeriesCount('nomad')" [scopeTotal]="totalOccurrences('nomad')"
+            <app-player-stats-card
+              [charts]="eventCharts['nomad']"
+              [data]="[]"
+              [title]="'Nomades' | translate"
+              [dataName]="'Points de nomades' | translate"
+              [playerId]="playerId"
+              [eventName]="'player_event_nomad_history'"
+              (fullHistoryRequested)="loadFullHistory('nomad')"
+              [scopeShown]="drawnSeriesCount('nomad')"
+              [scopeTotal]="totalOccurrences('nomad')"
               [isLoadingHistory]="seriesState['nomad'] === 'loading'"
               [backgroundIconImage]="'/assets/banner-nomad.png'"
               [backgroundColour]="'rgb(255 130 54)'"
-              [stats]="eventStats['nomad']">
+              [stats]="eventStats['nomad']"
+            >
             </app-player-stats-card>
             } @else {
             <ng-container *ngTemplateOutlet="chartPlaceholder; context: {
@@ -321,15 +363,21 @@
         <div class="row mt-3">
           <div class="col-12 col-lg-6 mb-2" #chartContainer data-chart="warRealms">
             @if (eventCharts['warRealms'] && chartVisibles.warRealms) {
-            <app-player-stats-card [charts]="eventCharts['warRealms']" [data]="[]"
-              [title]="'Guerre des royaumes' | translate" [playerId]="playerId"
-              [eventName]="'player_event_war_realms_history'" (fullHistoryRequested)="loadFullHistory('warRealms')"
-              [scopeShown]="drawnSeriesCount('warRealms')" [scopeTotal]="totalOccurrences('warRealms')"
+            <app-player-stats-card
+              [charts]="eventCharts['warRealms']"
+              [data]="[]"
+              [title]="'Guerre des royaumes' | translate"
+              [playerId]="playerId"
+              [eventName]="'player_event_war_realms_history'"
+              (fullHistoryRequested)="loadFullHistory('warRealms')"
+              [scopeShown]="drawnSeriesCount('warRealms')"
+              [scopeTotal]="totalOccurrences('warRealms')"
               [isLoadingHistory]="seriesState['warRealms'] === 'loading'"
               [dataName]="'Points de guerre des royaumes' | translate"
               [backgroundIconImage]="'/assets/banner-realm.png'"
               [backgroundColour]="'rgb(216 182 255)'"
-              [stats]="eventStats['warRealms']">
+              [stats]="eventStats['warRealms']"
+            >
             </app-player-stats-card>
             } @else {
             <ng-container *ngTemplateOutlet="chartPlaceholder; context: {
@@ -342,15 +390,21 @@
           </div>
           <div class="col-12 col-lg-6 mb-2" #chartContainer data-chart="bloodcrow">
             @if (eventCharts['bloodcrow'] && chartVisibles.bloodcrow) {
-            <app-player-stats-card [charts]="eventCharts['bloodcrow']" [data]="[]"
-              [title]="'Corbeaux de sang' | translate" [playerId]="playerId"
-              [eventName]="'player_event_bloodcrow_history'" (fullHistoryRequested)="loadFullHistory('bloodcrow')"
-              [scopeShown]="drawnSeriesCount('bloodcrow')" [scopeTotal]="totalOccurrences('bloodcrow')"
+            <app-player-stats-card
+              [charts]="eventCharts['bloodcrow']"
+              [data]="[]"
+              [title]="'Corbeaux de sang' | translate"
+              [playerId]="playerId"
+              [eventName]="'player_event_bloodcrow_history'"
+              (fullHistoryRequested)="loadFullHistory('bloodcrow')"
+              [scopeShown]="drawnSeriesCount('bloodcrow')"
+              [scopeTotal]="totalOccurrences('bloodcrow')"
               [isLoadingHistory]="seriesState['bloodcrow'] === 'loading'"
               [dataName]="'Points de corbeaux de sang' | translate"
               [backgroundIconImage]="'/assets/banner-bloodcrow.png'"
               [backgroundColour]="'rgb(216 182 255)'"
-              [stats]="eventStats['bloodcrow']">
+              [stats]="eventStats['bloodcrow']"
+            >
             </app-player-stats-card>
             } @else {
             <ng-container *ngTemplateOutlet="chartPlaceholder; context: {
@@ -365,14 +419,21 @@
         <div class="row mt-3">
           <div class="col-12 col-lg-6 mb-2" #chartContainer data-chart="berimondKingdom">
             @if (eventCharts['berimondKingdom'] && chartVisibles.berimondKingdom) {
-            <app-player-stats-card [charts]="eventCharts['berimondKingdom']" [data]="[]"
-              [title]="'Bataille de Berimond' | translate" [playerId]="playerId"
-              [eventName]="'player_event_berimond_kingdom_history'" (fullHistoryRequested)="loadFullHistory('berimondKingdom')"
-              [scopeShown]="drawnSeriesCount('berimondKingdom')" [scopeTotal]="totalOccurrences('berimondKingdom')"
+            <app-player-stats-card
+              [charts]="eventCharts['berimondKingdom']"
+              [data]="[]"
+              [title]="'Bataille de Berimond' | translate"
+              [playerId]="playerId"
+              [eventName]="'player_event_berimond_kingdom_history'"
+              (fullHistoryRequested)="loadFullHistory('berimondKingdom')"
+              [scopeShown]="drawnSeriesCount('berimondKingdom')"
+              [scopeTotal]="totalOccurrences('berimondKingdom')"
               [isLoadingHistory]="seriesState['berimondKingdom'] === 'loading'"
-              [dataName]="'Points de Berimond' | translate" [backgroundIconImage]="'/assets/banner-berimond.png'"
+              [dataName]="'Points de Berimond' | translate"
+              [backgroundIconImage]="'/assets/banner-berimond.png'"
               [backgroundColour]="'#00aaff'"
-              [stats]="eventStats['berimondKingdom']">
+              [stats]="eventStats['berimondKingdom']"
+            >
             </app-player-stats-card>
             } @else {
             <ng-container *ngTemplateOutlet="chartPlaceholder; context: {
@@ -385,14 +446,21 @@
           </div>
           <div class="col-12 col-lg-6 mb-2" #chartContainer data-chart="samurai">
             @if (eventCharts['samurai'] && chartVisibles.samurai) {
-            <app-player-stats-card [charts]="eventCharts['samurai']" [data]="[]"
-              [title]="'Samouraïs' | translate" [dataName]="'Points de samouraïs' | translate" [playerId]="playerId"
-              [eventName]="'player_event_samurai_history'" (fullHistoryRequested)="loadFullHistory('samurai')"
-              [scopeShown]="drawnSeriesCount('samurai')" [scopeTotal]="totalOccurrences('samurai')"
+            <app-player-stats-card
+              [charts]="eventCharts['samurai']"
+              [data]="[]"
+              [title]="'Samouraïs' | translate"
+              [dataName]="'Points de samouraïs' | translate"
+              [playerId]="playerId"
+              [eventName]="'player_event_samurai_history'"
+              (fullHistoryRequested)="loadFullHistory('samurai')"
+              [scopeShown]="drawnSeriesCount('samurai')"
+              [scopeTotal]="totalOccurrences('samurai')"
               [isLoadingHistory]="seriesState['samurai'] === 'loading'"
               [backgroundIconImage]="'/assets/banner-samurai.png'"
               [backgroundColour]="'#58771db5'"
-              [stats]="eventStats['samurai']">
+              [stats]="eventStats['samurai']"
+            >
             </app-player-stats-card>
             } @else {
             <ng-container *ngTemplateOutlet="chartPlaceholder; context: {
@@ -411,44 +479,68 @@
         <div class="row">
           <div class="col-12">
             @if (charts['hourly-activity']) {
-            <app-player-stats-card [charts]="{ 'Graphique': charts['hourly-activity'] }" [data]="[]"
-              [title]="'Taux d\'activité par heure' | translate" [subtitle]="('Semaine courante' | translate) + ' + ' + ('Semaine précédente' | translate) + ' (' + viewerTimeZoneLabel + ')'"
-              [dataName]="'Taux d\'activité par heure' | translate" [playerId]="playerId"
+            <app-player-stats-card
+              [charts]="{ 'Graphique': charts['hourly-activity'] }"
+              [data]="[]"
+              [title]="'Taux d\'activité par heure' | translate"
+              [subtitle]="('Semaine courante' | translate) + ' + ' + ('Semaine précédente' | translate) + ' (' + viewerTimeZoneLabel + ')'"
+              [dataName]="'Taux d\'activité par heure' | translate"
+              [playerId]="playerId"
               [eventName]="'player_loot_history'"
-              [backgroundIconImage]="'/assets/banner-loot.png'" [backgroundColour]="'#e7a220'"></app-player-stats-card>
+              [backgroundIconImage]="'/assets/banner-loot.png'"
+              [backgroundColour]="'#e7a220'"
+            ></app-player-stats-card>
             }
           </div>
         </div>
         <div class="row mt-3">
           <div class="col-12">
             @if (charts['avg-gain-hour']) {
-            <app-player-stats-card [charts]="{ 'Graphique': charts['avg-gain-hour'] }" [data]="[]"
-              [title]="'Gain moyen par heure' | translate" [subtitle]="('Semaine courante' | translate) + ' + ' + ('Semaine précédente' | translate) + ' (' + viewerTimeZoneLabel + ')'"
-              [dataName]="'Gain moyen par heure' | translate" [playerId]="playerId" [eventName]="'player_loot_history'"
+            <app-player-stats-card
+              [charts]="{ 'Graphique': charts['avg-gain-hour'] }"
+              [data]="[]"
+              [title]="'Gain moyen par heure' | translate"
+              [subtitle]="('Semaine courante' | translate) + ' + ' + ('Semaine précédente' | translate) + ' (' + viewerTimeZoneLabel + ')'"
+              [dataName]="'Gain moyen par heure' | translate"
+              [playerId]="playerId"
+              [eventName]="'player_loot_history'"
               [backgroundIconImage]="'/assets/banner-loot.png'"
-              [backgroundColour]="'#e7a220'"></app-player-stats-card>
+              [backgroundColour]="'#e7a220'"
+            ></app-player-stats-card>
             }
           </div>
         </div>
         <div class="row mt-3">
           <div class="col-12">
             @if (charts['loot-heatmap']) {
-            <app-player-stats-card [charts]="{ 'Graphique': charts['loot-heatmap'] }" [data]="[]"
-              [title]="'Carte d\'activité hebdomadaire' | translate" [subtitle]="'(' + viewerTimeZoneLabel + ')'"
-              [dataName]="'Carte d\'activité hebdomadaire' | translate" [playerId]="playerId"
+            <app-player-stats-card
+              [charts]="{ 'Graphique': charts['loot-heatmap'] }"
+              [data]="[]"
+              [title]="'Carte d\'activité hebdomadaire' | translate"
+              [subtitle]="'(' + viewerTimeZoneLabel + ')'"
+              [dataName]="'Carte d\'activité hebdomadaire' | translate"
+              [playerId]="playerId"
               [eventName]="'player_loot_history'"
-              [backgroundIconImage]="'/assets/banner-loot.png'" [backgroundColour]="'#e7a220'"></app-player-stats-card>
+              [backgroundIconImage]="'/assets/banner-loot.png'"
+              [backgroundColour]="'#e7a220'"
+            ></app-player-stats-card>
             }
           </div>
         </div>
         <div class="row mt-3">
           <div class="col-12">
             @if (charts['loot-weeks']) {
-            <app-player-stats-card [charts]="{ 'Graphique': charts['loot-weeks'] }" [data]="[]"
-              [title]="'Pillage hebdomadaire' | translate" [subtitle]="'Heures du serveur de jeu' | translate"
+            <app-player-stats-card
+              [charts]="{ 'Graphique': charts['loot-weeks'] }"
+              [data]="[]"
+              [title]="'Pillage hebdomadaire' | translate"
+              [subtitle]="'Heures du serveur de jeu' | translate"
               [dataName]="'Points de pillage' | translate"
-              [playerId]="playerId" [eventName]="'player_loot_history'"
-              [backgroundIconImage]="'/assets/banner-loot.png'" [backgroundColour]="'#e7a220'"></app-player-stats-card>
+              [playerId]="playerId"
+              [eventName]="'player_loot_history'"
+              [backgroundIconImage]="'/assets/banner-loot.png'"
+              [backgroundColour]="'#e7a220'"
+            ></app-player-stats-card>
             }
           </div>
         </div>
@@ -456,9 +548,14 @@
       }
       @if (currentTab === 'alliances') {
       <div class="tab-content">
-        <app-stats-panel class="ps-painted" [title]="'Alliances' | translate"
-          [subtitle]="'Historique des changements d\'alliances' | translate" [accent]="'#4d7a35'"
-          [bannerImage]="'/assets/scenes/council/council.webp'" [style.--ps-head-position]="'center 72%'">
+        <app-stats-panel
+          class="ps-painted"
+          [title]="'Alliances' | translate"
+          [subtitle]="'Historique des changements d\'alliances' | translate"
+          [accent]="'#4d7a35'"
+          [bannerImage]="'/assets/scenes/council/council.webp'"
+          [style.--ps-head-position]="'center 72%'"
+        >
           <div class="ps-body">
             @if (allianceUpdates && allianceUpdates.length > 0) {
               <app-alliance-history [updates]="allianceUpdates"></app-alliance-history>
@@ -474,8 +571,13 @@
       }
       @if (currentTab === 'castles') {
       <div class="tab-content">
-        <app-stats-panel class="ps-painted" [title]="'Châteaux' | translate" [accent]="'#c0762a'"
-          [bannerImage]="'/assets/site/header-castles.webp'" [style.--ps-head-position]="'center 50%'">
+        <app-stats-panel
+          class="ps-painted"
+          [title]="'Châteaux' | translate"
+          [accent]="'#c0762a'"
+          [bannerImage]="'/assets/site/header-castles.webp'"
+          [style.--ps-head-position]="'center 50%'"
+        >
           <div class="ps-body ps-castles">
             @if (quantity.patriarch === 0) {
               <div class="ps-empty">
@@ -504,9 +606,13 @@
               }
               @if (monumentsList.length > 0) {
                 <div class="ps-section">
-                  <app-modal-table [items]="monumentsList" [columns]="monumentsColumns"
-                    [rowTemplate]="patriarchMonumentsRow" [searchFilter]="monumentsSearchFilter"
-                    defaultSortColumn="type" />
+                  <app-modal-table
+                    [items]="monumentsList"
+                    [columns]="monumentsColumns"
+                    [rowTemplate]="patriarchMonumentsRow"
+                    [searchFilter]="monumentsSearchFilter"
+                    defaultSortColumn="type"
+                  />
                 </div>
               }
             }
@@ -528,9 +634,14 @@
           </div>
         }
         @if (gloryLoadState === 'loaded' && currentPlayerTitle) {
-        <app-stats-panel class="ps-painted" [title]="'Points de gloire' | translate"
+        <app-stats-panel
+          class="ps-painted"
+          [title]="'Points de gloire' | translate"
           [subtitle]="(currentTopXFameTitle ? (currentI18nTitleKey + currentTopXFameTitle.titleID) : (currentI18nTitleKey + currentPlayerTitle.titleID)) | translate"
-          [accent]="'#0F5784'" [bannerImage]="'/assets/site/header-glory.webp'" [style.--ps-head-position]="'center 58%'">
+          [accent]="'#0F5784'"
+          [bannerImage]="'/assets/site/header-glory.webp'"
+          [style.--ps-head-position]="'center 58%'"
+        >
           <div class="ps-body ps-glory">
             <div class="ps-box ps-glory-hero">
               <div class="ps-glory-emblem">
@@ -639,11 +750,16 @@
         @if (charts['glory']) {
         <div class="row mt-3">
           <div class="col-12">
-            <app-player-stats-card [charts]="{ 'Graphique': charts['glory'] }" [data]="[]"
-              [title]="'Points de gloire' | translate" [dataName]="'Points de gloire' | translate"
-              [playerId]="playerId" [eventName]="'player_glory_history'"
+            <app-player-stats-card
+              [charts]="{ 'Graphique': charts['glory'] }"
+              [data]="[]"
+              [title]="'Points de gloire' | translate"
+              [dataName]="'Points de gloire' | translate"
+              [playerId]="playerId"
+              [eventName]="'player_glory_history'"
               [backgroundIconImage]="'/assets/site/header-glory.webp'"
-              [backgroundColour]="'#0F5784'"></app-player-stats-card>
+              [backgroundColour]="'#0F5784'"
+            ></app-player-stats-card>
           </div>
         </div>
         }
@@ -651,8 +767,13 @@
       }
       @if (currentTab === 'events') {
       <div class="tab-content">
-        <app-stats-panel class="ps-painted" [title]="'Événements' | translate" [accent]="'#b4532a'"
-          [bannerImage]="'/assets/scenes/lists/lists.webp'" [style.--ps-head-position]="'center 62%'">
+        <app-stats-panel
+          class="ps-painted"
+          [title]="'Événements' | translate"
+          [accent]="'#b4532a'"
+          [bannerImage]="'/assets/scenes/lists/lists.webp'"
+          [style.--ps-head-position]="'center 62%'"
+        >
           <div class="ps-body">
             <div class="row row-gap-3">
               @if (eventsLoadState === 'loading' || eventsLoadState === 'idle') {
@@ -663,8 +784,12 @@
               @if (eventsLoadState === 'loaded' || eventsLoadState === 'error') {
                 @for (event of outerEvents; track event) {
                 <div class="col-12 col-lg-6">
-                  <app-event-card [event]="event" [options]="{ displayMode: 'ranking' }"
-                    (keydown.enter)="navigateToEvent(event)" (click)="navigateToEvent(event)"></app-event-card>
+                  <app-event-card
+                    [event]="event"
+                    [options]="{ displayMode: 'ranking' }"
+                    (keydown.enter)="navigateToEvent(event)"
+                    (click)="navigateToEvent(event)"
+                  ></app-event-card>
                 </div>
                 }
                 @if (outerEvents.length === 0) {
@@ -683,8 +808,13 @@
       }
       @if (currentTab === 'woa') {
       <div class="tab-content">
-        <app-stats-panel class="ps-painted" [title]="'Roue des richesses inimaginables' | translate" [accent]="'#c9971c'"
-          [bannerImage]="'/assets/site/event-woa.webp'" [style.--ps-head-position]="'right 40%'">
+        <app-stats-panel
+          class="ps-painted"
+          [title]="'Roue des richesses inimaginables' | translate"
+          [accent]="'#c9971c'"
+          [bannerImage]="'/assets/site/event-woa.webp'"
+          [style.--ps-head-position]="'right 40%'"
+        >
           <div class="ps-body">
             <div class="row row-gap-3">
               @if (woaLoadState === 'loading' || woaLoadState === 'idle') {
@@ -762,9 +892,15 @@
               @if (woaLoadState === 'loaded' || woaLoadState === 'error') {
                 @for (woaEvent of woaHistory; track woaEvent) {
                   <div class="col-12 col-lg-6">
-                    <app-event-card [event]="woaEvent" [options]="{ displayMode: 'points', dateFormat: 'Date_1' }"
-                      (click)="navigateToEvent(woaEvent)" (keydown.enter)="navigateToEvent(woaEvent)"
-                      (keydown.space)="navigateToEvent(woaEvent)" tabindex="0" role="button"></app-event-card>
+                    <app-event-card
+                      [event]="woaEvent"
+                      [options]="{ displayMode: 'points', dateFormat: 'Date_1' }"
+                      (click)="navigateToEvent(woaEvent)"
+                      (keydown.enter)="navigateToEvent(woaEvent)"
+                      (keydown.space)="navigateToEvent(woaEvent)"
+                      tabindex="0"
+                      role="button"
+                    ></app-event-card>
                   </div>
                 }
                 @if (woaHistory.length === 0) {
@@ -795,9 +931,14 @@
           </div>
         }
         @if (aquamarineLoadState === 'loaded' && aquamarineSnapshots.length > 0) {
-          <app-stats-panel class="ps-painted" [title]="'Îles orageuses' | translate"
-            [subtitle]="getMonthNameByDate(aquamarineMonth)" [accent]="'#1f6f68'"
-            [bannerImage]="'/assets/site/header-storm.webp'" [style.--ps-head-position]="'center 48%'">
+          <app-stats-panel
+            class="ps-painted"
+            [title]="'Îles orageuses' | translate"
+            [subtitle]="getMonthNameByDate(aquamarineMonth)"
+            [accent]="'#1f6f68'"
+            [bannerImage]="'/assets/site/header-storm.webp'"
+            [style.--ps-head-position]="'center 48%'"
+          >
             <div class="ps-body">
               <div class="ps-nav">
                 <button class="ps-nav-btn" (click)="previousAquamarineMonth()"
@@ -850,7 +991,8 @@
                     [dataName]="'Points' | translate"
                     [backgroundIconImage]="'/assets/site/header-storm.webp'"
                     [eventName]="'aquamarine'"
-                    [backgroundColour]="'#1f6f68'">
+                    [backgroundColour]="'#1f6f68'"
+                  >
                   </app-player-stats-card>
                 }
               </div>
@@ -946,7 +1088,11 @@
 
 <ng-template #chartPlaceholder let-chart="chart" let-title="title" let-colour="colour" let-banner="banner">
   @if (hasNoSeriesToDraw(chart)) {
-  <app-stats-panel [title]="title" [accent]="colour" [bannerImage]="banner">
+  <app-stats-panel
+    [title]="title"
+    [accent]="colour"
+    [bannerImage]="banner"
+  >
     <div class="chart-no-series">
       <p class="chart-no-series-note">
         @if (seriesState[chart] === 'loaded') {
@@ -964,7 +1110,11 @@
     </div>
   </app-stats-panel>
   } @else {
-  <app-stats-panel [title]="title" [accent]="colour" [bannerImage]="banner">
+  <app-stats-panel
+    [title]="title"
+    [accent]="colour"
+    [bannerImage]="banner"
+  >
     <div class="chart-loading">
       @if (summaryFor(chart); as summary) {
         @if (summary.row_count > 0) {

@@ -21,6 +21,10 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
 
 export const UNCAPTURABLE_CASTLE_TYPES = new Set([1, 12]);
 
+export function isCapture(castleType: number, instant: number, timezone: string | null): boolean {
+  return !UNCAPTURABLE_CASTLE_TYPES.has(castleType) && !isInMonthlyReset(castleType, instant, timezone);
+}
+
 export function isInMonthlyReset(castleType: number, instant: number, timezone: string | null): boolean {
   const resetDay = RESET_DAY_OF_MONTH[castleType];
   if (resetDay === undefined) return false;

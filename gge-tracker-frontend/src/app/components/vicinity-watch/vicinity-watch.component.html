@@ -276,8 +276,11 @@
                 @if (player.is_ally) {
                   <span class="vw-badge vw-badge--ally">{{ 'vicinity.badge-ally' | translate }}</span>
                 }
-                @if (player.in_protection) {
+                @if (isProtected(player)) {
                   <span class="vw-badge vw-badge--shield">{{ 'vicinity.badge-protected' | translate }}</span>
+                  <span class="vw-card-soft">{{ protectionEnd(player) }}</span>
+                } @else if (protectionJustEnded(player)) {
+                  <span class="vw-badge">{{ 'Hors protection' | translate }}</span>
                   <span class="vw-card-soft">{{ protectionEnd(player) }}</span>
                 }
                 @if (player.is_ruin) {

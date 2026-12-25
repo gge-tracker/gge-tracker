@@ -25,6 +25,7 @@
  * @see {@link dotenv} for environment variable management
  */
 
+import './tracing';
 import compression from 'compression';
 import cors from 'cors';
 import { config } from 'dotenv';
@@ -43,6 +44,7 @@ import { ApiHelper } from './helper/api-helper';
 import { createCacheStore } from './helper/cache/cache-namespace';
 import { OfferPriceTables } from './services/offer-price-tables';
 import { OfferSnapshot } from './services/offer-snapshot';
+import { StoreAccountRegistry } from './services/store-account-registry';
 import { DailyDatasets } from './services/daily-datasets';
 import { TemporaryServerSettings } from './helper/temporary-server-settings';
 import { DivisionRounds } from './helper/division-rounds';
@@ -651,6 +653,24 @@ publicRoutes.get('/languages/:lang', routingInstance.getLanguage.bind(routingIns
  *                     snapshot_at:
  *                       type: string
  *                       format: date-time
+ *                 events:
+ *                   type: object
+ *                   description: |
+ *                     Whether each cross-server event is running for the game of this server (EP or E4K), from its last stored
+ *                     reading. A tournament is read once an hour, so it stays true for up to three hours after its last reading
+ *                   properties:
+ *                     outer_realms:
+ *                       type: boolean
+ *                       nullable: true
+ *                       description: The Outer Realms, live ranking available, null when it could not be read
+ *                     rift_raid:
+ *                       type: boolean
+ *                       nullable: true
+ *                       description: The Rift Tournament, null when it could not be read
+ *                     grand_tournament:
+ *                       type: boolean
+ *                       nullable: true
+ *                       description: The Grand Tournament, null when it could not be read
  *                 weekly_loot_reset:
  *                   type: object
  *                   nullable: true
@@ -742,8 +762,8 @@ publicRoutes.get('/servers', routingInstance.getServers.bind(routingInstance));
  *   get:
  *     summary: Retrieve the catalog of Goodgame Empire servers as an XML document
  *     description: |
- *       Each server carries its display name, whether GGE Tracker advertises it (`enabled`) and
- *       whether it serves the storm and fortress trackers
+ *       Each server carries its display name, its game (`kind`: ep, e4k, partner, global), its country code,
+ *       whether GGE Tracker advertises it (`enabled`) and whether it serves the storm and fortress trackers
  *       Send the `ETag` back as `If-None-Match` to be answered `304` while nothing changed
  *     tags:
  *       - Servers
@@ -763,6 +783,8 @@ publicRoutes.get('/servers', routingInstance.getServers.bind(routingInstance));
  *                       <fortress>true</fortress>
  *                       <gge-server-name>France</gge-server-name>
  *                       <name>FR1</name>
+ *                       <kind>ep</kind>
+ *                       <country>FR</country>
  *                     </server>
  *                   </servers>
  *                 </root>
@@ -850,6 +872,119 @@ publicRoutes.get('/servers/catalog', routingInstance.getServersCatalog.bind(rout
  *         $ref: '#/components/responses/InternalServerError'
  */
 publicRoutes.get('/release-notes', routingInstance.getReleaseNotes.bind(routingInstance));
+
+/**
+ * @openapi
+ * /videos:
+ *   get:
+ *     summary: Community YouTube videos shown on the pages of the website
+ *     description: >
+ *       Every video with the topics it is about and the audience it is meant for. An audience is `all`, or the
+ *       name of a community, which gathers the website languages and server countries it covers. Send the ETag
+ *       back as If-None-Match to be answered 304 while nothing changed
+ *     tags:
+ *       - Status
+ *     parameters:
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The communities and the videos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [communities, videos]
+ *               properties:
+ *                 communities:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: object
+ *                     required: [languages, countries]
+ *                     properties:
+ *                       languages:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: fr
+ *                       countries:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: FR
+ *                 videos:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [id, title, channel, durationSeconds, publishedOn, topics, audience]
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         description: The YouTube video id
+ *                       title:
+ *                         type: string
+ *                       channel:
+ *                         type: object
+ *                         required: [name, url]
+ *                         properties:
+ *                           name:
+ *                             type: string
+ *                           url:
+ *                             type: string
+ *                       durationSeconds:
+ *                         type: integer
+ *                         nullable: true
+ *                       publishedOn:
+ *                         type: string
+ *                         format: date
+ *                         nullable: true
+ *                       topics:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: samurai
+ *                       audience:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                           example: fr
+ *       '304':
+ *         description: The If-None-Match ETag still matches, so the videos have not changed
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/videos', routingInstance.getVideos.bind(routingInstance));
+
+/**
+ * @openapi
+ * /assets/videos/{videoId}.webp:
+ *   get:
+ *     summary: Thumbnail of a community video
+ *     tags:
+ *       - Assets
+ *     parameters:
+ *       - name: videoId
+ *         in: path
+ *         required: true
+ *         description: The id of a video listed by /videos
+ *         schema:
+ *           type: string
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The thumbnail
+ *         content:
+ *           image/webp:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       '304':
+ *         description: The If-None-Match ETag still matches, so the thumbnail has not changed
+ *       '404':
+ *         $ref: '#/components/responses/NotFound'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/assets/videos/:videoId.webp', routingInstance.getVideoThumbnail.bind(routingInstance));
 
 /**
  * @openapi
@@ -1647,6 +1782,91 @@ protectedRoutes.get(
  *         description: Missing or invalid gge-server header
  */
 protectedRoutes.get('/kingdoms-league/seasons', routingInstance.getKingdomsLeagueSeasons.bind(routingInstance));
+
+/**
+ * @swagger
+ * /live-loot:
+ *   get:
+ *     summary: The weekly loot ranking of a server as of its latest live read
+ *     description: >
+ *       On servers with live loot turned on, the weekly loot ranking is read several times an hour.
+ *       This lists the players of the latest read, highest loot first, with the gain since the read before.
+ *       complete is false when the read stopped at the server's rank cap. Empty on servers where it is not
+ *       turned on.
+ *     tags:
+ *       - Players
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - name: page
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *       - name: size
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *     responses:
+ *       200:
+ *         description: One page of the latest live read
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 enabled:
+ *                   type: boolean
+ *                 interval_minutes:
+ *                   type: integer
+ *                   nullable: true
+ *                 last_read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 previous_read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 complete:
+ *                   type: boolean
+ *                 players:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       player_id:
+ *                         type: string
+ *                       player_name:
+ *                         type: string
+ *                         nullable: true
+ *                       alliance_name:
+ *                         type: string
+ *                         nullable: true
+ *                       rank:
+ *                         type: integer
+ *                       loot:
+ *                         type: integer
+ *                       gain:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: Loot gained since the previous read, null when the player was not in it
+ *                       might:
+ *                         type: integer
+ *                       peace_until:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       400:
+ *         description: Missing or invalid gge-server header
+ */
+protectedRoutes.get('/live-loot', routingInstance.getLiveLootRanking.bind(routingInstance));
 
 /**
  * @swagger
@@ -3214,6 +3434,80 @@ protectedRoutes.get('/dungeons', routingInstance.getDungeons.bind(routingInstanc
 protectedRoutes.get('/dungeons/meta', routingInstance.getDungeonsMeta.bind(routingInstance));
 
 /**
+ * @swagger
+ * /dungeons/attackers:
+ *   get:
+ *     summary: Retrieve the players who attacked dungeons recently
+ *     description: |
+ *       Returns every player of the requested server who attacked at least one dungeon in the last days, latest attack first.
+ *       Use `/dungeons/player/{playerId}` for the attacks of one of them
+ *     tags:
+ *       - Dungeons
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - name: lastDays
+ *         in: query
+ *         required: false
+ *         description: Number of past days to look for attacks in (1–365, default 30)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 365
+ *           example: 30
+ *     responses:
+ *       200:
+ *         description: Players who attacked a dungeon in the period
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 attackers:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       player_id:
+ *                         type: string
+ *                         example: "123456789"
+ *                       player_name:
+ *                         type: string
+ *                         example: "PlayerName"
+ *                       player_level:
+ *                         type: integer
+ *                         nullable: true
+ *                         example: 70
+ *                       player_legendary_level:
+ *                         type: integer
+ *                         nullable: true
+ *                         example: 950
+ *                       player_might:
+ *                         type: string
+ *                         nullable: true
+ *                         example: "12500000"
+ *                       alliance_name:
+ *                         type: string
+ *                         nullable: true
+ *                         example: "AllianceName"
+ *                       attack_count:
+ *                         type: integer
+ *                         description: Dungeons attacked in the period
+ *                         example: 42
+ *                       active_days:
+ *                         type: integer
+ *                         description: Distinct UTC days with at least one attack in the period, at most lastDays
+ *                         example: 12
+ *                       last_attack_at:
+ *                         type: string
+ *                         example: "2026-01-01T16:00:00.000Z"
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/dungeons/attackers', routingInstance.getDungeonAttackers.bind(routingInstance));
+
+/**
  * @openapi
  * /storms/forts:
  *   get:
@@ -3627,6 +3921,11 @@ protectedRoutes.get('/storms/meta', routingInstance.getStormMeta.bind(routingIns
  *             schema:
  *               type: object
  *               properties:
+ *                 castles_updated_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                   description: When the castles of this server were last read from the game, whether or not one moved
  *                 movements:
  *                   type: array
  *                   items:
@@ -3988,6 +4287,41 @@ protectedRoutes.get('/server/statistics', routingInstance.getServerStatistics.bi
 
 /**
  * @swagger
+ * /event-thresholds:
+ *   get:
+ *     summary: The kingdom events running on a server
+ *     description: |
+ *       The events whose last hourly reading is less than three hours old on the server named by the
+ *       `gge-server` header. Each one is a valid `eventName` of the thresholds route.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *     responses:
+ *       '200':
+ *         description: The running events
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [server, live_events]
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 live_events:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                     enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom, berimond-invasion]
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/event-thresholds', routingInstance.getLiveEvents.bind(routingInstance));
+
+/**
+ * @swagger
  * /event-thresholds/{eventName}:
  *   get:
  *     summary: Points needed for each rank of a kingdom event
@@ -4144,6 +4478,509 @@ protectedRoutes.get('/server/statistics', routingInstance.getServerStatistics.bi
  *         $ref: '#/components/responses/InternalServerError'
  */
 protectedRoutes.get('/event-thresholds/:eventName', routingInstance.getEventThresholds.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events:
+ *   get:
+ *     summary: Kingdom events running now, read from the game
+ *     description: |
+ *       For every kingdom event of the server named by the `gge-server` header: whether it runs, and while it does,
+ *       each bracket's participant count and leader as the game ranks them now
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *     responses:
+ *       '200':
+ *         description: The events of the server
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [server, game, read_at, events]
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 game:
+ *                   type: string
+ *                   enum: [ep, e4k]
+ *                 read_at:
+ *                   type: string
+ *                   format: date-time
+ *                 events:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [event, running, source, last_reading_at, brackets]
+ *                     properties:
+ *                       event:
+ *                         type: string
+ *                       running:
+ *                         type: boolean
+ *                       source:
+ *                         type: string
+ *                         enum: [live, hourly]
+ *                       failure:
+ *                         type: string
+ *                         enum: [game_unreachable, no_answer, busy]
+ *                         description: Why the game could not be read, when source is hourly
+ *                       last_reading_at:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: The last stored hourly reading
+ *                       brackets:
+ *                         type: array
+ *                         nullable: true
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             bracket:
+ *                               type: integer
+ *                             participants:
+ *                               type: integer
+ *                               nullable: true
+ *                             leader:
+ *                               type: object
+ *                               nullable: true
+ *                               properties:
+ *                                 player_name:
+ *                                   type: string
+ *                                 points:
+ *                                   type: number
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/realtime/events', routingInstance.getRealtimeOverview.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events/{eventName}/ranking:
+ *   get:
+ *     summary: One bracket of a kingdom event as the game ranks it now
+ *     description: |
+ *       Fifteen ranks of one bracket, read from the game, each joined with what GGE Tracker
+ *       stored: the hourly readings of the running occurrence and the best score of the past ones.
+ *       When the game cannot be read, `source` is `hourly`, `failure` says why, `bracket` is null and the rows are
+ *       the last stored reading ranked by points across every bracket.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: bracket
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 5
+ *           default: 1
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       '200':
+ *         description: The ranking page
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, source, read_at, bracket, pagination, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 source:
+ *                   type: string
+ *                   enum: [live, hourly]
+ *                 failure:
+ *                   type: string
+ *                   enum: [game_unreachable, no_answer, busy]
+ *                 read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 bracket:
+ *                   type: integer
+ *                   nullable: true
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeRankingRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/realtime/events/:eventName/ranking', routingInstance.getRealtimeRanking.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events/{eventName}/search:
+ *   get:
+ *     summary: Find a player in the live ranking of a kingdom event
+ *     description: |
+ *       Asks every bracket for the exact player name and answers the ranks around them, with their bracket, rank
+ *       and page. When no bracket ranks that exact name, or the game cannot be read, it answers the players of
+ *       the last stored reading whose name contains it, with `source` `hourly`.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: name
+ *         required: true
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *     responses:
+ *       '200':
+ *         description: The search result
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, source, found, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 source:
+ *                   type: string
+ *                   enum: [live, hourly]
+ *                 failure:
+ *                   type: string
+ *                   enum: [game_unreachable, no_answer, busy]
+ *                 found:
+ *                   type: boolean
+ *                 bracket:
+ *                   type: integer
+ *                   nullable: true
+ *                 rank:
+ *                   type: integer
+ *                 page:
+ *                   type: integer
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeRankingRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/realtime/events/:eventName/search', routingInstance.searchRealtimePlayer.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events/{eventName}/hourly:
+ *   get:
+ *     summary: A stored hourly reading of a kingdom event, filtered by level
+ *     description: |
+ *       Every player of one stored reading, ranked by points, with their current level, legendary level and
+ *       alliance.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: at
+ *         schema:
+ *           type: string
+ *           format: date-time
+ *       - in: query
+ *         name: level_min
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 70
+ *       - in: query
+ *         name: level_max
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 70
+ *       - in: query
+ *         name: legendary_min
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2000
+ *       - in: query
+ *         name: legendary_max
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2000
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *           maxLength: 40
+ *       - in: query
+ *         name: alliance_id
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       '200':
+ *         description: The reading
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, source, read_at, running, occurrence, pagination, total_participants, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 source:
+ *                   type: string
+ *                   enum: [hourly]
+ *                 read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                 running:
+ *                   type: boolean
+ *                 occurrence:
+ *                   allOf:
+ *                     - $ref: '#/components/schemas/RealtimeOccurrencePeriod'
+ *                   nullable: true
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 total_participants:
+ *                   type: integer
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeRankingRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get('/realtime/events/:eventName/hourly', routingInstance.getRealtimeHourly.bind(routingInstance));
+
+/**
+ * @swagger
+ * /realtime/events/{eventName}/occurrences:
+ *   get:
+ *     summary: The latest occurrences of a kingdom event and their stored readings
+ *     description: |
+ *       The occurrences GGE Tracker collected on this server, newest first. A reading is a value the `at`
+ *       parameter of the hourly ranking accepts.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *     responses:
+ *       '200':
+ *         description: The occurrences
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, occurrences]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 occurrences:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeOccurrence'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get(
+  '/realtime/events/:eventName/occurrences',
+  routingInstance.getRealtimeOccurrences.bind(routingInstance),
+);
+
+/**
+ * @swagger
+ * /realtime/world/{eventName}/ranking:
+ *   get:
+ *     summary: A kingdom event ranked across every server of the game
+ *     description: |
+ *       Each player's score in one edition, ranked across every enabled server of the game the gge-server header
+ *       belongs to (EP with its partner servers, or E4K). Read from the hourly readings, so up to an hour behind.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: edition
+ *         schema:
+ *           type: string
+ *           format: date-time
+ *         description: The started_at of a listed edition. The latest edition when omitted
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       '200':
+ *         description: The world ranking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, game, edition, editions, pagination, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 game:
+ *                   type: string
+ *                   enum: [ep, e4k]
+ *                 edition:
+ *                   allOf:
+ *                     - $ref: '#/components/schemas/RealtimeWorldEdition'
+ *                   nullable: true
+ *                 editions:
+ *                   type: array
+ *                   description: The latest editions, newest first
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeWorldEdition'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 total_participants:
+ *                   type: integer
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeWorldRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get(
+  '/realtime/world/:eventName/ranking',
+  routingInstance.getRealtimeWorldRanking.bind(routingInstance),
+);
+
+/**
+ * @swagger
+ * /realtime/world/{eventName}/hall-of-fame:
+ *   get:
+ *     summary: The best score of all time of each player in a kingdom event, across every server of the game
+ *     description: |
+ *       The top 1000 players by their best score in one finished edition, across every enabled server of the game
+ *       the gge-server header belongs to. Editions before a change of the event's score scale are left out.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *       - in: path
+ *         name: eventName
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *         description: The kingdom event
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       '200':
+ *         description: The hall of fame
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [event, game, since, editions_count, pagination, rows]
+ *               properties:
+ *                 event:
+ *                   type: string
+ *                 game:
+ *                   type: string
+ *                   enum: [ep, e4k]
+ *                 since:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                   description: The oldest edition counted
+ *                 editions_count:
+ *                   type: integer
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 rows:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/RealtimeWorldRow'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '429':
+ *         $ref: '#/components/responses/RealtimeQuotaExceeded'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+protectedRoutes.get(
+  '/realtime/world/:eventName/hall-of-fame',
+  routingInstance.getRealtimeWorldHallOfFame.bind(routingInstance),
+);
 
 /**
  * @swagger
@@ -4345,7 +5182,7 @@ protectedRoutes.get(
  *                   type: object
  *                   description: The construction items for the castle
  *       '404':
- *         description: The game knows no castle with this ID in this kingdom
+ *         description: The game knows no castle with this ID in this kingdom (`PLAYER_NOT_FOUND`), or the castle is in ruins (`CASTLE_IN_RUINS`)
  *       '503':
  *         description: The game bridge is not connected to this server
  *       '504':
@@ -4807,10 +5644,20 @@ protectedRoutes.get(
  *       - in: query
  *         name: orderBy
  *         required: false
- *         description: The field to order the results by. Can be one of 'alliance_name', 'loot_current', 'loot_all_time', 'might_current', 'might_all_time', 'player_count' (default is 'alliance_name')
+ *         description: The field to order the results by (default is 'alliance_name')
  *         schema:
  *           type: string
  *           example: "might_current"
+ *           enum:
+ *             - alliance_name
+ *             - loot_current
+ *             - loot_all_time
+ *             - might_current
+ *             - might_all_time
+ *             - player_count
+ *             - active_player_count
+ *             - current_fame
+ *             - highest_fame
  *       - in: query
  *         name: orderType
  *         required: false
@@ -4994,7 +5841,6 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *         in: query
  *         description: |
  *           The field by which to sort the results
- *           Possible values: 'player_name', 'loot_current', 'loot_all_time', 'might_current', 'might_all_time', 'honor', 'level'
  *           Default is 'player_name'
  *         required: false
  *         schema:
@@ -5074,34 +5920,72 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *         schema:
  *           type: integer
  *           default: -1
+ *       - name: minMightAllTime
+ *         in: query
+ *         description: The minimum all-time might
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: maxMightAllTime
+ *         in: query
+ *         description: The maximum all-time might
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: minFame
+ *         in: query
+ *         description: The minimum current fame
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: maxFame
+ *         in: query
+ *         description: The maximum current fame
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: minAllianceMight
+ *         in: query
+ *         description: The minimum might of the player's alliance (sum of its members)
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: maxAllianceMight
+ *         in: query
+ *         description: The maximum might of the player's alliance (sum of its members)
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: castleCountMin
+ *         in: query
+ *         description: The minimum number of castles, every kingdom counted
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: castleCountMax
+ *         in: query
+ *         description: The maximum number of castles, every kingdom counted
+ *         required: false
+ *         schema:
+ *           type: integer
  *       - name: minLevel
  *         in: query
- *         description: The minimum level value to filter players
+ *         description: |
+ *           Minimum level, optionally followed by a minimum legendary level: `70` or `70/900`.
+ *           The level is 0-70 and the legendary level 0-950; a value outside these bounds is ignored.
  *         required: false
  *         schema:
- *           type: integer
- *           default: -1
- *       - name: minLegendaryLevel
- *         in: query
- *         description: The minimum legendary level value to filter players
- *         required: false
- *         schema:
- *           type: integer
- *           default: -1
+ *           type: string
+ *           example: 70/900
  *       - name: maxLevel
  *         in: query
- *         description: The maximum level value to filter players
+ *         description: |
+ *           Maximum level, optionally followed by a maximum legendary level: `69` or `70/500`.
+ *           The level is 0-70 and the legendary level 0-950; a value outside these bounds is ignored.
  *         required: false
  *         schema:
- *           type: integer
- *           default: -1
- *       - name: maxLegendaryLevel
- *         in: query
- *         description: The maximum legendary level value to filter players
- *         required: false
- *         schema:
- *           type: integer
- *           default: -1
+ *           type: string
+ *           example: 70/500
  *       - name: playerNameForDistance
  *         in: query
  *         description: |
@@ -5135,6 +6019,16 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *           type: integer
  *           minimum: 1
  *           maximum: 30
+ *       - name: switchedAllianceDays
+ *         in: query
+ *         description: |
+ *           Only players now in an alliance other than one they left within this many days
+ *           A value outside 1-30 is ignored
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 30
  *       - name: protectionFilter
  *         in: query
  *         description: |
@@ -5152,7 +6046,7 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *         in: query
  *         description: |
  *           Filter by ban status
- *           0: Not banned, 1: Banned
+ *           0: Not banned, 1: Banned (protection lasting more than 63 days)
  *         required: false
  *         schema:
  *           type: integer
@@ -5164,8 +6058,8 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *       - name: inactiveFilter
  *         in: query
  *         description: |
- *           Filter by inactivity status
- *           0: Active, 1: Inactive
+ *           Filter by whether the player has a castle on the map
+ *           1: has at least one castle (active), 0: has none (inactive or wiped from the map)
  *         required: false
  *         schema:
  *           type: integer
@@ -5189,11 +6083,33 @@ publicRoutes.get('/top-players/:playerId', routingInstance.getTopPlayersByPlayer
  *             - 1
  *       - name: allianceRankFilter
  *         in: query
- *         description: Comma-separated list of alliance ranks to exclude
+ *         description: Comma-separated list of alliance ranks to exclude. Players without an alliance are kept
  *         required: false
  *         schema:
  *           type: string
  *           default: ""
+ *       - name: kingdomFilter
+ *         in: query
+ *         description: |
+ *           Comma-separated outer kingdoms the player must hold a castle in: 1 Everwinter Glacier,
+ *           2 Burning Sands, 3 Fire Peaks. A player with a castle in a kingdom not listed is left out.
+ *           999 returns every player. When omitted, or 0, only players with no castle in kingdoms 1-3 are returned
+ *         required: false
+ *         schema:
+ *           type: string
+ *           example: "999"
+ *       - name: stormyIslandsFilter
+ *         in: query
+ *         description: |
+ *           Filter by a castle in the Storm Islands
+ *           0: no castle there, 1: at least one castle there
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           enum:
+ *             - -1
+ *             - 0
+ *             - 1
  *     responses:
  *       '200':
  *         description: A list of players with pagination and filter details
@@ -5916,8 +6832,6 @@ protectedRoutes.get('/players/:playerName', routingInstance.getPlayersByPlayerNa
  *           is rejected with a 400. When omitted, every event table is returned
  *         schema:
  *           type: array
- *           default:
- *             - player_might_history
  *           items:
  *             type: string
  *             enum:
@@ -5939,7 +6853,6 @@ protectedRoutes.get('/players/:playerName', routingInstance.getPlayersByPlayerNa
  *         schema:
  *           type: integer
  *           minimum: 0
- *           default: 50
  *           example: 50
  *     responses:
  *       '200':
@@ -8719,6 +9632,93 @@ publicRoutes.get('/players/:playerId/profile', routingInstance.getPlayerProfile.
 publicRoutes.get('/players/:playerId/vicinity', routingInstance.getPlayerVicinity.bind(routingInstance));
 
 /**
+ * @swagger
+ * /players/{playerId}/live-loot:
+ *   get:
+ *     summary: A player's weekly loot as read between the hourly updates
+ *     description: >
+ *       On servers with live loot turned on, the weekly loot ranking is read several times an hour.
+ *       readings lists every reading of the player since the last weekly reset, oldest first. current is the
+ *       latest one, with the might, honor, end of peace and kingdom 0 castles the same ranking row carried.
+ *       A player who has not looted since the reset is not in that ranking, so readings is empty and current
+ *       null. Enabled is false on servers where it is not turned on.
+ *     tags:
+ *       - Players
+ *     parameters:
+ *       - $ref: '#/components/parameters/PlayerId'
+ *     responses:
+ *       '200':
+ *         description: The player's live loot readings of the current week
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 enabled:
+ *                   type: boolean
+ *                 interval_minutes:
+ *                   type: integer
+ *                   nullable: true
+ *                 week_start:
+ *                   type: string
+ *                   format: date-time
+ *                 last_read_at:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                   description: The latest read of the server, whether or not it held this player
+ *                 readings:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       read_at:
+ *                         type: string
+ *                         format: date-time
+ *                       loot:
+ *                         type: integer
+ *                       rank:
+ *                         type: integer
+ *                 current:
+ *                   type: object
+ *                   nullable: true
+ *                   properties:
+ *                     read_at:
+ *                       type: string
+ *                       format: date-time
+ *                     loot:
+ *                       type: integer
+ *                     rank:
+ *                       type: integer
+ *                     might:
+ *                       type: integer
+ *                     honor:
+ *                       type: integer
+ *                     peace_until:
+ *                       type: string
+ *                       format: date-time
+ *                       nullable: true
+ *                     castles:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           x:
+ *                             type: integer
+ *                           y:
+ *                             type: integer
+ *                           type:
+ *                             type: integer
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/players/:playerId/live-loot', routingInstance.getPlayerLiveLoot.bind(routingInstance));
+
+/**
  * @openapi
  * /alliances/{allianceId}/profile:
  *   get:
@@ -9428,6 +10428,7 @@ async function main(): Promise<void> {
       OfferSnapshot.start();
       DailyDatasets.start();
       OfferPriceTables.start();
+      StoreAccountRegistry.start();
       TemporaryServerSettings.start();
       DivisionRounds.start();
     })

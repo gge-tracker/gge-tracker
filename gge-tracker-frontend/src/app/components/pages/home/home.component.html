@@ -1,5 +1,8 @@
 <div class="home-hero" [class.home-hero--identity]="meView() || (loading() && follow.me())">
-  <app-layered-scene scene="tavern" class="home-hero-scene" />
+  <app-layered-scene
+    scene="tavern"
+    class="home-hero-scene"
+  />
   <div class="home-hero-body">
     @if (meView(); as me) {
       <section class="home-banner" aria-labelledby="home-me-name">
@@ -85,7 +88,11 @@
 </div>
 
 @if (meView(); as me) {
-  <app-chronicle-intro [playerId]="me.profile.player.player_id" [playerName]="me.profile.player.player_name" [mine]="true" />
+  <app-chronicle-intro
+    [playerId]="me.profile.player.player_id"
+    [playerName]="me.profile.player.player_name"
+    [mine]="true"
+  />
 }
 
 <div class="home">
@@ -379,7 +386,10 @@
     </div>
 
     @defer (on viewport) {
-      <app-vicinity-watch [playerId]="me.profile.player.player_id" [language]="language" />
+      <app-vicinity-watch
+        [playerId]="me.profile.player.player_id"
+        [language]="language"
+      />
     } @placeholder {
       <div class="home-card home-vicinity-placeholder" aria-hidden="true"></div>
     }
@@ -494,31 +504,22 @@
         <img class="home-card-icon" src="/assets/compass.png" alt="" />
         <h2 id="home-explore-title" class="home-card-title">{{ 'home.explore' | translate }}</h2>
       </header>
-      <div class="home-explore-groups">
-        @for (section of exploreSections; track section.title) {
-          <section class="home-explore-group" [attr.aria-labelledby]="'home-explore-' + $index">
-            <h3 [id]="'home-explore-' + $index" class="home-explore-group-title">{{ section.title | translate }}</h3>
-            <ul class="home-explore-list">
-              @for (item of section.items; track item.id) {
-                <li>
-                  <a class="home-explore-link" [routerLink]="item.id">
-                    @if (item.iconUrl) {
-                      <img class="home-explore-icon" [src]="item.iconUrl" alt="" width="28" height="28" />
-                    }
-                    <span class="home-explore-text">
-                      <span class="home-explore-label">{{ item.label | translate }}</span>
-                      @if (item.frequency) {
-                        <span class="home-explore-badge">{{ item.frequency | translate }}</span>
-                      }
-                    </span>
-                    <i class="home-explore-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
-                  </a>
-                </li>
+      <ul class="home-explore-list">
+        @for (item of shortcuts; track item.id) {
+          <li>
+            <a class="home-explore-link" [routerLink]="item.id">
+              @if (item.iconUrl) {
+                <img class="home-explore-icon" [src]="item.iconUrl" alt="" width="36" height="36" />
               }
-            </ul>
-          </section>
+              <span class="home-explore-text">
+                <span class="home-explore-label">{{ item.label | translate }}</span>
+                <span class="home-explore-description">{{ item.description | translate }}</span>
+              </span>
+              <i class="home-explore-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </a>
+          </li>
         }
-      </div>
+      </ul>
     </nav>
   }
 </div>

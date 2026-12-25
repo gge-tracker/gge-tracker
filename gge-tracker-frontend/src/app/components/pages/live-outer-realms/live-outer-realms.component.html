@@ -1,5 +1,8 @@
 @if (!eventNotActive && viewType === 'all') {
-  <app-layered-scene scene="realms" class="realms-scene" />
+  <app-layered-scene
+    scene="realms"
+    class="realms-scene"
+  />
 }
 <div class="container live-outer-realms">
   @if (!eventNotActive) {
@@ -71,14 +74,29 @@
               </span>
               <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </a>
-            <app-game-switch [game]="game" [disabled]="isDataLoading" (gameChange)="selectGame($event)" />
+            <app-game-switch
+              [game]="game"
+              [disabled]="isDataLoading"
+              (gameChange)="selectGame($event)"
+            />
           </section>
+          <app-guide-videos
+            class="mb-3"
+            [topics]="['outer-realms']"
+          />
           @if (!isInLoading) {
             <div class="col-12 realms-panel">
-              <app-search-form #searchForm [formFilters]="formFilters" [isInLoading]="isInLoading"
-                [inputTip]="'Rechercher un joueur' | translate" [defaultSearch]="search"
-                [searchTypes]="{ player: true, alliance: false }" (searchPlayer)="searchPlayer($event)"
-                [exportDataEnabled]="true" (exportData)="openExportModal()">
+              <app-search-form
+                #searchForm
+                [formFilters]="formFilters"
+                [isInLoading]="isInLoading"
+                [inputTip]="'Rechercher un joueur' | translate"
+                [defaultSearch]="search"
+                [searchTypes]="{ player: true, alliance: false }"
+                (searchPlayer)="searchPlayer($event)"
+                [exportDataEnabled]="true"
+                (exportData)="openExportModal()"
+              >
               </app-search-form>
               @if (collectedAt && previousCollectedAt) {
                 <p class="realms-legend">
@@ -87,12 +105,17 @@
                 </p>
               }
               @if (myRow; as mine) {
-                <app-my-standing class="mt-2" nameId="realms-my-name" [label]="'home.you' | translate"
-                  [name]="mine.player_name" [figures]="[
+                <app-my-standing
+                  class="mt-2"
+                  nameId="realms-my-name"
+                  [label]="'home.you' | translate"
+                  [name]="mine.player_name"
+                  [figures]="[
                     { label: 'Classement' | translate, value: '#' + (mine.rank | number), change: mine.rank_diff },
                     { label: 'Score' | translate, value: mine.score | formatNumber: 'visual' },
                     { label: 'Serveur' | translate, value: mine.server }
-                  ]">
+                  ]"
+                >
                   <img standingBadge [src]="serverService.getFlagUrl(mine.server)" [alt]="mine.server" height="28">
                   <ng-container standingActions>
                     <a class="action-icon" [routerLink]="['/live/outer-realms', mine.player_id]" [queryParams]="gameQueryParameters"
@@ -109,9 +132,17 @@
                 </app-my-standing>
               }
               <div class="mt-2">
-                <app-table [sort]="sort" [reverse]="reverse" [isInLoading]="isDataLoading" [maxPage]="pagination.total_pages"
-                  [page]="pagination.current_page" [search]="search" [headers]="tableHeaders" (sortOutput)="sortTable($event)"
-                  (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
+                <app-table
+                  [sort]="sort"
+                  [reverse]="reverse"
+                  [isInLoading]="isDataLoading"
+                  [maxPage]="pagination.total_pages"
+                  [page]="pagination.current_page"
+                  [search]="search"
+                  [headers]="tableHeaders"
+                  (sortOutput)="sortTable($event)"
+                  (pageChange)="navigateTo($event)"
+                >
                   @if (players.length === 0 && !isDataLoading) {
                     <tr>
                       <td colspan="10">{{ 'Aucun joueur trouvé' | translate }}</td>
@@ -183,7 +214,8 @@
             <app-live-outer-realms-statistics-modal
               [player]="player"
               [charts]="charts"
-              (goBack)="goBack()">
+              (goBack)="goBack()"
+            >
             </app-live-outer-realms-statistics-modal>
           </div>
         }
@@ -192,8 +224,16 @@
   } @else {
     <div class="col-12">
       <div class="realms-game-switch-closed">
-        <app-game-switch [game]="game" [disabled]="isDataLoading" (gameChange)="selectGame($event)" />
+        <app-game-switch
+          [game]="game"
+          [disabled]="isDataLoading"
+          (gameChange)="selectGame($event)"
+        />
       </div>
+      <app-guide-videos
+        class="mb-3"
+        [topics]="['outer-realms']"
+      />
       <section class="ei-root" aria-labelledby="ei-title" tabindex="-1">
         <div class="ei-backdrop" aria-hidden="true"></div>
         <article class="ei-card" aria-describedby="ei-desc">
@@ -230,8 +270,16 @@
         <div class="row g-3">
           <div class="col-12">
             <app-modal-form-group [label]="'Serveur' | translate">
-              <ng-select field [items]="servers" [(ngModel)]="selectedServers" [placeholder]="'Tous' | translate"
-                [multiple]="true" [closeOnSelect]="false" [clearable]="true" [searchable]="true">
+              <ng-select
+                field
+                [items]="servers"
+                [(ngModel)]="selectedServers"
+                [placeholder]="'Tous' | translate"
+                [multiple]="true"
+                [closeOnSelect]="false"
+                [clearable]="true"
+                [searchable]="true"
+              >
                 <ng-template ng-label-tmp let-item="item" let-clear="clear">
                   <span class="ng-value-icon left" (click)="clear(item)" aria-hidden="true">×</span>
                   <img [src]="serverService.getFlagUrl(item)" [alt]="item" height="14" class="ms-1 me-1">

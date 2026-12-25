@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, effect, input, TemplateRef, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 
 const toComparableText = (value: unknown): string =>
   typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value);
@@ -17,7 +18,7 @@ export interface ModalTableColumn {
  */
 @Component({
   selector: 'app-modal-table',
-  imports: [FormsModule, TranslatePipe, NgTemplateOutlet],
+  imports: [FormsModule, TranslatePipe, NgTemplateOutlet, PaginationComponent],
   templateUrl: './modal-table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './modal-table.component.css',
@@ -127,7 +128,7 @@ export class ModalTableComponent<T> {
     this.currentPage = 1;
   }
 
-  public changePage(delta: number): void {
-    this.currentPage = Math.min(this.totalPages, Math.max(1, this.currentPage + delta));
+  public goToPage(page: number): void {
+    this.currentPage = Math.min(this.totalPages, Math.max(1, page));
   }
 }

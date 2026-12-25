@@ -32,20 +32,23 @@
   @if (editions().length > 0 || game()) {
     <div class="timeline-controls" [class.with-game]="game()">
       @if (game(); as selectedGame) {
-        <app-game-switch class="timeline-game" [compact]="true" [game]="selectedGame" [disabled]="isLoading()"
-          (gameChange)="gameChange.emit($event)" />
+        <app-game-switch
+          class="timeline-game"
+          [compact]="true"
+          [game]="selectedGame"
+          [disabled]="isLoading()"
+          (gameChange)="gameChange.emit($event)"
+        />
       }
       @if (editions().length > 0) {
-        <label class="timeline-edition">
-          <span class="timeline-label">{{ 'Événement' | translate }}</span>
-          <select class="timeline-select" #editionSelect (change)="selectEdition(editionSelect.value)">
-            @for (edition of editions(); track edition.id) {
-              <option [value]="edition.id" [selected]="edition === selectedEdition()">
-                {{ edition.start | date: 'd MMM' }} – {{ edition.end | date: 'd MMM y' }}{{ isLive(edition) ? ' · ' + ('En cours' | translate) : '' }}
-              </option>
-            }
-          </select>
-        </label>
+        <app-period-picker
+          class="timeline-edition"
+          [label]="'Événement' | translate"
+          [options]="editionOptions()"
+          [value]="selectedEdition()?.id?.toString()"
+          [disabled]="isLoading()"
+          (valueChange)="selectEdition($event)"
+        />
 
         <div class="timeline-scrubber">
           <div class="timeline-scrubber-head">

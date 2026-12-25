@@ -1,0 +1,358 @@
+:host {
+  --guide-surface: rgba(14, 19, 26, 0.86);
+  --guide-border: rgba(255, 255, 255, 0.09);
+  --guide-text: #e7e7e7;
+  --guide-muted: rgba(255, 255, 255, 0.62);
+  --guide-gold: #e2b45a;
+  display: block;
+  min-width: 0;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.guide-videos {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  background: var(--guide-surface);
+  border: 1px solid var(--guide-border);
+  border-radius: 14px;
+  color: var(--guide-text);
+  padding: 0.7rem 0.85rem 0.85rem;
+  text-align: start;
+}
+
+.guide-videos-head {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.guide-videos-head h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.guide-videos-head p {
+  color: var(--guide-muted);
+  font-size: 0.78rem;
+  margin: 0;
+}
+
+.guide-videos-nav {
+  align-self: center;
+  display: flex;
+  gap: 0.35rem;
+  margin-inline-start: auto;
+}
+
+.guide-videos-nav button {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--guide-border);
+  border-radius: 8px;
+  color: inherit;
+  display: flex;
+  font-size: 0.75rem;
+  height: 1.9rem;
+  justify-content: center;
+  width: 1.9rem;
+}
+
+.guide-videos-nav button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.guide-videos-nav button:disabled {
+  opacity: 0.35;
+}
+
+.guide-videos-nav button:focus-visible {
+  outline: 2px solid var(--guide-gold);
+  outline-offset: 2px;
+}
+
+.guide-videos-list {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  overflow-x: auto;
+  padding: 0;
+  scroll-snap-type: x proximity;
+  padding-bottom: .25rem;
+}
+
+.guide-video {
+  align-items: center;
+  display: flex;
+  flex: 0 0 min(100%, 27rem);
+  gap: 0.8rem;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.guide-video:not(:only-child) {
+  flex-basis: min(88%, 27rem);
+}
+
+.guide-video-thumbnail {
+  aspect-ratio: 16 / 9;
+  background: #0b1220;
+  border: 0;
+  border-radius: 9px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  padding: 0;
+  position: relative;
+  width: 8.5rem;
+}
+
+.guide-video-thumbnail img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.guide-video-thumbnail:focus-visible,
+.guide-player-close:focus-visible {
+  outline: 2px solid var(--guide-gold);
+  outline-offset: -2px;
+}
+
+.guide-video-play {
+  align-items: center;
+  background: rgba(8, 12, 18, 0.72);
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  font-size: 0.85rem;
+  height: 2.2rem;
+  inset: 0;
+  justify-content: center;
+  margin: auto;
+  position: absolute;
+  transition: background-color 0.15s ease;
+  width: 2.2rem;
+}
+
+.guide-video-thumbnail:hover .guide-video-play,
+.guide-video-thumbnail:focus-visible .guide-video-play {
+  background: #d32f2f;
+}
+
+.guide-video-duration {
+  background: rgba(0, 0, 0, 0.8);
+  border-radius: 4px;
+  bottom: 4px;
+  color: #fff;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 4px;
+  position: absolute;
+  right: 4px;
+}
+
+.guide-video-text {
+  min-width: 0;
+}
+
+.guide-video-title {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: inherit;
+  display: -webkit-box;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.guide-video-title:hover {
+  text-decoration: underline;
+}
+
+.guide-video-meta {
+  color: var(--guide-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  gap: 0.1rem 0.75rem;
+  margin: 0.3rem 0 0;
+}
+
+.guide-video-channel,
+.guide-player-foot a {
+  align-items: center;
+  color: var(--guide-gold);
+  display: inline-flex;
+  font-weight: 600;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.guide-video-channel i,
+.guide-player-foot .fa-youtube {
+  background: linear-gradient(#fff, #fff) center / 45% 45% no-repeat;
+  color: #f00;
+}
+
+.guide-video-language {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.guide-video-language img {
+  border-radius: 2px;
+  height: 12px;
+  object-fit: cover;
+  width: 16px;
+}
+
+.guide-video-language--community {
+  background: rgba(226, 180, 90, 0.16);
+  border-radius: 999px;
+  color: var(--guide-text);
+  font-weight: 600;
+  padding: 0 0.5rem;
+}
+
+.guide-video-join {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  gap: 0.8rem;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.guide-video-join-thumbnail {
+  align-items: center;
+  aspect-ratio: 16 / 9;
+  background: rgba(88, 101, 242, 0.14);
+  border: 1px dashed rgba(139, 149, 255, 0.6);
+  border-radius: 9px;
+  color: #a5adff;
+  display: flex;
+  flex: 0 0 auto;
+  font-size: 1.6rem;
+  justify-content: center;
+  width: 8.5rem;
+}
+
+.guide-video-join:hover .guide-video-join-thumbnail {
+  background: rgba(88, 101, 242, 0.3);
+}
+
+.guide-video-join:focus-visible {
+  border-radius: 9px;
+  outline: 2px solid var(--guide-gold);
+  outline-offset: -2px;
+}
+
+.guide-video-join strong,
+.guide-video-join .guide-video-text > span {
+  display: block;
+}
+
+.guide-video-join strong {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.guide-video-join .guide-video-text > span {
+  color: var(--guide-muted);
+  font-size: 0.78rem;
+  margin-top: 0.2rem;
+}
+
+.guide-video-channel:hover,
+.guide-player-foot a:hover {
+  text-decoration: underline;
+}
+
+.guide-player {
+  background: #0e131a;
+  border: 1px solid var(--guide-border);
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  color: var(--guide-text);
+  max-height: calc(100dvh - 24px);
+  max-width: none;
+  padding: 0;
+  width: min(960px, calc(100vw - 24px), calc((100dvh - 150px) * 16 / 9));
+}
+
+.guide-player::backdrop {
+  background: rgba(3, 7, 18, 0.8);
+}
+
+.guide-player-head {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.35rem 0.35rem 0.35rem 1rem;
+}
+
+.guide-player-head h2 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide-player-close {
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  flex: 0 0 44px;
+  font-size: 1.1rem;
+  height: 44px;
+}
+
+.guide-player-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.guide-player-frame {
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 0;
+  display: block;
+  width: 100%;
+}
+
+.guide-player-foot {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  gap: 0.4rem 1rem;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+}
+
+@media (max-width: 480px) {
+  .guide-videos-nav {
+    display: none;
+  }
+
+  .guide-video-thumbnail,
+  .guide-video-join-thumbnail {
+    width: 7.25rem;
+  }
+}

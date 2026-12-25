@@ -21,6 +21,7 @@ const GAME_HOST = /^[\da-z-]+\.goodgamestudios\.com(:\d+)?$/i;
 
 const CONFIG_DIRECTORY = process.env.EMPIRE_CONFIG_DIRECTORY ?? '/app/config';
 const CONNECT_STAGGER_MS = 100;
+const SECONDARY_INSTANCE_NAME = /^[\w-]{1,64}$/;
 
 export type GgeConfigSocket = GgeEmpireSocket | GgeEmpire4KingdomsTcp;
 
@@ -28,7 +29,10 @@ export interface GgeCredentials {
   USERNAME: string;
   PASSWORD: string;
   SERVER_ID: string;
+  ZONE?: string;
 }
+
+const LOGIN_FIELDS: readonly (keyof GgeCredentials)[] = ['USERNAME', 'PASSWORD', 'SERVER_ID', 'ZONE'];
 
 export interface GgeConfig {
   instances: string[];
@@ -48,7 +52,7 @@ export interface GgeManagedSocket {
   connectMethod: () => Promise<void>;
 }
 
-export type GgeInstanceSyncActionType = 'added' | 'removed' | 'unchanged' | 'skipped' | 'unmanaged';
+export type GgeInstanceSyncActionType = 'added' | 'updated' | 'removed' | 'unchanged' | 'skipped' | 'unmanaged';
 
 export interface GgeInstanceSyncAction {
   server: string;
@@ -66,17 +70,25 @@ export interface GgeInstanceSyncResult {
     allowed: number;
     active: number;
     added: number;
+    updated: number;
     removed: number;
     unchanged: number;
     skipped: number;
     unmanaged: number;
   };
   added: string[];
+  updated: string[];
   removed: string[];
   unchanged: string[];
   skipped: { server: string; reason: string }[];
   unmanaged: string[];
   actions: GgeInstanceSyncAction[];
+}
+
+interface PlannedSocket {
+  name: string;
+  descriptor: GgeInstanceDescriptor;
+  replaces: boolean;
 }
 
 interface GgeNetworkDefinition {
@@ -99,9 +111,9 @@ const GGE_NETWORKS: GgeNetworkDefinition[] = [
 ];
 
 export abstract class SocketService {
+  public static readonly managedInstances: Set<string> = new Set<string>();
   private static instances: string[];
   private static credentials: any;
-  public static readonly managedInstances: Set<string> = new Set<string>();
 
   public static getAllowedInstances(): string[] {
     return SocketService.instances;
@@ -135,13 +147,10 @@ export abstract class SocketService {
     const instancesFile = SocketService.resolveConfigFile('instances');
     const credentialsFile = SocketService.resolveConfigFile('credentials');
     const instances = SocketService.readJsonFile(instancesFile);
-    const credentials = SocketService.readJsonFile(credentialsFile);
+    const credentials = SocketService.readCredentialsFile(credentialsFile);
 
     if (!Array.isArray(instances?.allowed)) {
       throw new TypeError(`${instancesFile}: expected an "allowed" array`);
-    }
-    if (!credentials || typeof credentials !== 'object') {
-      throw new TypeError(`${credentialsFile}: expected an object of credentials`);
     }
 
     return {
@@ -149,6 +158,16 @@ export abstract class SocketService {
       credentials,
       files: { instances: instancesFile, credentials: credentialsFile },
     };
+  }
+
+  public static readCredentialsFile(file: string): Record<string, GgeCredentials> {
+    const credentials = SocketService.readJsonFile(file);
+    if (!credentials || typeof credentials !== 'object') {
+      throw new TypeError(`${file}: expected an object of credentials`);
+    }
+    return Object.fromEntries(
+      Object.entries(credentials).map(([name, entry]) => [name, SocketService.loginFields(entry)]),
+    );
   }
 
   public static applyConfig(config: GgeConfig): void {
@@ -173,10 +192,30 @@ export abstract class SocketService {
     return descriptors;
   }
 
-  public static createSocket(descriptor: GgeInstanceDescriptor, autoReconnect = true): GgeConfigSocket | null {
-    const credentials = SocketService.getCredentials(descriptor.zone);
+  /**
+   * The game zone an instance logs into: its credentials' ZONE for a secondary account, else its own name
+   */
+  public static zoneOfInstance(name: string, credentials: any = SocketService.credentials): string | null {
+    const zone = credentials?.[name]?.ZONE;
+    if (zone === undefined || zone === null || zone === '' || zone === name) return name;
+    if (typeof zone !== 'string' || !SECONDARY_INSTANCE_NAME.test(name)) return null;
+    return zone;
+  }
+
+  public static credentialsChanged(previous: any, next: any, name: string): boolean {
+    const login = (entry: any): string =>
+      JSON.stringify([entry?.USERNAME, entry?.PASSWORD, SocketService.zoneOfInstance(name, { [name]: entry })]);
+    return login(previous?.[name]) !== login(next?.[name]);
+  }
+
+  public static createSocket(
+    name: string,
+    descriptor: GgeInstanceDescriptor,
+    autoReconnect = true,
+  ): GgeConfigSocket | null {
+    const credentials = SocketService.getCredentials(name);
     if (!credentials) {
-      console.log(`[${new Date().toLocaleString()}] [${descriptor.zone}] Error: no user found`);
+      console.log(`[${new Date().toLocaleString()}] [${name}] Error: no user found`);
       return null;
     }
     return new descriptor.socketClass(
@@ -185,23 +224,24 @@ export abstract class SocketService {
       credentials.USERNAME,
       credentials.PASSWORD,
       autoReconnect,
+      name,
     );
   }
 
   public static async getSockets(): Promise<{ [key: string]: GgeConfigSocket }> {
     const descriptors = await SocketService.fetchInstanceDescriptors();
     const sockets: { [key: string]: GgeConfigSocket } = {};
-    for (const zone of SocketService.getAllowedInstances()) {
-      const descriptor = descriptors.get(zone);
-      if (!descriptor) {
-        console.warn(`[${zone}] No matching instance found in the GGE network description files.`);
+    for (const name of SocketService.getAllowedInstances()) {
+      const described = SocketService.describeInstance(name, descriptors, SocketService.credentials);
+      if ('reason' in described) {
+        console.warn(`[${name}] Skipped: ${described.reason}.`);
         continue;
       }
-      const socket = SocketService.createSocket(descriptor);
+      const socket = SocketService.createSocket(name, described.descriptor);
       if (!socket) continue;
-      console.log(`[${new Date().toLocaleString()}] [${zone}] Matching server found: creating socket...`);
-      sockets[zone] = socket;
-      SocketService.managedInstances.add(zone);
+      console.log(`[${new Date().toLocaleString()}] [${name}] Matching server found: creating socket...`);
+      sockets[name] = socket;
+      SocketService.managedInstances.add(name);
     }
     return sockets;
   }
@@ -219,40 +259,125 @@ export abstract class SocketService {
     }
   }
 
+  public static async syncInstances(
+    sockets: { [key: string]: GgeManagedSocket },
+    dryRun: boolean,
+  ): Promise<GgeInstanceSyncResult> {
+    const config = SocketService.readConfig();
+    const files = config.files;
+    const descriptors = await SocketService.fetchInstanceDescriptors();
+    const allowed = config.instances;
+    const activeBeforeSync = Object.keys(sockets);
+    const actions: GgeInstanceSyncAction[] = [];
+    const toAdd: PlannedSocket[] = [];
+    const toRemove: string[] = [];
+
+    SocketService.planAdditions(allowed, activeBeforeSync, descriptors, config, actions, toAdd);
+    SocketService.planRemovals(allowed, activeBeforeSync, actions, toRemove);
+
+    if (!dryRun) SocketService.applyConfig(config);
+
+    for (const zone of toRemove) {
+      if (!dryRun) SocketService.killManagedSocket(sockets, zone);
+      actions.push({ server: zone, action: 'removed', applied: !dryRun });
+    }
+
+    for (const { name, descriptor, replaces } of toAdd) {
+      const action: GgeInstanceSyncAction = {
+        server: name,
+        action: replaces ? 'updated' : 'added',
+        applied: false,
+        network: descriptor.network,
+        url: descriptor.url,
+      };
+      if (dryRun) {
+        actions.push(action);
+        continue;
+      }
+      if (replaces) SocketService.killManagedSocket(sockets, name);
+      const socket = SocketService.createSocket(name, descriptor);
+      if (!socket) {
+        actions.push({ ...action, action: 'skipped', reason: 'missing or incomplete credentials' });
+        continue;
+      }
+      sockets[name] = socket;
+      SocketService.managedInstances.add(name);
+      void socket.connectMethod();
+      action.applied = true;
+      actions.push(action);
+      await SocketService.sleep(CONNECT_STAGGER_MS);
+    }
+
+    return SocketService.buildSyncResult(dryRun, files, activeBeforeSync.length, allowed.length, actions);
+  }
+
+  public static initialize(): void {
+    SocketService.instances = [];
+    SocketService.credentials = {};
+    const instancesFile = SocketService.resolveConfigFile('instances');
+    try {
+      SocketService.instances = SocketService.readJsonFile(instancesFile).allowed;
+      console.log(`Loaded ${instancesFile} successfully.`);
+    } catch (error) {
+      console.error(`Error: Failed to load ${instancesFile}:`, error.message);
+      setTimeout(
+        () => {
+          console.log('Exiting after 10 minutes of waiting for instances.json to be fixed.');
+          throw new Error('File instances.json not found or invalid');
+        },
+        10 * 60 * 1000,
+      );
+    }
+
+    const credentialsFile = SocketService.resolveConfigFile('credentials');
+    try {
+      SocketService.credentials = SocketService.readCredentialsFile(credentialsFile);
+    } catch (error) {
+      console.error(`Error: No ${credentialsFile} found or failed to parse:`, error.message);
+      setTimeout(
+        () => {
+          console.log('Exiting after 10 minutes of waiting for credentials.json to be fixed.');
+          throw new Error('File credentials.json not found or invalid');
+        },
+        10 * 60 * 1000,
+      );
+    }
+  }
+
   private static planAdditions(
     allowed: string[],
     activeBeforeSync: string[],
     descriptors: Map<string, GgeInstanceDescriptor>,
     config: { credentials: any },
     actions: GgeInstanceSyncAction[],
-    toAdd: GgeInstanceDescriptor[],
+    toAdd: PlannedSocket[],
   ): void {
-    for (const zone of allowed) {
-      if (activeBeforeSync.includes(zone)) {
-        actions.push({ server: zone, action: 'unchanged', applied: false });
+    for (const name of allowed) {
+      const active = activeBeforeSync.includes(name);
+      const replaces =
+        active &&
+        SocketService.managedInstances.has(name) &&
+        SocketService.credentialsChanged(SocketService.credentials, config.credentials, name);
+      if (active && !replaces) {
+        actions.push({ server: name, action: 'unchanged', applied: false });
         continue;
       }
-      const descriptor = descriptors.get(zone);
-      if (!descriptor) {
-        actions.push({
-          server: zone,
-          action: 'skipped',
-          applied: false,
-          reason: 'no matching instance in the GGE network description files',
-        });
+      const described = SocketService.describeInstance(name, descriptors, config.credentials);
+      if ('reason' in described) {
+        actions.push({ server: name, action: 'skipped', applied: false, reason: described.reason });
         continue;
       }
-      if (!SocketService.credentialsAreUsable(config.credentials, zone)) {
+      if (!SocketService.credentialsAreUsable(config.credentials, name)) {
         actions.push({
-          server: zone,
+          server: name,
           action: 'skipped',
           applied: false,
           reason: 'missing or incomplete credentials',
-          network: descriptor.network,
+          network: described.descriptor.network,
         });
         continue;
       }
-      toAdd.push(descriptor);
+      toAdd.push({ name, descriptor: described.descriptor, replaces });
     }
   }
 
@@ -288,92 +413,28 @@ export abstract class SocketService {
     }
   }
 
-  public static async syncInstances(
-    sockets: { [key: string]: GgeManagedSocket },
-    dryRun: boolean,
-  ): Promise<GgeInstanceSyncResult> {
-    const config = SocketService.readConfig();
-    const files = config.files;
-    const descriptors = await SocketService.fetchInstanceDescriptors();
-    const allowed = config.instances;
-    const activeBeforeSync = Object.keys(sockets);
-    const actions: GgeInstanceSyncAction[] = [];
-    const toAdd: GgeInstanceDescriptor[] = [];
-    const toRemove: string[] = [];
-
-    SocketService.planAdditions(allowed, activeBeforeSync, descriptors, config, actions, toAdd);
-    SocketService.planRemovals(allowed, activeBeforeSync, actions, toRemove);
-
-    if (!dryRun) SocketService.applyConfig(config);
-
-    for (const zone of toRemove) {
-      if (!dryRun) SocketService.killManagedSocket(sockets, zone);
-      actions.push({ server: zone, action: 'removed', applied: !dryRun });
-    }
-
-    for (const descriptor of toAdd) {
-      const action: GgeInstanceSyncAction = {
-        server: descriptor.zone,
-        action: 'added',
-        applied: false,
-        network: descriptor.network,
-        url: descriptor.url,
-      };
-      if (dryRun) {
-        actions.push(action);
-        continue;
-      }
-      const socket = SocketService.createSocket(descriptor);
-      if (!socket) {
-        actions.push({ ...action, action: 'skipped', reason: 'missing or incomplete credentials' });
-        continue;
-      }
-      sockets[descriptor.zone] = socket;
-      SocketService.managedInstances.add(descriptor.zone);
-      void socket.connectMethod();
-      action.applied = true;
-      actions.push(action);
-      await SocketService.sleep(CONNECT_STAGGER_MS);
-    }
-
-    return SocketService.buildSyncResult(dryRun, files, activeBeforeSync.length, allowed.length, actions);
-  }
-
-  public static initialize(): void {
-    SocketService.instances = [];
-    SocketService.credentials = {};
-    const instancesFile = SocketService.resolveConfigFile('instances');
-    try {
-      SocketService.instances = SocketService.readJsonFile(instancesFile).allowed;
-      console.log(`Loaded ${instancesFile} successfully.`);
-    } catch (error) {
-      console.error(`Error: Failed to load ${instancesFile}:`, error.message);
-      setTimeout(
-        () => {
-          console.log('Exiting after 10 minutes of waiting for instances.json to be fixed.');
-          throw new Error('File instances.json not found or invalid');
-        },
-        10 * 60 * 1000,
-      );
-    }
-
-    const credentialsFile = SocketService.resolveConfigFile('credentials');
-    try {
-      SocketService.credentials = SocketService.readJsonFile(credentialsFile);
-    } catch (error) {
-      console.error(`Error: No ${credentialsFile} found or failed to parse:`, error.message);
-      setTimeout(
-        () => {
-          console.log('Exiting after 10 minutes of waiting for credentials.json to be fixed.');
-          throw new Error('File credentials.json not found or invalid');
-        },
-        10 * 60 * 1000,
-      );
-    }
-  }
-
   private static readJsonFile(file: string): any {
     return JSON.parse(fs.readFileSync(file).toString());
+  }
+
+  private static loginFields(entry: any): GgeCredentials {
+    const login: any = {};
+    for (const field of LOGIN_FIELDS) {
+      if (entry?.[field] !== undefined) login[field] = entry[field];
+    }
+    return login;
+  }
+
+  private static describeInstance(
+    name: string,
+    descriptors: Map<string, GgeInstanceDescriptor>,
+    credentials: any,
+  ): { descriptor: GgeInstanceDescriptor } | { reason: string } {
+    const zone = SocketService.zoneOfInstance(name, credentials);
+    if (zone === null) return { reason: 'a secondary account name must be letters, digits, "_" or "-"' };
+    const descriptor = descriptors.get(zone);
+    if (!descriptor) return { reason: `no matching instance for zone ${zone} in the GGE network description files` };
+    return { descriptor };
   }
 
   private static credentialsAreUsable(credentials: any, zone: string): boolean {
@@ -411,6 +472,7 @@ export abstract class SocketService {
     const byAction = (action: GgeInstanceSyncActionType): GgeInstanceSyncAction[] =>
       actions.filter((entry) => entry.action === action);
     const added = byAction('added').map((entry) => entry.server);
+    const updated = byAction('updated').map((entry) => entry.server);
     const removed = byAction('removed').map((entry) => entry.server);
     const unchanged = byAction('unchanged').map((entry) => entry.server);
     const skipped = byAction('skipped').map((entry) => ({ server: entry.server, reason: entry.reason }));
@@ -422,12 +484,14 @@ export abstract class SocketService {
         allowed: allowedCount,
         active: activeCount,
         added: added.length,
+        updated: updated.length,
         removed: removed.length,
         unchanged: unchanged.length,
         skipped: skipped.length,
         unmanaged: unmanaged.length,
       },
       added,
+      updated,
       removed,
       unchanged,
       skipped,

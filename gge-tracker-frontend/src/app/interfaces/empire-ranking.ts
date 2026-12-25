@@ -473,7 +473,7 @@ export interface ApiChronicle {
 }
 
 export type ApiResponse<T> =
-  { success: true; error?: string; data: T; headers?: Headers } | { success: false; error: string };
+  { success: true; error?: string; data: T; headers?: Headers } | { success: false; error: string; code?: string };
 
 export interface ApiPagination {
   current_page: number;
@@ -833,6 +833,30 @@ export interface ApiVicinityEvent {
   typical_hourly_change?: number;
 }
 
+export interface ApiLiveLootReading {
+  read_at: string;
+  loot: number;
+  rank: number;
+}
+
+export interface ApiPlayerLiveLoot {
+  server: string;
+  enabled: boolean;
+  interval_minutes: number | null;
+  week_start: string;
+  last_read_at: string | null;
+  readings: ApiLiveLootReading[];
+  current: {
+    read_at: string;
+    loot: number;
+    rank: number;
+    might: number;
+    honor: number;
+    peace_until: string | null;
+    castles: { x: number; y: number; type: number }[];
+  } | null;
+}
+
 export interface ApiVicinity {
   server: string;
   server_code: string;
@@ -955,30 +979,22 @@ export interface ApiUpdateAlliancePlayers {
   level: number | null;
   loot_current: number;
   might_current: number;
-  new_alliance_id: number | null;
-  old_alliance_id: number | null;
-  player_id: number;
-  player_name: string;
+  new_alliance_id: string | null;
+  new_alliance_name: string | null;
+  old_alliance_id: string | null;
+  old_alliance_name: string | null;
+  player_id: string | null;
+  player_name: string | null;
 }
 
 export type ISelectedTab = 'movement' | 'description' | 'stats' | 'progress' | 'members' | 'movements' | 'health';
-
-export interface GroupedUpdatesByDate {
-  date: string;
-  updates: {
-    created_at: string;
-    action: 'joined' | 'left';
-    player_name: string;
-    level: string;
-    might_change: string;
-  }[];
-}
 
 export interface ApiGenericResponse {
   duration: string;
   pagination: ApiPagination;
 }
 export interface ApiMovementsResponse extends ApiGenericResponse {
+  castles_updated_at?: string | null;
   movements: ApiMovement[];
 }
 
@@ -994,6 +1010,22 @@ export interface ApiDungeonsAttackHistory {
 
 export interface ApiDungeonsByPlayerIdResponse extends ApiGenericResponse {
   dungeons: ApiDungeonsAttackHistory[];
+}
+
+export interface ApiDungeonAttacker {
+  player_id: string;
+  player_name: string;
+  player_level: number | null;
+  player_legendary_level: number | null;
+  player_might: string | null;
+  alliance_name: string | null;
+  attack_count: number;
+  active_days: number;
+  last_attack_at: string;
+}
+
+export interface ApiDungeonAttackersResponse {
+  attackers: ApiDungeonAttacker[];
 }
 
 export interface ApiDungeonsResponse extends ApiGenericResponse {
@@ -1139,6 +1171,12 @@ export interface ApiRenames {
   new_player_name: string;
 }
 
+export interface ApiRunningEvents {
+  outer_realms: boolean | null;
+  rift_raid: boolean | null;
+  grand_tournament: boolean | null;
+}
+
 export interface ApiLastUpdates {
   api_url: string;
   documentation_url: string;
@@ -1177,6 +1215,7 @@ export interface ApiLastUpdates {
     steps: { name: string; completed_at: string; completed_in_last_fill: boolean }[];
   };
   dataset: { players: number | null; alliances: number | null; snapshot_at: string } | null;
+  events?: ApiRunningEvents;
   weekly_loot_reset: {
     offset_hours: number;
     timezone?: string;
@@ -1353,6 +1392,7 @@ export interface ApiOffer {
   type?: string;
   approximatePrice?: boolean;
   priceUnknown?: boolean;
+  requirements?: string[];
 }
 
 export interface ApiOfferReward {
@@ -2061,6 +2101,11 @@ export interface ApiEventThresholdRange {
   high: (number | null)[];
 }
 
+export interface ApiLiveEventsResponse {
+  server: string;
+  live_events: ApiEventThresholdSlug[];
+}
+
 export interface ApiEventThresholdsResponse {
   event: ApiEventThresholdSlug;
   server: string;
@@ -2072,6 +2117,165 @@ export interface ApiEventThresholdsResponse {
   occurrences: ApiEventThresholdOccurrence[];
   pace: { started_at: string; running: boolean; points: { hour: number; thresholds: number[] }[] }[];
   comparable_since?: string | null;
+}
+
+export type ApiRealtimeEventSlug = 'nomad' | 'samurai' | 'bloodcrow' | 'war-realms' | 'berimond-kingdom';
+
+export type ApiRealtimeSource = 'live' | 'hourly';
+
+export type ApiRealtimeFailure = 'game_unreachable' | 'no_answer' | 'busy' | 'not_running';
+
+export interface ApiRealtimeBracket {
+  bracket: number;
+  participants: number | null;
+  leader: { player_name: string; points: number } | null;
+}
+
+export interface ApiRealtimeEventOverview {
+  event: ApiRealtimeEventSlug;
+  running: boolean;
+  source: ApiRealtimeSource;
+  failure?: ApiRealtimeFailure;
+  last_reading_at: string | null;
+  brackets: ApiRealtimeBracket[] | null;
+}
+
+export interface ApiRealtimeOverviewResponse {
+  server: string;
+  game: 'ep' | 'e4k';
+  read_at: string;
+  events: ApiRealtimeEventOverview[];
+}
+
+export interface ApiRealtimeReading {
+  at: string;
+  points: number;
+}
+
+export interface ApiRealtimeRow {
+  rank: number;
+  overall_rank?: number | null;
+  points: number;
+  player_id: string;
+  player_name: string;
+  level: number | null;
+  legendary_level: number | null;
+  might: number | null;
+  might_all_time: number | null;
+  alliance_id: string | null;
+  alliance_name: string | null;
+  castle: { x: number; y: number } | null;
+  tracked: boolean;
+  gained_since_reading: number | null;
+  progress: {
+    last_reading_at: string;
+    last_reading_points: number;
+    points_per_hour: number | null;
+    pace_since: string | null;
+    series: ApiRealtimeReading[];
+  } | null;
+  past: { best_points: number; occurrences_played: number; occurrences_count: number } | null;
+}
+
+export interface ApiRealtimeOccurrencePeriod {
+  started_at: string;
+  ended_at: string;
+  running: boolean;
+}
+
+export interface ApiRealtimeOccurrence extends ApiRealtimeOccurrencePeriod {
+  readings: string[];
+}
+
+export interface ApiRealtimeOccurrencesResponse {
+  event: ApiRealtimeEventSlug;
+  occurrences: ApiRealtimeOccurrence[];
+}
+
+export interface ApiRealtimeRankingResponse {
+  event: ApiRealtimeEventSlug;
+  source: ApiRealtimeSource;
+  failure?: ApiRealtimeFailure;
+  read_at: string | null;
+  bracket: number | null;
+  running?: boolean;
+  pagination: ApiPagination;
+  rows: ApiRealtimeRow[];
+}
+
+export interface ApiRealtimeSearchResponse {
+  event: ApiRealtimeEventSlug;
+  source: ApiRealtimeSource;
+  failure?: ApiRealtimeFailure;
+  found: boolean;
+  bracket?: number | null;
+  rank?: number;
+  page?: number;
+  rows: ApiRealtimeRow[];
+}
+
+export interface ApiRealtimeWorldEdition {
+  started_at: string;
+  ended_at: string;
+  running: boolean;
+  servers: number;
+}
+
+export interface ApiRealtimeWorldRow {
+  rank: number;
+  server_rank?: number;
+  edition_started_at?: string;
+  points: number;
+  server: string | null;
+  player_id: string;
+  player_name: string | null;
+  level: number | null;
+  legendary_level: number | null;
+  might: number | null;
+  might_all_time: number | null;
+  alliance_id: string | null;
+  alliance_name: string | null;
+  tracked: boolean;
+}
+
+export interface ApiRealtimeWorldRankingResponse {
+  event: ApiRealtimeEventSlug;
+  game: 'ep' | 'e4k';
+  edition: ApiRealtimeWorldEdition | null;
+  editions: ApiRealtimeWorldEdition[];
+  pagination: ApiPagination;
+  total_participants?: number;
+  rows: ApiRealtimeWorldRow[];
+}
+
+export interface ApiRealtimeHallOfFameResponse {
+  event: ApiRealtimeEventSlug;
+  game: 'ep' | 'e4k';
+  since: string | null;
+  editions_count: number;
+  pagination: ApiPagination;
+  rows: ApiRealtimeWorldRow[];
+}
+
+export interface ApiRealtimeHourlyResponse {
+  event: ApiRealtimeEventSlug;
+  source: 'hourly';
+  read_at: string | null;
+  running: boolean;
+  occurrence: ApiRealtimeOccurrencePeriod | null;
+  pagination: ApiPagination;
+  total_participants: number;
+  rows: ApiRealtimeRow[];
+}
+
+export interface ApiRealtimeHourlyFilters {
+  at?: string;
+  level_min?: number;
+  level_max?: number;
+  legendary_min?: number;
+  legendary_max?: number;
+  name?: string;
+  page: number;
 }
 
 export type ApiReleaseItemKind = 'new' | 'improved' | 'servers' | 'translations' | 'fixed';

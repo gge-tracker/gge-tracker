@@ -1,4 +1,7 @@
-<app-layered-scene scene="climb" class="thresholds-scene" />
+<app-layered-scene
+  scene="climb"
+  class="thresholds-scene"
+/>
 <div class="thresholds">
   <header class="thresholds-hero">
     <h1>{{ 'Seuils des événements' | translate }}</h1>
@@ -7,8 +10,8 @@
 
   <nav class="thresholds-events" [attr.aria-label]="'Événement' | translate">
     @for (event of events; track event.slug) {
-    <button type="button" class="thresholds-event" [class.is-on]="event.slug === selectedEvent"
-      [attr.aria-pressed]="event.slug === selectedEvent" (click)="selectEvent(event.slug)">
+    <button type="button" class="thresholds-event" [class.is-on]="isEventChosen && event.slug === selectedEvent"
+      [attr.aria-pressed]="isEventChosen && event.slug === selectedEvent" (click)="selectEvent(event.slug)">
       <span class="thresholds-event-icon">
         <img [src]="event.icon" alt="" width="34" height="34">
         @if (liveEvents.has(event.slug)) {
@@ -19,6 +22,8 @@
     </button>
     }
   </nav>
+
+  <app-guide-videos [topics]="[selectedEvent]" />
 
   @if (isInLoading && !data) {
   <div class="thresholds-card thresholds-empty">{{ 'Chargement' | translate }}</div>
@@ -138,10 +143,22 @@
         }
       </header>
       @if (chart) {
-      <app-charts-wrapper [series]="chart.series!" [chart]="chart.chart!" [xaxis]="chart.xaxis!" [yaxis]="chart.yaxis!"
-        [colors]="chart.colors!" [stroke]="chart.stroke!" [markers]="chart.markers!" [dataLabels]="chart.dataLabels!"
-        [grid]="chart.grid!" [legend]="chart.legend!" [tooltip]="chart.tooltip!" [fill]="chart.fill!"
-        [title]="chart.title!" [plotOptions]="chart.plotOptions!" />
+      <app-charts-wrapper
+        [series]="chart.series!"
+        [chart]="chart.chart!"
+        [xaxis]="chart.xaxis!"
+        [yaxis]="chart.yaxis!"
+        [colors]="chart.colors!"
+        [stroke]="chart.stroke!"
+        [markers]="chart.markers!"
+        [dataLabels]="chart.dataLabels!"
+        [grid]="chart.grid!"
+        [legend]="chart.legend!"
+        [tooltip]="chart.tooltip!"
+        [fill]="chart.fill!"
+        [title]="chart.title!"
+        [plotOptions]="chart.plotOptions!"
+      />
       <p class="thresholds-note">{{ 'event-thresholds-band-note' | translate }}</p>
       }
 

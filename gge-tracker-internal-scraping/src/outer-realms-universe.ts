@@ -7,7 +7,7 @@
 //
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
-import { ANNOUNCED_TSID_KEY } from './outer-realms-announcement';
+import { ANNOUNCED_END_KEY, ANNOUNCED_TSID_KEY } from './outer-realms-announcement';
 
 export type OuterRealmsGame = 'ep' | 'e4k';
 
@@ -20,6 +20,7 @@ export interface OuterRealmsUniverse {
   fetchErrorKey: string;
   lastCheckTimeKey: string;
   announcedTsidKey: string;
+  announcedEndKey: string;
   liveZoneKey: string;
   eventsChannelId(): string;
   resultsChannelId(): string;
@@ -36,6 +37,7 @@ const UNIVERSES: Record<OuterRealmsGame, OuterRealmsUniverse> = {
     fetchErrorKey: 'outerRealmsDataFetchError',
     lastCheckTimeKey: 'outerRealmsLastCheckTime',
     announcedTsidKey: ANNOUNCED_TSID_KEY,
+    announcedEndKey: ANNOUNCED_END_KEY,
     liveZoneKey: 'outerRealmsLiveZone',
     eventsChannelId: () => process.env.DISCORD_EP_OR_EVENTS_CHANNEL_ID || '',
     resultsChannelId: () => process.env.DISCORD_EP_OR_BTH_RESULTS_CHANNEL_ID || process.env.DISCORD_OR_CHANNEL_ID || '',
@@ -49,6 +51,7 @@ const UNIVERSES: Record<OuterRealmsGame, OuterRealmsUniverse> = {
     fetchErrorKey: 'outerRealmsDataFetchError:e4k',
     lastCheckTimeKey: 'outerRealmsLastCheckTime:e4k',
     announcedTsidKey: `${ANNOUNCED_TSID_KEY}:e4k`,
+    announcedEndKey: `${ANNOUNCED_END_KEY}:e4k`,
     liveZoneKey: 'outerRealmsLiveZone:e4k',
     eventsChannelId: () => process.env.DISCORD_E4K_OR_EVENTS_CHANNEL_ID || '',
     resultsChannelId: () => process.env.DISCORD_E4K_OR_BTH_RESULTS_CHANNEL_ID || '',

@@ -89,7 +89,7 @@ export const LEGAL_NOTICE: LegalDocument = {
 export const PRIVACY_POLICY: LegalDocument = {
   id: 'privacy',
   titleKey: 'privacy.title',
-  updatedOn: '2026-10-04',
+  updatedOn: '2026-12-24',
   introKeys: ['privacy.intro'],
   sections: [
     {
@@ -109,6 +109,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     processingRecord('privacy.cloudflare', 'privacy.cloudflare-title'),
     processingRecord('privacy.storage', 'privacy.storage-title'),
     processingRecord('privacy.github', 'privacy.github-title'),
+    processingRecord('privacy.youtube', 'privacy.youtube-title'),
     processingRecord('privacy.contact', 'privacy.contact-title'),
     processingRecord('privacy.apikeys', 'privacy.apikeys-title'),
     { titleKey: 'privacy.game-title', level: 2, blocks: paragraphs('privacy.game-1') },
@@ -122,18 +123,33 @@ export const PRIVACY_POLICY: LegalDocument = {
       blocks: paragraphs('privacy.game-objection-1', 'privacy.game-objection-2', 'privacy.game-objection-3'),
     },
     {
+      ...processingRecord('privacy.creators', 'privacy.creators-title', [
+        { labelKey: 'privacy.label-source', key: 'privacy.creators-source' },
+      ]),
+      level: 2,
+    },
+    {
       titleKey: 'privacy.recipients-title',
       level: 2,
       blocks: [
         {
           kind: 'list',
           introKey: 'privacy.recipients-1',
-          keys: ['privacy.recipient-ovh', 'privacy.recipient-cloudflare', 'privacy.recipient-github'],
+          keys: [
+            'privacy.recipient-ovh',
+            'privacy.recipient-cloudflare',
+            'privacy.recipient-github',
+            'privacy.recipient-youtube',
+          ],
         },
       ],
     },
     { titleKey: 'privacy.transfers-title', level: 2, blocks: paragraphs('privacy.transfers-1') },
-    { titleKey: 'privacy.cookies-title', level: 2, blocks: paragraphs('privacy.cookies-1', 'privacy.cookies-2') },
+    {
+      titleKey: 'privacy.cookies-title',
+      level: 2,
+      blocks: paragraphs('privacy.cookies-1', 'privacy.cookies-youtube', 'privacy.cookies-2'),
+    },
     {
       titleKey: 'privacy.rights-title',
       level: 2,

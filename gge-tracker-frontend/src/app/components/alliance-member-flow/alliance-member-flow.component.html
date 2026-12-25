@@ -1,0 +1,272 @@
+@if (allMoves().length === 0) {
+  <div class="mf-empty mf-empty-art">
+    <img src="/assets/site/event-closed.webp" alt="" width="330" height="220" loading="lazy">
+    <p>{{ 'Aucune arrivée ni départ enregistré pour cette alliance' | translate }}</p>
+  </div>
+} @else {
+  <div class="mf">
+    <div class="mf-toolbar">
+      <div class="mf-periods" role="radiogroup" [attr.aria-label]="'Période' | translate">
+        @for (option of periods; track option) {
+          <button type="button" class="mf-segment" role="radio" [class.is-active]="period() === option"
+            [attr.aria-checked]="period() === option" (click)="selectPeriod(option)">
+            {{ periodLabels[option] | translate }}
+          </button>
+        }
+      </div>
+      <div class="mf-range" [class.is-active]="period() === 'custom'">
+        <svg [lucideIcon]="CalendarRange" [size]="16" aria-hidden="true"></svg>
+        <input #rangeFromInput type="date" [value]="rangeFrom()" [min]="firstDay()" [max]="rangeTo()"
+          [attr.aria-label]="'Date de début' | translate" [title]="'Date de début' | translate"
+          (change)="setRangeDate('from', rangeFromInput.value)">
+        <span class="mf-range-arrow" aria-hidden="true">→</span>
+        <input #rangeToInput type="date" [value]="rangeTo()" [min]="rangeFrom()" [max]="today()"
+          [attr.aria-label]="'Date de fin' | translate" [title]="'Date de fin' | translate"
+          (change)="setRangeDate('to', rangeToInput.value)">
+      </div>
+    </div>
+
+    @if (periodMoves().length === 0) {
+      <div class="mf-empty mf-empty-art">
+        <img src="/assets/site/event-closed.webp" alt="" width="330" height="220" loading="lazy">
+        <p>{{ 'Aucun mouvement sur cette période' | translate }}</p>
+        <button type="button" class="mf-link-button" (click)="selectPeriod('all')">{{ "Voir tout l'historique" | translate }}</button>
+      </div>
+    } @else {
+      <div class="mf-stats">
+        <button type="button" class="mf-stat is-in is-clickable" [class.is-active]="direction() === 'joined'"
+          [attr.aria-pressed]="direction() === 'joined'" (click)="selectDirection(direction() === 'joined' ? null : 'joined')">
+          <span class="mf-stat-head"><img class="mf-stat-icon" src="/assets/icon_friends.png" alt=""><span class="mf-stat-label">{{ 'Arrivées' | translate }}</span></span>
+          <span class="mf-stat-value">{{ summary().joins }}</span>
+          <span class="mf-stat-sub"><img src="/assets/pp1.png" alt="" width="12" height="12">+{{ summary().mightIn | formatNumber }}</span>
+          @if (direction() === 'joined') {
+            <img class="mf-seal" src="/assets/compare/seal.webp" alt="">
+          }
+        </button>
+        <button type="button" class="mf-stat is-out is-clickable" [class.is-active]="direction() === 'left'"
+          [attr.aria-pressed]="direction() === 'left'" (click)="selectDirection(direction() === 'left' ? null : 'left')">
+          <span class="mf-stat-head"><img class="mf-stat-icon" src="/assets/icon_friends.png" alt=""><span class="mf-stat-label">{{ 'Départs' | translate }}</span></span>
+          <span class="mf-stat-value">{{ summary().leaves }}</span>
+          <span class="mf-stat-sub"><img src="/assets/pp1.png" alt="" width="12" height="12">-{{ summary().mightOut | formatNumber }}</span>
+          @if (direction() === 'left') {
+            <img class="mf-seal" src="/assets/compare/seal.webp" alt="">
+          }
+        </button>
+        <div class="mf-stat" [class.is-in]="summary().net > 0" [class.is-out]="summary().net < 0">
+          <span class="mf-stat-head"><img class="mf-stat-icon" src="/assets/alliance2.png" alt=""><span class="mf-stat-label">{{ 'Solde' | translate }}</span></span>
+          <span class="mf-stat-value">{{ summary().net > 0 ? '+' : '' }}{{ summary().net }}</span>
+          <span class="mf-stat-sub"><img src="/assets/pp1.png" alt="" width="12" height="12">{{ summary().mightIn - summary().mightOut > 0 ? '+' : '' }}{{ summary().mightIn - summary().mightOut | formatNumber }}</span>
+        </div>
+        <button type="button" class="mf-stat is-return is-clickable" [class.is-active]="returnsOnly()"
+          [attr.aria-pressed]="returnsOnly()" [disabled]="summary().returns === 0 && !returnsOnly()" (click)="toggleReturnsOnly()">
+          <span class="mf-stat-head"><img class="mf-stat-icon" src="/assets/compass.png" alt=""><span class="mf-stat-label">{{ 'Retours' | translate }}</span></span>
+          <span class="mf-stat-value">{{ summary().returns }}</span>
+          <span class="mf-stat-sub">{{ 'Anciens membres revenus' | translate }}</span>
+          @if (returnsOnly()) {
+            <img class="mf-seal" src="/assets/compare/seal.webp" alt="">
+          }
+        </button>
+      </div>
+
+      <div class="mf-card mf-timeline">
+        <div class="mf-card-head">
+          <h3 class="mf-card-title">{{ timelineTitle() | translate }}</h3>
+          @if (hoveredBucket(); as hovered) {
+            <span class="mf-readout">
+              <strong>{{ bucketLabel(hovered) }}</strong>
+              <span class="is-in">+{{ hovered.joins }}</span>
+              <span class="is-out">-{{ hovered.leaves }}</span>
+            </span>
+          } @else if (zoomableBucket(); as selected) {
+            <button type="button" class="mf-zoom" (click)="zoomOnBucket(selected)">
+              <svg [lucideIcon]="ZoomIn" [size]="14" aria-hidden="true"></svg>
+              {{ 'Détailler par jour' | translate }}
+            </button>
+          } @else {
+            <span class="mf-legend">
+              <span><span class="mf-dot is-in"></span>{{ 'Arrivées' | translate }}</span>
+              <span><span class="mf-dot is-out"></span>{{ 'Départs' | translate }}</span>
+            </span>
+          }
+        </div>
+        <div class="mf-bars" (mouseleave)="hoveredBucket.set(null)">
+          @for (item of timeline(); track item.start) {
+            <button type="button" class="mf-bar" [class.is-active]="bucket()?.start === item.start"
+              [class.is-dim]="bucket() && bucket()?.start !== item.start"
+              [disabled]="item.joins + item.leaves === 0" [attr.aria-label]="bucketTitle(item)"
+              (mouseenter)="hoveredBucket.set(item)" (focus)="hoveredBucket.set(item)" (blur)="hoveredBucket.set(null)"
+              (click)="selectBucket(item)">
+              <span class="mf-bar-half is-in"><span [style.height.%]="barHeight(item.joins)"></span></span>
+              <span class="mf-bar-half is-out"><span [style.height.%]="barHeight(item.leaves)"></span></span>
+            </button>
+          }
+        </div>
+        <div class="mf-axis">
+          <span>{{ bucketLabel(timeline()[0]) }}</span>
+          <span>{{ bucketLabel(timeline()[timeline().length - 1]) }}</span>
+        </div>
+      </div>
+
+      <div class="mf-flows">
+        @for (column of flowColumns(); track column.direction) {
+          <div class="mf-card mf-flow" [class.is-in]="column.direction === 'joined'" [class.is-out]="column.direction === 'left'">
+            <h3 class="mf-card-title">
+              <img class="mf-title-icon" src="/assets/icon_friends.png" alt="">
+              {{ (column.direction === 'joined' ? "D'où viennent les arrivées" : 'Où partent les départs') | translate }}
+            </h3>
+            @if (column.list.length === 0) {
+              <p class="mf-flow-empty">{{ (column.direction === 'joined' ? 'Aucune arrivée' : 'Aucun départ') | translate }}</p>
+            } @else {
+              <ul class="mf-flow-list">
+                @for (entry of shownCounterparts(column.direction); track entry.key) {
+                  <li>
+                    <button type="button" class="mf-flow-row" [class.is-active]="isCounterpartSelected(entry, column.direction)"
+                      [attr.aria-pressed]="isCounterpartSelected(entry, column.direction)" (click)="selectCounterpart(entry, column.direction)">
+                      <span class="mf-flow-fill" [style.width.%]="entry.share * 100"></span>
+                      <span class="mf-flow-name" [class.is-none]="!entry.id">{{ allianceLabel(entry.id, entry.name) }}</span>
+                      <span class="mf-flow-might" [title]="'Puissance actuelle' | translate">
+                        <img src="/assets/pp1.png" alt="" width="12" height="12">{{ entry.might | formatNumber }}
+                      </span>
+                      <span class="mf-flow-count">{{ entry.count }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (hiddenCounterparts(column.direction) > 0) {
+                <button type="button" class="mf-link-button" (click)="toggleExpanded(column.direction)">
+                  {{ (expanded()[column.direction] ? 'Voir moins' : 'Voir tout') | translate }}
+                  @if (!expanded()[column.direction]) {
+                    (+{{ hiddenCounterparts(column.direction) }})
+                  }
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <section class="mf-feed" [attr.aria-label]="'Arrivées et départs' | translate">
+        <h3 class="mf-feed-title">
+          <img class="mf-title-icon" src="/assets/list-item.png" alt="">
+          {{ 'Joueurs' | translate }}
+          <span class="mf-feed-count">{{ filtered().length }}</span>
+        </h3>
+        <div class="mf-controls">
+          <label class="mf-search">
+            <svg [lucideIcon]="Search" [size]="16" aria-hidden="true"></svg>
+            <input type="search" [ngModel]="query()" (ngModelChange)="setQuery($event)"
+              [placeholder]="'Rechercher un joueur ou une alliance' | translate"
+              [attr.aria-label]="'Rechercher un joueur ou une alliance' | translate">
+          </label>
+          <div class="mf-group" role="radiogroup" [attr.aria-label]="'Filtrer' | translate">
+            <button type="button" class="mf-segment" role="radio" [class.is-active]="direction() === null"
+              [attr.aria-checked]="direction() === null" (click)="selectDirection(null)">{{ 'Tous' | translate }}</button>
+            <button type="button" class="mf-segment is-in" role="radio" [class.is-active]="direction() === 'joined'"
+              [attr.aria-checked]="direction() === 'joined'" (click)="selectDirection('joined')">{{ 'Arrivées' | translate }}</button>
+            <button type="button" class="mf-segment is-out" role="radio" [class.is-active]="direction() === 'left'"
+              [attr.aria-checked]="direction() === 'left'" (click)="selectDirection('left')">{{ 'Départs' | translate }}</button>
+          </div>
+          <div class="mf-group" role="radiogroup" [attr.aria-label]="'Trier par' | translate">
+            <button type="button" class="mf-segment" role="radio" [class.is-active]="sort() === 'recent'"
+              [attr.aria-checked]="sort() === 'recent'" (click)="setSort('recent')">{{ 'Plus récents' | translate }}</button>
+            <button type="button" class="mf-segment" role="radio" [class.is-active]="sort() === 'might'"
+              [attr.aria-checked]="sort() === 'might'" (click)="setSort('might')">{{ 'Plus puissants' | translate }}</button>
+          </div>
+        </div>
+
+        @if (counterpart() || bucket() || returnsOnly()) {
+          <div class="mf-chips">
+            @if (counterpart(); as selected) {
+              <button type="button" class="mf-chip" (click)="counterpart.set(null); page.set(1)">
+                {{ allianceLabel(selected.id, selected.name) }}
+                <svg [lucideIcon]="Close" [size]="14" aria-hidden="true"></svg>
+              </button>
+            }
+            @if (bucket(); as selected) {
+              <button type="button" class="mf-chip" (click)="bucket.set(null); page.set(1)">
+                {{ bucketLabel(selected) }}
+                <svg [lucideIcon]="Close" [size]="14" aria-hidden="true"></svg>
+              </button>
+            }
+            @if (zoomableBucket(); as selected) {
+              <button type="button" class="mf-zoom" (click)="zoomOnBucket(selected)">
+                <svg [lucideIcon]="ZoomIn" [size]="14" aria-hidden="true"></svg>
+                {{ 'Détailler par jour' | translate }}
+              </button>
+            }
+            @if (returnsOnly()) {
+              <button type="button" class="mf-chip is-return" (click)="toggleReturnsOnly()">
+                {{ 'De retour' | translate }}
+                <svg [lucideIcon]="Close" [size]="14" aria-hidden="true"></svg>
+              </button>
+            }
+          </div>
+        }
+
+        @if (pageMoves().length === 0) {
+          <div class="mf-empty mf-empty-king">
+            <img src="/assets/compare/king.webp" alt="" width="73" height="110" loading="lazy">
+            <p>{{ 'Aucun joueur ne correspond à ces filtres' | translate }}</p>
+            @if (matchesOutsidePeriod() > 0) {
+              <button type="button" class="mf-link-button" (click)="searchAllHistory()">{{ searchAllHistoryLabel() }}</button>
+            }
+            <button type="button" class="mf-link-button" (click)="clearFilters()">{{ 'Effacer les filtres' | translate }}</button>
+          </div>
+        } @else {
+          <ul class="mf-list">
+            @for (move of pageMoves(); track move.key) {
+              <li class="mf-row" [class.is-in]="move.direction === 'joined'" [class.is-out]="move.direction === 'left'">
+                <span class="mf-row-icon" [title]="(move.direction === 'joined' ? 'Arrivées' : 'Départs') | translate">
+                  <svg [lucideIcon]="move.direction === 'joined' ? LogIn : LogOut" [size]="16" aria-hidden="true"></svg>
+                </span>
+                <span class="mf-row-player">
+                  @if (move.playerId) {
+                    <a class="mf-player-link" [routerLink]="['/player', move.playerId]">{{ move.playerName }}</a>
+                  } @else {
+                    <span class="mf-player-link">{{ move.playerName }}</span>
+                  }
+                  @if (move.level !== null) {
+                    <span class="mf-level" [title]="'Niveau' | translate">
+                      <span>{{ move.level }}</span>
+                      @if (move.level >= 70 && move.legendaryLevel) {
+                        <span class="mf-level-legendary" [class.is-max]="move.legendaryLevel >= 950">{{ move.legendaryLevel }}</span>
+                      }
+                    </span>
+                  }
+                  @if (move.isReturn) {
+                    <span class="mf-badge" [title]="'De retour' | translate">{{ 'De retour' | translate }}</span>
+                  }
+                </span>
+                <span class="mf-row-alliance">
+                  <small>{{ (move.direction === 'joined' ? 'Vient de' : 'Parti vers') | translate }}</small>
+                  @if (move.counterpartId) {
+                    <a [routerLink]="['/alliance', move.counterpartId]">{{ allianceLabel(move.counterpartId, move.counterpartName) }}</a>
+                  } @else {
+                    <em>{{ 'Sans alliance' | translate }}</em>
+                  }
+                  @if (move.stayMs !== null) {
+                    <small class="mf-stay">{{ stayLabel(move.stayMs) }}</small>
+                  }
+                </span>
+                <span class="mf-row-might" [title]="'Puissance actuelle' | translate">
+                  <img src="/assets/pp1.png" alt="" width="14" height="14">{{ move.might | formatNumber }}
+                </span>
+                <time class="mf-row-date" [attr.datetime]="move.at | date: 'yyyy-MM-ddTHH:mm'">{{ move.at | date: ('Date_3' | translate) }}</time>
+              </li>
+            }
+          </ul>
+          <div class="mf-footer">
+            <span class="mf-note">{{ 'La puissance affichée est la puissance actuelle du joueur' | translate }}</span>
+            <div class="mf-pager">
+              <span>{{ pageLabel() }}</span>
+              <button type="button" class="mf-page-button" [disabled]="page() === 1" (click)="goToPage(page() - 1)"
+                [attr.aria-label]="'Précédent' | translate" [title]="'Précédent' | translate"><svg [lucideIcon]="ChevronLeft" [size]="16" aria-hidden="true"></svg></button>
+              <button type="button" class="mf-page-button" [disabled]="page() === pageCount()" (click)="goToPage(page() + 1)"
+                [attr.aria-label]="'Suivant' | translate" [title]="'Suivant' | translate"><svg [lucideIcon]="ChevronRight" [size]="16" aria-hidden="true"></svg></button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+  </div>
+}

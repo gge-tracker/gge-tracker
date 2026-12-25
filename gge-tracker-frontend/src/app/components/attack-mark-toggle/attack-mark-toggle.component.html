@@ -1,0 +1,5 @@
+<button type="button" class="attack-mark" [class.attack-mark--on]="attacked()" [attr.aria-pressed]="attacked()"
+  [attr.aria-label]="'Marquer comme attaquée' | translate"
+  [title]="(attacked() ? 'Attaquée' : 'Marquer comme attaquée') | translate" (click)="toggled.emit()">
+  <svg class="lucide" [lucideIcon]="attacked() ? CircleCheck : Circle"></svg>
+</button>

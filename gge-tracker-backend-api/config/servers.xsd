@@ -43,11 +43,6 @@
 										<xs:element name="code" type="xs:string" />
 										<xs:element name="zone" type="xs:string" />
 										<xs:element name="zone-id" type="xs:string" />
-										<xs:element name="reset-offset" type="xs:string" minOccurs="0">
-											<xs:annotation>
-												<xs:documentation>Legacy: a fixed UTC offset</xs:documentation>
-											</xs:annotation>
-										</xs:element>
 										<xs:element name="reset-timezone" type="xs:string" minOccurs="0" />
 										<xs:element name="reset-time" type="resetTime" minOccurs="0" />
 										<xs:element name="global-name" type="xs:string" />
@@ -68,6 +63,23 @@
 													<xs:element name="dungeon" type="xs:boolean" />
 													<xs:element name="storm" type="xs:boolean" />
 													<xs:element name="alert-after-failures" type="xs:positiveInteger" minOccurs="0" />
+													<xs:element name="storm-account" minOccurs="0">
+														<xs:simpleType>
+															<xs:restriction base="xs:string">
+																<xs:pattern value="[A-Za-z0-9_\-]{1,64}" />
+															</xs:restriction>
+														</xs:simpleType>
+													</xs:element>
+													<xs:element name="fast-refresh" type="xs:boolean" minOccurs="0" />
+													<xs:element name="fast-refresh-min-minutes" minOccurs="0">
+														<xs:simpleType>
+															<xs:restriction base="xs:integer">
+																<xs:minInclusive value="5" />
+																<xs:maxInclusive value="60" />
+															</xs:restriction>
+														</xs:simpleType>
+													</xs:element>
+													<xs:element name="fast-refresh-max-rank" type="xs:positiveInteger" minOccurs="0" />
 												</xs:sequence>
 											</xs:complexType>
 										</xs:element>

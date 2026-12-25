@@ -16,7 +16,7 @@ import { ChronicleCtaComponent } from '@ggetracker-components/chronicle-discover
 import { ChronicleIntroComponent } from '@ggetracker-components/chronicle-discovery/chronicle-intro.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { VicinityWatchComponent } from '@ggetracker-components/vicinity-watch/vicinity-watch.component';
-import { HOME_ROUTE, SITE_NAVIGATION, SiteNavigationSection } from '@ggetracker-components/sidebar/site-navigation';
+import { SITE_NAVIGATION, SiteNavigationItem } from '@ggetracker-components/sidebar/site-navigation';
 import {
   ApiAllianceHealthResponse,
   ApiAllianceProfile,
@@ -131,18 +131,22 @@ const COUNTDOWN_REFRESH_MS = 30_000;
 const TOP_GAINERS = 3;
 // Covers the whole previous loot week, which the loot chart draws behind the current one
 const SERIES_DAYS = 15;
-// Early in the week last week's figure is tiny, and a percentage of it says nothing
 const MIN_PACE_BASE_SHARE = 0.02;
-// Only in-site pages: the home entry points to itself and external links belong to the sidebar
-const [PRIMARY_EXPLORE_SECTION, ...OTHER_EXPLORE_SECTIONS] = SITE_NAVIGATION.map((section) => ({
-  ...section,
-  items: section.items.filter((item) => item.id && item.id !== HOME_ROUTE),
-})).filter((section) => section.items.length > 0);
-// Largest groups first after search, so the short ones share the last column instead of sitting alone
-const EXPLORE_SECTIONS: SiteNavigationSection[] = [
-  PRIMARY_EXPLORE_SECTION,
-  ...OTHER_EXPLORE_SECTIONS.sort((a, b) => b.items.length - a.items.length),
-];
+const SHORTCUT_DESCRIPTIONS: Record<string, string> = {
+  players: 'home.shortcut-players',
+  alliances: 'home.shortcut-alliances',
+  'storm-tracker': 'home.shortcut-storm-tracker',
+  dungeons: 'home.shortcut-dungeons',
+  'rift-raid': 'home.shortcut-rift-raid',
+  castles: 'home.shortcut-castles',
+};
+const SHORTCUTS: (SiteNavigationItem & { description: string })[] = Object.entries(SHORTCUT_DESCRIPTIONS).map(
+  ([id, description]) => {
+    const item = SITE_NAVIGATION.flatMap((section) => section.items).find((entry) => entry.id === id);
+    if (!item) throw new Error(`Home shortcut ${id} is not in the site navigation`);
+    return { ...item, description };
+  },
+);
 
 @Component({
   selector: 'app-home',
@@ -167,7 +171,7 @@ export class HomeComponent extends GenericComponent implements OnInit, OnDestroy
   public readonly serverService = inject(ServerService);
   public readonly chronicle = inject(ChronicleDiscoveryService);
   public readonly chronicleYear = CHRONICLE_PROMOTED_YEAR;
-  public readonly exploreSections = EXPLORE_SECTIONS;
+  public readonly shortcuts = SHORTCUTS;
   public readonly kpiSkeletons = [0, 1, 2];
   public readonly panelSkeletons = [0, 1];
 

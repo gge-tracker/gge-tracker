@@ -1,0 +1,81 @@
+@if (videos().length > 0) {
+  <section class="guide-videos" [attr.aria-label]="'videos-title' | translate">
+    <header class="guide-videos-head">
+      <h2>{{ 'videos-title' | translate }}</h2>
+      <p>{{ 'videos-youtube-note' | translate }}</p>
+      @if (canGoBack() || canGoForward()) {
+        <div class="guide-videos-nav">
+          <button type="button" (click)="scroll(-1)" [disabled]="!canGoBack()" [attr.aria-label]="'Précédent' | translate">
+            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+          </button>
+          <button type="button" (click)="scroll(1)" [disabled]="!canGoForward()" [attr.aria-label]="'Suivant' | translate">
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+    </header>
+    <ul #list class="guide-videos-list" (scroll)="updateArrows()">
+      @for (video of videos(); track video.id) {
+        <li class="guide-video">
+          <button type="button" class="guide-video-thumbnail" (click)="play(video)"
+            [attr.aria-label]="'videos-play' | translate: { title: video.title }">
+            <img [src]="thumbnailUrl(video)" alt="" width="320" height="180" loading="lazy">
+            <span class="guide-video-play" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
+            @if (video.durationSeconds; as duration) {
+              <span class="guide-video-duration">{{ durationLabel(duration) }}</span>
+            }
+          </button>
+          <div class="guide-video-text">
+            <a class="guide-video-title" [href]="watchUrl(video)" target="_blank" rel="noopener" [title]="video.title">{{ video.title }}</a>
+            <p class="guide-video-meta">
+              <a class="guide-video-channel" [href]="video.channel.url" target="_blank" rel="noopener">
+                <i class="fa-brands fa-youtube" aria-hidden="true"></i>{{ video.channel.name }}
+              </a>
+              @if (video.publishedOn; as publishedOn) {
+                <span>{{ publishedOn | date: 'mediumDate' }}</span>
+              }
+              @if (video.language; as language) {
+                <span class="guide-video-language" [class.guide-video-language--community]="video.isForCommunity">
+                  <img [src]="language.flagUrl" alt="" width="16" height="12">{{ language.label }}
+                </span>
+              }
+            </p>
+          </div>
+        </li>
+      }
+      <li class="guide-video">
+        <a class="guide-video-join" [href]="discordUrl" target="_blank" rel="noopener">
+          <span class="guide-video-join-thumbnail" aria-hidden="true"><i class="fa-brands fa-discord"></i></span>
+          <span class="guide-video-text">
+            <strong>{{ 'videos-join-title' | translate }}</strong>
+            <span>{{ 'videos-join-text' | translate }}</span>
+          </span>
+        </a>
+      </li>
+    </ul>
+  </section>
+}
+<dialog #dialog class="guide-player" [attr.aria-label]="playing()?.title" (close)="onDialogClosed()"
+  (click)="onBackdropClick($event)">
+  @if (playing(); as video) {
+    <div class="guide-player-panel">
+      <header class="guide-player-head">
+        <h2>{{ video.title }}</h2>
+        <button type="button" class="guide-player-close" (click)="close()" [attr.aria-label]="'Fermer' | translate">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+      <iframe class="guide-player-frame" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin" [title]="video.title" [src]="playerUrl()"></iframe>
+      <footer class="guide-player-foot">
+        <a [href]="video.channel.url" target="_blank" rel="noopener">
+          <i class="fa-brands fa-youtube" aria-hidden="true"></i>{{ video.channel.name }}
+        </a>
+        <a [href]="watchUrl(video)" target="_blank" rel="noopener">
+          {{ 'videos-open-youtube' | translate }}
+          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        </a>
+      </footer>
+    </div>
+  }
+</dialog>

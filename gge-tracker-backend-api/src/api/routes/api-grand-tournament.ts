@@ -56,7 +56,7 @@ interface GrandTournamentHourStanding {
 
 export abstract class ApiGrandTournament implements ApiHelper {
   private static readonly RANKING_TABLE = 'grand_tournament';
-  private static readonly HOURS_VIEW = 'grand_tournament_hours_mv';
+  private static readonly HOURS_TABLE = 'grand_tournament_hours';
   private static readonly DIVISION_ROUNDS_TABLE = 'grand_tournament_division_rounds';
   private static readonly CACHE_VERSION_KEY = 'grand-tournament:event-dates:version';
   private static readonly CACHE_TTL_SECONDS = 6 * 60 * 60;
@@ -79,7 +79,7 @@ export abstract class ApiGrandTournament implements ApiHelper {
 
       const rows = await ApiGrandTournament.select<{ event_id: number; dates: string[] }>(
         `SELECT event_id, ARRAY_AGG(to_char(hour, ${ApiGrandTournament.ISO_HOUR}) ORDER BY hour) AS dates
-          FROM ${ApiGrandTournament.HOURS_VIEW}
+          FROM ${ApiGrandTournament.HOURS_TABLE}
           WHERE game = $1
           GROUP BY event_id
           ORDER BY event_id`,
@@ -267,7 +267,7 @@ export abstract class ApiGrandTournament implements ApiHelper {
     return CachedValue.remember(cacheKey, ApiGrandTournament.CACHE_TTL_SECONDS, async () => {
       const [latest] = await ApiGrandTournament.select<{ hour: string | null }>(
         `SELECT to_char(MAX(hour), 'YYYY-MM-DD HH24:MI:SS') AS hour
-          FROM ${ApiGrandTournament.HOURS_VIEW}
+          FROM ${ApiGrandTournament.HOURS_TABLE}
           WHERE game = $1`,
         [origin.game],
       );

@@ -37,6 +37,7 @@ apply_clickhouse_migrations() {  # <database>
       ch_migration store-offer-snapshots.clickhouse.sql
       ch_migration year-chronicle.clickhouse.sql
       ch_migration outer-realms-e4k.clickhouse.sql
+      ch_migration live-loot.clickhouse.sql
       ;;
     logs)
       ch_migration api-keys-logs-partner.clickhouse.sql

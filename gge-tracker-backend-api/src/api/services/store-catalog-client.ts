@@ -1,8 +1,10 @@
+import { randomBytes } from 'node:crypto';
 import axios from 'axios';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import { GgeTrackerServersEnum } from '../enums/gge-tracker-servers.enums';
 import { ApiHelper } from '../helper/api-helper';
-import { RankingGame } from '../helper/ranking-universe';
+import { RankingGame, RankingUniverse } from '../helper/ranking-universe';
+import { StoreShopSession } from './store-shop-session';
 
 export interface CatalogProfile {
   locale: string;
@@ -19,6 +21,27 @@ export interface StoreOffer {
 }
 
 type StoreCatalog = Record<string, { data?: { offers?: unknown } } | undefined>;
+
+export interface ReferenceCatalog {
+  catalog: unknown;
+  storePriced: boolean;
+}
+
+export interface AccountCatalog extends ReferenceCatalog {
+  account: string;
+}
+
+export interface StoreAccount {
+  name: string;
+  server: string;
+  zoneId: number;
+  game: RankingGame;
+}
+
+export interface StoreCustomer {
+  country: string | null;
+  lastProviderId: string | null;
+}
 
 /**
  * Reads the GGS cash offers catalog, with one reference account per role
@@ -83,6 +106,10 @@ export abstract class StoreCatalogClient {
   // Measured: the country the store reports changes at most every ~10s, whichever account asks
   private static readonly REGION_SETTLE_MS = 15_000;
   private static readonly REFERENCE_ATTEMPTS = 2;
+  private static readonly REFERENCE_MAX_ACCOUNTS = 3;
+  private static readonly LAST_CALL_KEY = 'offers:store:last-call';
+  private static readonly LAST_CALL_SECONDS = 120;
+  private static readonly QUIET_ATTEMPTS = 8;
 
   private static lastRegionalCallAt = 0;
   private static readonly pendingTokens = new Map<string, Promise<string | null>>();
@@ -93,21 +120,92 @@ export abstract class StoreCatalogClient {
     return Boolean(STORE_EGRESS_HOST && STORE_EGRESS_PORT && STORE_EGRESS_USER && STORE_EGRESS_PASSWORD);
   }
 
-  public static async fetchReferenceCatalog(profile: CatalogProfile, game: RankingGame = 'ep'): Promise<unknown> {
-    for (let attempt = 0; attempt < this.REFERENCE_ATTEMPTS; attempt++) {
-      if (attempt > 0) await this.wait(this.REGION_SETTLE_MS);
-      const catalog = await this.fetchCatalog(this.REFERENCE_SERVERS[game], profile, null, game);
-      if (!catalog) return null;
-      if (this.readCurrency(catalog) === this.REFERENCE_CURRENCY) return catalog;
+  public static accountOf(serverName: string): StoreAccount | null {
+    const server = ApiHelper.ggeTrackerManager.get(serverName);
+    if (!server?.zone || !server?.zoneId) return null;
+    return {
+      name: server.zone,
+      server: serverName,
+      zoneId: server.zoneId,
+      game: RankingUniverse.gameOfServerName(serverName),
+    };
+  }
+
+  public static defaultReferenceAccount(game: RankingGame): StoreAccount | null {
+    return this.accountOf(this.REFERENCE_SERVERS[game]);
+  }
+
+  public static async fetchReferenceCatalog(
+    profile: CatalogProfile,
+    accounts: StoreAccount[],
+  ): Promise<AccountCatalog | null> {
+    let partial: AccountCatalog | null = null;
+    let calls = 0;
+    for (const account of accounts.slice(0, this.REFERENCE_MAX_ACCOUNTS)) {
+      for (let attempt = 0; attempt < this.REFERENCE_ATTEMPTS; attempt++) {
+        if (calls++ > 0) await this.wait(this.REGION_SETTLE_MS);
+        const answer = await this.fetchCatalogAnswer(account, profile, null);
+        if (!answer.catalog) break;
+        if (this.readCurrency(answer.catalog) !== this.REFERENCE_CURRENCY) continue;
+        if (!this.hasFailedCategories(answer.catalog)) return { ...answer, account: account.name };
+        partial ??= { ...answer, account: account.name };
+      }
+    }
+    return partial;
+  }
+
+  public static async fetchIsolatedAccountCatalog(
+    account: StoreAccount,
+    profile: CatalogProfile,
+  ): Promise<ReferenceCatalog | null> {
+    if (!(await this.waitForQuietStore())) return null;
+    const stamp = `${Date.now()}:${randomBytes(4).toString('hex')}`;
+    const answer = await this.fetchCatalogAnswer(account, profile, null, stamp);
+    await this.wait(this.REGION_SETTLE_MS);
+    const lastCall = await ApiHelper.redisClient.get(this.LAST_CALL_KEY).catch(() => null);
+    return lastCall === stamp ? answer : null;
+  }
+
+  public static async readAccountPlayerId(account: StoreAccount): Promise<number | null> {
+    const token = await this.getBearerToken(account.name);
+    const playerId = token ? Number(this.readClaims(token)?.playerId) : Number.NaN;
+    return Number.isSafeInteger(playerId) ? playerId : null;
+  }
+
+  public static readCustomer(catalog: unknown): StoreCustomer | null {
+    if (catalog === null || typeof catalog !== 'object') return null;
+    for (const entry of Object.values(catalog as Record<string, { data?: { customer?: Record<string, unknown> } }>)) {
+      const customer = entry?.data?.customer;
+      if (!customer || typeof customer !== 'object') continue;
+      const { country, lastProviderId } = customer;
+      return {
+        country: typeof country === 'string' && country.length > 0 ? country.toUpperCase() : null,
+        lastProviderId: lastProviderId === undefined || lastProviderId === null ? null : String(lastProviderId),
+      };
     }
     return null;
+  }
+
+  public static hasFailedCategories(catalog: unknown): boolean {
+    if (catalog === null || typeof catalog !== 'object') return false;
+    const failed = (catalog as { _failed?: unknown })._failed;
+    return failed !== null && typeof failed === 'object' && Object.keys(failed).length > 0;
+  }
+
+  public static countOffers(catalog: unknown): number {
+    let count = 0;
+    this.forEachOffer(catalog, () => count++);
+    return count;
   }
 
   public static async fetchRegionalCatalog(profile: CatalogProfile, region: string, session: string): Promise<unknown> {
     if (!this.isEgressConfigured()) return null;
     await this.wait(this.lastRegionalCallAt + this.REGION_SETTLE_MS - Date.now());
     try {
-      return await this.fetchCatalog(this.PRICE_SERVER, profile, { region, session }, 'ep');
+      const account = this.accountOf(this.PRICE_SERVER);
+      if (!account) return null;
+      const answer = await this.fetchCatalogAnswer(account, profile, { region, session });
+      return answer.catalog;
     } finally {
       this.lastRegionalCallAt = Date.now();
     }
@@ -166,25 +264,54 @@ export abstract class StoreCatalogClient {
     if (milliseconds > 0) await new Promise((resolve) => setTimeout(resolve, milliseconds));
   }
 
-  private static async fetchCatalog(
-    serverName: GgeTrackerServersEnum,
+  private static async waitForQuietStore(): Promise<boolean> {
+    for (let attempt = 0; attempt < this.QUIET_ATTEMPTS; attempt++) {
+      const lastCall = await ApiHelper.redisClient.get(this.LAST_CALL_KEY).catch(() => null);
+      const lastCallAt = Number(lastCall?.split(':')[0] ?? 0);
+      const quietFor = Date.now() - lastCallAt;
+      if (quietFor >= this.REGION_SETTLE_MS) return true;
+      await this.wait(this.REGION_SETTLE_MS - quietFor);
+    }
+    return false;
+  }
+
+  private static async stampStoreCall(stamp: string): Promise<void> {
+    await ApiHelper.redisClient.set(this.LAST_CALL_KEY, stamp, { EX: this.LAST_CALL_SECONDS }).catch(() => null);
+  }
+
+  private static async fetchCatalogAnswer(
+    account: StoreAccount,
     profile: CatalogProfile,
     egress: { region: string; session: string } | null,
-    game: RankingGame,
-  ): Promise<unknown> {
-    const server = ApiHelper.ggeTrackerManager.get(serverName);
-    if (!server?.zone || !server?.zoneId) return null;
-    const url = this.buildCatalogUrl(profile, server.zoneId, game);
+    stamp = `${Date.now()}:${randomBytes(4).toString('hex')}`,
+  ): Promise<ReferenceCatalog> {
+    const unread: ReferenceCatalog = { catalog: null, storePriced: false };
+    const { game } = account;
+    const url = this.buildCatalogUrl(profile, account.zoneId, game);
     const agent = egress ? this.getEgressAgent(egress.region, egress.session) : undefined;
-    let token = await this.getBearerToken(server.zone);
-    if (!token) return null;
-    let response = await this.request(url, token, agent);
+    let token = await this.getCatalogToken(account.name, game, false);
+    if (!token.value) return unread;
+    if (!egress) await this.stampStoreCall(stamp);
+    let response = await this.request(url, token.value, agent);
     if (response?.status === ApiHelper.HTTP_UNAUTHORIZED || response?.status === ApiHelper.HTTP_FORBIDDEN) {
-      token = await this.getBearerToken(server.zone, true);
-      if (!token) return null;
-      response = await this.request(url, token, agent);
+      token = await this.getCatalogToken(account.name, game, true);
+      if (!token.value) return unread;
+      if (!egress) await this.stampStoreCall(stamp);
+      response = await this.request(url, token.value, agent);
     }
-    return response?.status === ApiHelper.HTTP_OK && response.data ? response.data : null;
+    if (response?.status !== ApiHelper.HTTP_OK || !response.data) return unread;
+    return { catalog: response.data, storePriced: game === 'ep' || token.shopSession };
+  }
+
+  private static async getCatalogToken(
+    accountName: string,
+    game: RankingGame,
+    forceRefresh: boolean,
+  ): Promise<{ value: string | null; shopSession: boolean }> {
+    const accountToken = await this.getBearerToken(accountName, forceRefresh);
+    if (!accountToken || game === 'ep') return { value: accountToken, shopSession: false };
+    const shopToken = await StoreShopSession.getToken(accountName, accountToken, forceRefresh);
+    return shopToken ? { value: shopToken, shopSession: true } : { value: accountToken, shopSession: false };
   }
 
   private static async request(
@@ -233,24 +360,24 @@ export abstract class StoreCatalogClient {
     return agent;
   }
 
-  private static async getBearerToken(zone: string, forceRefresh = false): Promise<string | null> {
-    const cacheKey = `${this.TOKEN_CACHE_KEY}:${zone}`;
+  private static async getBearerToken(accountName: string, forceRefresh = false): Promise<string | null> {
+    const cacheKey = `${this.TOKEN_CACHE_KEY}:${accountName}`;
     if (forceRefresh) {
       await ApiHelper.redisClient.del(cacheKey);
     } else {
       const cachedToken = await ApiHelper.redisClient.get(cacheKey);
       if (cachedToken) return cachedToken;
     }
-    let pending = this.pendingTokens.get(zone);
+    let pending = this.pendingTokens.get(accountName);
     if (!pending) {
-      pending = this.requestBearerToken(zone, cacheKey).finally(() => this.pendingTokens.delete(zone));
-      this.pendingTokens.set(zone, pending);
+      pending = this.requestBearerToken(accountName, cacheKey).finally(() => this.pendingTokens.delete(accountName));
+      this.pendingTokens.set(accountName, pending);
     }
     return pending;
   }
 
-  private static async requestBearerToken(zone: string, cacheKey: string): Promise<string | null> {
-    const response = await fetch(`${process.env.GGE_API_URL_REALTIME}/${zone}/ato/null`, {
+  private static async requestBearerToken(accountName: string, cacheKey: string): Promise<string | null> {
+    const response = await fetch(`${process.env.GGE_API_URL_REALTIME}/${accountName}/ato/null`, {
       headers: { Accept: 'application/json' },
     }).catch(() => null);
     if (!response?.ok) return null;
@@ -262,11 +389,20 @@ export abstract class StoreCatalogClient {
     return token;
   }
 
-  private static getTokenTimeToLive(token: string): number {
+  private static readClaims(token: string): Record<string, unknown> | null {
     try {
       const payload = token.split('.')[1];
-      if (!payload) return 0;
+      if (!payload) return null;
       const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      return claims !== null && typeof claims === 'object' ? claims : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private static getTokenTimeToLive(token: string): number {
+    try {
+      const claims = this.readClaims(token);
       const expiration = Number(claims?.exp);
       if (!Number.isFinite(expiration)) return 0;
       return Math.max(0, Math.floor(expiration - Date.now() / 1000 - this.TOKEN_EXPIRATION_MARGIN));

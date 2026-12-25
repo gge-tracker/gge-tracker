@@ -22,6 +22,4 @@ yarn-error.log*
 pnpm-debug.log*
 
 config/servers.xml
-config/servers.xml.bak-*
 datasets/
-scripts/servers-sync.sh

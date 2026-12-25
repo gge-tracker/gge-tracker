@@ -258,48 +258,6 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
     this.isInLoading = false;
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page++;
-    const data = await this.apiRestService.getGenericData(
-      this.apiRestService.getAlliances.bind(this.apiRestService),
-      this.page,
-      this.sort,
-      this.reverse ? 'DESC' : 'ASC',
-      this.constructFilters(),
-      this.pageSize,
-    );
-    this.responseTime = data.response;
-    const alliances = data.data;
-    this.alliances = this.mapAlliancesFromApi(
-      alliances,
-      (index: number) => (this.page - 1) * this.pageSize + index + 1,
-    );
-    this.isInLoading = false;
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.page--;
-    const data = await this.apiRestService.getGenericData(
-      this.apiRestService.getAlliances.bind(this.apiRestService),
-      this.page,
-      this.sort,
-      this.reverse ? 'DESC' : 'ASC',
-      this.constructFilters(),
-      this.pageSize,
-    );
-    this.responseTime = data.response;
-    const alliances = data.data;
-    this.alliances = this.mapAlliancesFromApi(
-      alliances,
-      (index: number) => (this.page - 1) * this.pageSize + index + 1,
-    );
-    this.isInLoading = false;
-  }
-
   public async applyFilters(): Promise<void> {
     this.isInLoading = true;
     this.page = 1;
