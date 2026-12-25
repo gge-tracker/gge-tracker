@@ -109,6 +109,12 @@ function serveGrandTournament(sandbox: Sandbox, answer?: Record<string, unknown>
   });
 }
 
+const TIMEOUT = { error: 'Timeout', return_code: -1 };
+
+function serveMightRanking(sandbox: Sandbox): void {
+  sandbox.api.on('hgh', () => ({ return_code: 0, content: { LR: 1, L: [[1, 100, {}]] } }));
+}
+
 async function runRiftRaid(sandbox: Sandbox, game: 'ep' | 'e4k'): Promise<void> {
   await sandbox.call('fillRiftRaidResults', game);
   await flushDiscordPosts();
@@ -253,6 +259,32 @@ describe('tournament results', () => {
     });
   });
 
+  it('reads a silent Rift ranking as its end when the game still answers the might ranking', async () => {
+    await withSandbox(ALERTS_ON, async (sandbox) => {
+      lastRiftRaidHour(sandbox, 3, 1);
+      sandbox.clickhouse.when(RIFT_STANDINGS, [
+        { division_id: 6, alliance_name: 'Winners', server_id: 1, score: '500', read_at: '2026-08-29 11:45:31' },
+      ]);
+      sandbox.api.on('llsp', () => TIMEOUT);
+      serveMightRanking(sandbox);
+      await runRiftRaid(sandbox, 'ep');
+      const [message] = posts(sandbox, EP_RESULTS);
+      assert.equal(message.embeds[0].fields[0].value, ':first_place: **Winners** (DE1) - 500');
+      assert.equal(message.publish, true);
+    });
+  });
+
+  it('asks the might ranking nothing between two events', async () => {
+    await withSandbox(ALERTS_ON, async (sandbox) => {
+      lastRiftRaidHour(sandbox, 3, 2);
+      sandbox.api.on('llsp', () => TIMEOUT);
+      serveMightRanking(sandbox);
+      await runRiftRaid(sandbox, 'ep');
+      assert.deepEqual(botPosts(sandbox), []);
+      assert.deepEqual(sandbox.api.callsFor('hgh'), []);
+    });
+  });
+
   it('posts the E4K results to the E4K results channel with E4K server names', async () => {
     await withSandbox(ALERTS_ON, async (sandbox) => {
       lastRiftRaidHour(sandbox, 3, 1);
@@ -282,7 +314,7 @@ describe('tournament results', () => {
   it('does not read a game that stopped answering as the end of the event', async () => {
     await withSandbox(ALERTS_ON, async (sandbox) => {
       lastRiftRaidHour(sandbox, 3, 1);
-      sandbox.api.on('llsp', () => ({ error: 'Timeout', return_code: -1 }));
+      sandbox.api.on('llsp', () => TIMEOUT);
       await runRiftRaid(sandbox, 'ep');
       assert.deepEqual(botPosts(sandbox), []);
     });
@@ -303,10 +335,23 @@ describe('tournament results', () => {
     });
   });
 
-  it('does not read a Grand Tournament timeout as its end', async () => {
+  it('reads a silent Grand Tournament as its end when the game still answers the might ranking', async () => {
     await withSandbox(ALERTS_ON, async (sandbox) => {
       lastGrandTournamentHour(sandbox, 13, 1);
-      serveGrandTournament(sandbox, { error: 'Timeout', return_code: -1 });
+      sandbox.db.when(GT_STANDINGS, {
+        rows: [{ division_id: 5, alliance_name: 'Top', server_id: 3, score: 309100, read_at: hoursAgo(sandbox, 1) }],
+      });
+      serveGrandTournament(sandbox, TIMEOUT);
+      serveMightRanking(sandbox);
+      await runGrandTournament(sandbox, 'e4k');
+      assert.equal(posts(sandbox, E4K_RESULTS).length, 1);
+    });
+  });
+
+  it('does not read a game that answers nothing at all as the end of the Grand Tournament', async () => {
+    await withSandbox(ALERTS_ON, async (sandbox) => {
+      lastGrandTournamentHour(sandbox, 13, 1);
+      serveGrandTournament(sandbox, TIMEOUT);
       await runGrandTournament(sandbox, 'ep');
       assert.deepEqual(botPosts(sandbox), []);
       assert.deepEqual(sandbox.db.matching(GT_STANDINGS), []);

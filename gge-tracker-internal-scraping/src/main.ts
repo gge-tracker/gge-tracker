@@ -287,6 +287,7 @@ interface StormTile {
 
 export interface DiscordApiMessageBody {
   channelId: string;
+  publish?: boolean;
   embeds: {
     title: string;
     url?: string;
@@ -780,8 +781,8 @@ export class GenericFetchAndSaveBackend {
       if (tournamentAlertsEnabled(game)) {
         const runHour = this.hourOf(runAt);
         if (stored) await this.alertTournamentStart('grand-tournament', game, { eventId, opened });
-        else if (insertValues.length === 0 && answeredEmpty)
-          await this.alertTournamentEnd('grand-tournament', game, runHour);
+        else if (insertValues.length === 0)
+          await this.alertTournamentEnd('grand-tournament', game, { hour: runHour, answeredEmpty });
       }
       const end = new Date();
       const duration = end.getTime() - start.getTime();
@@ -861,8 +862,9 @@ export class GenericFetchAndSaveBackend {
         }
       } else {
         Utils.logMessage('Rift Raid is not running, nothing was stored');
-        if (tournamentAlertsEnabled(game) && report.unreadableDivisions === 0) {
-          await this.alertTournamentEnd('rift-raid', game, this.hourOf(runAt));
+        if (tournamentAlertsEnabled(game)) {
+          const answeredEmpty = report.unreadableDivisions === 0;
+          await this.alertTournamentEnd('rift-raid', game, { hour: this.hourOf(runAt), answeredEmpty });
         }
       }
 
@@ -2061,16 +2063,29 @@ export class GenericFetchAndSaveBackend {
     if (run.opened) await announceTournamentStart(kind, game);
   }
 
-  private async alertTournamentEnd(kind: TournamentKind, game: GameUniverse, runHour: Date): Promise<void> {
+  private async alertTournamentEnd(
+    kind: TournamentKind,
+    game: GameUniverse,
+    run: { hour: Date; answeredEmpty: boolean },
+  ): Promise<void> {
     if (!resultsChannel(game)) return;
     try {
       const last = await this.readTournamentLastEvent(kind, game);
-      if (!last || !endedJustNow(last, runHour)) return;
+      if (!last || !endedJustNow(last, run.hour)) return;
+      if (!run.answeredEmpty && !(await this.gameStillAnswers())) {
+        Utils.logWarning(`The game answers nothing, the ${kind} results (${game}) are not posted`);
+        return;
+      }
       const rows = await this.readTournamentStandings(kind, game, last.eventId);
       if (rows.length > 0) await announceTournamentResults(this.toTournamentResults(kind, game, last.eventId, rows));
     } catch (error) {
       Utils.logWarning(`Unable to post the ${kind} results`, error);
     }
+  }
+
+  private async gameStillAnswers(): Promise<boolean> {
+    const might = await this.fetchDataAndReturn(Number(HIGHSCORES_CONFIG.PLAYER_MIGHT_POINTS), 1, 1);
+    return Array.isArray(might?.content?.L) && might.content.L.length > 0;
   }
 
   private async readTournamentStandings(

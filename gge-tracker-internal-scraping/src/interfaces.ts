@@ -30,6 +30,7 @@ export interface AllianceDatabase {
 
 export interface DiscordApiMessageBody {
   channelId: string;
+  publish?: boolean;
   embeds: {
     title: string;
     color: number;
