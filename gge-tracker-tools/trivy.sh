@@ -15,7 +15,7 @@ install_dir="${XDG_CACHE_HOME:-$HOME/.cache}/gge-tracker/trivy-${TRIVY_VERSION}-
 if [ ! -x "$install_dir/trivy" ]; then
   download_dir=$(mktemp -d)
   trap 'rm -rf "$download_dir"' EXIT
-  curl -fsSL --retry 3 -o "$download_dir/trivy.tar.gz" \
+  curl -fsSL --proto '=https' --retry 3 -o "$download_dir/trivy.tar.gz" \
     "https://github.com/aquasecurity/trivy/releases/download/${TRIVY_VERSION}/trivy_${TRIVY_VERSION#v}_Linux-64bit.tar.gz"
   echo "$TRIVY_SHA256  $download_dir/trivy.tar.gz" | sha256sum --check --quiet
   tar -xzf "$download_dir/trivy.tar.gz" -C "$download_dir" trivy
