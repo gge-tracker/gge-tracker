@@ -723,12 +723,12 @@ export abstract class ApiStatistics implements ApiHelper {
         LIMIT 1;
       `;
       const query_global_rank = `
-        SELECT
-          global_rank
-        FROM global_ranking
-        WHERE id = $1
-        AND region = $2
-        LIMIT 1;
+        SELECT (
+          SELECT COUNT(*) + 1 FROM global_players other WHERE other.might_current > player.might_current
+        ) AS global_rank
+        FROM global_players player
+        WHERE player.id = $1
+        AND player.region = $2;
       `;
 
       /* ---------------------------------

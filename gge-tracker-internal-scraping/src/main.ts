@@ -336,6 +336,24 @@ const GLORY_HISTORY_MIN_LEVEL = 70;
 
 export class GenericFetchAndSaveBackend {
   private static readonly GLOBAL_REGION_PATTERN = /^[a-z0-9_]+$/;
+  private static readonly GLOBAL_PLAYER_COLUMNS = [
+    'name',
+    'alliance_id',
+    'alliance_name',
+    'alliance_rank',
+    'level',
+    'legendary_level',
+    'might_current',
+    'might_all_time',
+    'loot_current',
+    'loot_all_time',
+    'current_fame',
+    'highest_fame',
+    'honor',
+    'max_honor',
+    'peace_disabled_at',
+    'active',
+  ];
   private static readonly PG_TRANSIENT_ERRORS = [
     'Connection terminated unexpectedly',
     'Connection terminated due to connection timeout',
@@ -773,10 +791,9 @@ export class GenericFetchAndSaveBackend {
         const redisClient = createClient({
           url: 'redis://redis-server:6379',
         });
+        await this.recordGrandTournamentHours(game);
         await redisClient.connect();
         await redisClient.incr(`grand-tournament:event-dates:version`);
-        const refreshQuery = 'REFRESH MATERIALIZED VIEW CONCURRENTLY grand_tournament_hours_mv';
-        await this.pgSqlQuery(refreshQuery);
       }
       if (tournamentAlertsEnabled(game)) {
         const runHour = this.hourOf(runAt);
@@ -942,7 +959,7 @@ export class GenericFetchAndSaveBackend {
   }
 
   /**
-   * Refreshes the global rankings by executing a PostgreSQL query to refresh the materialized view.
+   * Copies the players that changed on every server into global_players
    *
    * @returns {Promise<void>} A promise that resolves when the refresh operation is complete.
    */
@@ -955,7 +972,6 @@ export class GenericFetchAndSaveBackend {
       Utils.logMessage('=====================================');
       Utils.logMessage('Refreshing global rankings...');
       await this.copyRegionsIntoGlobalPlayers();
-      await this.pgSqlQuery('REFRESH MATERIALIZED VIEW CONCURRENTLY global_ranking;');
       await this.bumpScanVersion('global-ranking:version');
       Utils.logMessage('Global rankings refreshed successfully');
     } catch (error) {
@@ -1835,6 +1851,20 @@ export class GenericFetchAndSaveBackend {
     }
   }
 
+  private async recordGrandTournamentHours(game: GameUniverse): Promise<void> {
+    const { rows } = await this.pgSqlQuery(
+      `SELECT to_char(max(hour), 'YYYY-MM-DD HH24:MI:SS') AS hour FROM grand_tournament_hours WHERE game = $1`,
+      [game],
+    );
+    await this.pgSqlQuery(
+      `INSERT INTO grand_tournament_hours (game, event_id, hour)
+        SELECT DISTINCT game, event_id, date_trunc('hour', created_at)
+        FROM grand_tournament WHERE game = $1 AND created_at >= $2::timestamp
+        ON CONFLICT DO NOTHING`,
+      [game, rows[0]?.hour ?? '-infinity'],
+    );
+  }
+
   private async insertGrandTournamentRows(insertValues: any[]): Promise<void> {
     const tableName = 'grand_tournament';
     const batchSize = 50;
@@ -2044,7 +2074,7 @@ export class GenericFetchAndSaveBackend {
     }
     const result = await this.pgSqlQuery(
       `SELECT event_id, max(hour) AS last_hour
-       FROM grand_tournament_hours_mv WHERE game = $1 GROUP BY event_id ORDER BY max(hour) DESC LIMIT 1`,
+       FROM grand_tournament_hours WHERE game = $1 GROUP BY event_id ORDER BY max(hour) DESC LIMIT 1`,
       [game],
     );
     const row = result.rows[0];
@@ -3087,21 +3117,12 @@ export class GenericFetchAndSaveBackend {
   private async copyRegionIntoGlobalPlayers(client: pg.PoolClient, region: string): Promise<void> {
     try {
       await client.query('BEGIN');
-      await client.query('DELETE FROM global_players WHERE region = $1', [region]);
       await client.query(
-        `INSERT INTO global_players (
-          region, id, name, alliance_id, alliance_name, alliance_rank, level, legendary_level,
-          might_current, might_all_time, loot_current, loot_all_time, current_fame, highest_fame,
-          honor, max_honor, peace_disabled_at, active
-        )
-        SELECT
-          $1::text, P.id, P.name, P.alliance_id, A.name, P.alliance_rank, P.level, P.legendary_level,
-          P.might_current, P.might_all_time, P.loot_current, P.loot_all_time, P.current_fame, P.highest_fame,
-          P.honor, P.max_honor, P.peace_disabled_at, COALESCE(jsonb_array_length(P.castles) > 0, false)
-        FROM "players_${region}" P
-        LEFT JOIN "alliances_${region}" A ON A.id = P.alliance_id`,
+        `DELETE FROM global_players WHERE region = $1
+          AND NOT EXISTS (SELECT 1 FROM "players_${region}" P WHERE P.id = global_players.id)`,
         [region],
       );
+      await client.query(this.changedGlobalPlayersQuery(region), [region]);
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -3109,6 +3130,25 @@ export class GenericFetchAndSaveBackend {
     } finally {
       await client.query('SELECT postgres_fdw_disconnect_all()').catch(() => undefined);
     }
+  }
+
+  private changedGlobalPlayersQuery(region: string): string {
+    const columns = GenericFetchAndSaveBackend.GLOBAL_PLAYER_COLUMNS;
+    const prefixed = (prefix: string): string => columns.map((column) => `${prefix}.${column}`).join(', ');
+    return `INSERT INTO global_players (region, id, ${columns.join(', ')})
+      SELECT S.region, S.id, ${prefixed('S')}
+      FROM (
+        SELECT
+          $1::text AS region, P.id, P.name, P.alliance_id, A.name AS alliance_name, P.alliance_rank,
+          P.level, P.legendary_level, P.might_current, P.might_all_time, P.loot_current, P.loot_all_time,
+          P.current_fame, P.highest_fame, P.honor, P.max_honor, P.peace_disabled_at,
+          COALESCE(jsonb_array_length(P.castles) > 0, false) AS active
+        FROM "players_${region}" P
+        LEFT JOIN "alliances_${region}" A ON A.id = P.alliance_id
+      ) S
+      LEFT JOIN global_players G ON G.region = S.region AND G.id = S.id
+      WHERE G.id IS NULL OR ROW(${prefixed('G')}) IS DISTINCT FROM ROW(${prefixed('S')})
+      ON CONFLICT (region, id) DO UPDATE SET ${columns.map((column) => `${column} = EXCLUDED.${column}`).join(', ')}`;
   }
 
   private async scanStormRing(

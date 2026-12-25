@@ -15,8 +15,9 @@ import { withSandbox } from '../harness/sandbox';
 
 const DIVISIONS = 5;
 const LAST_EVENT = /SELECT event_id, created_at FROM grand_tournament/;
-const INSERT = /INSERT INTO grand_tournament/;
-const REFRESH = /REFRESH MATERIALIZED VIEW/;
+const INSERT = /INSERT INTO grand_tournament /;
+const HOURS_INSERT = /INSERT INTO grand_tournament_hours/;
+const LAST_HOUR = /max\(hour\)[\s\S]*FROM grand_tournament_hours/;
 
 interface Contender {
   serverId: number;
@@ -175,21 +176,37 @@ describe('fillGrandTournamentResults', () => {
     });
   });
 
-  it('bumps the cache version and refreshes the view once records were written', async () => {
+  it('bumps the cache version and records the hour once records were written', async () => {
     await withSandbox({}, async (sandbox) => {
       serveDivisions(sandbox);
       await sandbox.call('fillGrandTournamentResults', 'ep');
       assert.equal(sandbox.redis.store.get('grand-tournament:event-dates:version'), '1');
-      assert.equal(sandbox.db.matching(REFRESH).length, 1);
+      assert.equal(sandbox.db.matching(HOURS_INSERT).length, 1);
     });
   });
 
-  it('leaves the cache and the view alone when the tournament is not running', async () => {
+  it('reads the ranking from the last recorded hour only, or whole when none is', async () => {
+    for (const [stored, from] of [
+      ['2026-10-01 11:00:00', '2026-10-01 11:00:00'],
+      [null, '-infinity'],
+    ]) {
+      await withSandbox({}, async (sandbox) => {
+        serveDivisions(sandbox);
+        sandbox.db.when(LAST_HOUR, { rows: [{ hour: stored }] });
+        await sandbox.call('fillGrandTournamentResults', 'ep');
+        const insert = sandbox.db.one(HOURS_INSERT);
+        assert.deepEqual(insert.params, ['ep', from]);
+        assert.match(insert.sql, /created_at >= \$2::timestamp\s+ON CONFLICT DO NOTHING/);
+      });
+    }
+  });
+
+  it('leaves the cache and the hours alone when the tournament is not running', async () => {
     await withSandbox({}, async (sandbox) => {
       sandbox.api.on('llsp', () => ({ content: {} }));
       await sandbox.call('fillGrandTournamentResults', 'ep');
       assert.deepEqual(sandbox.db.matching(INSERT), []);
-      assert.deepEqual(sandbox.db.matching(REFRESH), []);
+      assert.deepEqual(sandbox.db.matching(HOURS_INSERT), []);
       assert.equal(sandbox.redis.store.has('grand-tournament:event-dates:version'), false);
     });
   });
@@ -200,7 +217,7 @@ describe('fillGrandTournamentResults', () => {
       sandbox.db.when(INSERT, { error: new Error('the table is gone') });
       await sandbox.call('fillGrandTournamentResults', 'ep');
       assert.equal(sandbox.state('DB_UPDATES').criticalErrors, 1);
-      assert.equal(sandbox.db.matching(REFRESH).length, 1, 'the run carries on past a failed batch');
+      assert.equal(sandbox.db.matching(HOURS_INSERT).length, 1, 'the run carries on past a failed batch');
     });
   });
 

@@ -50,7 +50,7 @@ export abstract class RunningEvents {
   private static async isGrandTournamentRunning(game: EventGame): Promise<boolean> {
     const pool = ApiHelper.ggeTrackerManager.getPgSqlPool(GgeTrackerServersEnum.GLOBAL);
     const { rows } = await pool.query(
-      `SELECT 1 FROM grand_tournament_hours_mv
+      `SELECT 1 FROM grand_tournament_hours
         WHERE game = $1 AND hour >= (now() AT TIME ZONE 'UTC') - make_interval(hours => $2)
         LIMIT 1`,
       [game, RunningEvents.TOURNAMENT_WINDOW_HOURS],

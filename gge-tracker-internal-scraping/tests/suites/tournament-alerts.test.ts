@@ -49,9 +49,9 @@ const ALERTS_ON = {
 const RIFT_HOURS = /FROM rift_raid_hours/;
 const RIFT_STANDINGS = /FROM rift_raid_ranking[\s\S]*LIMIT 3 BY division_id/;
 const GT_LAST_EVENT = /SELECT event_id, created_at FROM grand_tournament/;
-const GT_HOURS = /FROM grand_tournament_hours_mv/;
+const GT_HOURS = /SELECT event_id, max\(hour\)[\s\S]*FROM grand_tournament_hours/;
 const GT_STANDINGS = /ROW_NUMBER\(\) OVER \(PARTITION BY division_id/;
-const GT_INSERT = /INSERT INTO grand_tournament/;
+const GT_INSERT = /INSERT INTO grand_tournament /;
 
 function botPosts(sandbox: Sandbox): any[] {
   return sandbox.outbound.filter((call) => call.url === BOT_API).map((call) => call.body);
