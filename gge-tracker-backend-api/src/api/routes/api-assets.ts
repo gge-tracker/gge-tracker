@@ -719,6 +719,7 @@ export abstract class ApiAssets implements ApiHelper {
   }
 
   private static async readPublicItems(): Promise<Record<string, unknown>> {
+    await this.readAssetMapping();
     const itemsData = await fs.promises.readFile(path.join(__dirname, './../assets/items.json'));
     const items = JSON.parse(itemsData.toString());
     for (const key of Object.keys(items)) {

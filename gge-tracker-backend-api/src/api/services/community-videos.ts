@@ -88,8 +88,9 @@ export class CommunityVideos {
 
   public async readThumbnail(videoId: string): Promise<Buffer | null> {
     const { videos } = await this.getCatalog();
-    if (!videos.some((video) => video.id === videoId)) return null;
-    return this.readIfPresent(path.join('thumbnails', `${videoId}.webp`));
+    const video = videos.find((entry) => entry.id === videoId);
+    if (!video) return null;
+    return this.readIfPresent(path.join('thumbnails', `${video.id}.webp`));
   }
 
   private async refresh(): Promise<void> {

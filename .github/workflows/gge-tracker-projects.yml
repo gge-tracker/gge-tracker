@@ -131,8 +131,10 @@ jobs:
         if: steps.changes.outputs.stack == 'true'
         run: |
           docker compose up -d --build backend-express-rest-api-mocked
+          answers() { [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'gge-server: FR1' "http://localhost:3002/api/v1$1")" = 200 ]; }
+          # The first /assets/items call of a fresh clone downloads the game files
           for attempt in $(seq 1 90); do
-            [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'gge-server: FR1' http://localhost:3002/api/v1/players)" = 200 ] && exit 0
+            answers /players && answers /assets/items && exit 0
             sleep 2
           done
           docker logs backend-container-mocked
