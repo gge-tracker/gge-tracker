@@ -1,7 +1,7 @@
 {
   "fixture": "f1398fb6a0354e1f",
   "server": "FR1",
-  "recordedAt": "2026-12-25T15:00:57.538Z",
+  "recordedAt": "2026-12-25T16:00:38.913Z",
   "entries": {
     "GET alliance-by-id": {
       "status": 200,
@@ -492,7 +492,7 @@
     "GET docs": {
       "status": 200,
       "contentType": "application/json",
-      "bytes": 504902,
+      "bytes": 533398,
       "kind": "object",
       "count": 1,
       "keys": [
@@ -507,7 +507,7 @@
         "description",
         "url"
       ],
-      "hash": "2f889d701b7c47a1"
+      "hash": "08ba98e8499ec3f6"
     },
     "GET dungeons": {
       "status": 200,
