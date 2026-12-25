@@ -473,7 +473,7 @@ export interface ApiChronicle {
 }
 
 export type ApiResponse<T> =
-  { success: true; error?: string; data: T; headers?: Headers } | { success: false; error: string };
+  { success: true; error?: string; data: T; headers?: Headers } | { success: false; error: string; code?: string };
 
 export interface ApiPagination {
   current_page: number;

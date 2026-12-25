@@ -14,6 +14,10 @@
     <header class="league-hero">
       <h1>{{ 'Ligue du royaume' | translate }}</h1>
     </header>
+    <app-guide-videos
+      class="mb-3"
+      [topics]="['kingdoms-league']"
+    />
 
     <nav class="scope-switch mb-3" role="tablist">
       <button type="button" class="scope-tab" role="tab" [attr.aria-selected]="scope === 'server'"

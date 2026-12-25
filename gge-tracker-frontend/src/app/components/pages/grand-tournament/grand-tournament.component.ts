@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Params, RouterModule } from '@angular/router';
 import { EventTimelineComponent } from '@ggetracker-components/event-timeline/event-timeline.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { MyStandingComponent } from '@ggetracker-components/my-standing/my-standing.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
@@ -41,6 +42,7 @@ interface IGrandTournamentSearchAlliances extends ApiGrandTournamentSearchAllian
   selector: 'app-grand-tournament',
   standalone: true,
   imports: [
+    GuideVideosComponent,
     CommonModule,
     FormsModule,
     RouterModule,

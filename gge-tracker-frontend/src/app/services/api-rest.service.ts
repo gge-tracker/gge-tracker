@@ -175,6 +175,7 @@ export class ApiRestService {
         return {
           success: false,
           error: error.error || ErrorType.ERROR_OCCURRED,
+          code: error.code,
         };
       }
       const data = await response.json();

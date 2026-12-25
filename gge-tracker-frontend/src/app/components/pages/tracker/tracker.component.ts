@@ -3,6 +3,7 @@ import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.compo
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
 import { SelectComponent } from '@ggetracker-components/select/select.component';
@@ -49,6 +50,7 @@ const DUNGEON_COLUMN_WIDTHS: Record<string, string> = {
 @Component({
   selector: 'app-tracker',
   imports: [
+    GuideVideosComponent,
     ServerUnavailableNoticeComponent,
     PunctuationPipe,
     NgClass,

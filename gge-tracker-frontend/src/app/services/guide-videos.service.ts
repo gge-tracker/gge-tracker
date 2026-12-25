@@ -6,6 +6,7 @@ import { ServerService } from './server.service';
 
 const EVERYONE = 'all';
 const GLOBAL_LANGUAGE = 'en';
+const MAX_DISPLAYED_VIDEOS = 4;
 const VIDEO_ID = /^[\w-]{11}$/;
 
 @Injectable({
@@ -31,7 +32,9 @@ export class GuideVideosService {
   }
 
   public videosAbout(topics: readonly GuideTopic[]): DisplayedGuideVideo[] {
-    return this.videos().filter((video) => topics.some((topic) => video.topics.includes(topic)));
+    return this.videos()
+      .filter((video) => topics.some((topic) => video.topics.includes(topic)))
+      .slice(0, MAX_DISPLAYED_VIDEOS);
   }
 
   public thumbnailUrl(video: GuideVideo): string {

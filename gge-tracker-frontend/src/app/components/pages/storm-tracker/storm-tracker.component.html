@@ -6,6 +6,10 @@
   <header class="storm-tracker-hero">
     <h1>{{ 'Îles orageuses' | translate }}</h1>
   </header>
+  <app-guide-videos
+    class="mb-3"
+    [topics]="['storm-islands']"
+  />
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
       <div class="search container-fluid mb-2">

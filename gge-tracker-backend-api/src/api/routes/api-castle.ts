@@ -4,6 +4,7 @@ import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
 
 const GGE_BRIDGE_TIMEOUT_MS = 10_000;
+const GGE_STATUS_RUIN = 106;
 
 function fetchFromBridge(url: string): Promise<globalThis.Response> {
   return fetch(url, {
@@ -100,6 +101,10 @@ export abstract class ApiCastle implements ApiHelper {
         return;
       }
       const data = answer.data;
+      if (data?.return_code === GGE_STATUS_RUIN) {
+        response.status(ApiHelper.HTTP_NOT_FOUND).send({ error: RouteErrorMessagesEnum.CastleInRuins });
+        return;
+      }
       if (!data?.content?.gca) {
         response.status(ApiHelper.HTTP_NOT_FOUND).send({ error: RouteErrorMessagesEnum.PlayerNotFound });
         return;
@@ -340,7 +345,7 @@ export abstract class ApiCastle implements ApiHelper {
     const cached = await ApiHelper.redisClient.get(cacheKey).catch(() => null);
     if (cached) return JSON.parse(cached);
     const result = await pool.query(
-      `SELECT id FROM players WHERE castles IS NOT NULL AND castles != '[]' AND level = 70 ORDER BY RANDOM() LIMIT $1`,
+      `SELECT id FROM players WHERE castles IS NOT NULL AND castles != '[]' AND level = 70 AND is_ruin IS NOT TRUE ORDER BY RANDOM() LIMIT $1`,
       [ApiCastle.RANDOM_CASTLE_POOL_SIZE],
     );
     if (result.rows.length === 0) return null;
@@ -359,7 +364,7 @@ export abstract class ApiCastle implements ApiHelper {
       const responseData = await fetchFromBridge(`${process.env.GGE_API_URL}/${zone}/gdi/"PID":${playerId}`);
       if (!responseData.ok) return null;
       const data = await responseData.json();
-      if (!data?.content?.gcl?.C) return null;
+      if (!data?.content?.gcl?.C || data.content.O?.R === 1) return null;
       for (const c of data['content']['gcl']['C']) {
         if (c.KID !== 0) continue;
         const ai = c.AI.find((castle: any) => castle.AI[0] === 1);

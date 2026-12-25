@@ -1,7 +1,15 @@
 import { SiteLanguage } from '@ggetracker-services/language.service';
 import { ApiEventThresholdSlug, EventType } from './empire-ranking';
 
-export type GuideTopic = `${EventType}` | ApiEventThresholdSlug | 'rift-raid' | 'castles';
+export type GuideTopic =
+  | `${EventType}`
+  | ApiEventThresholdSlug
+  | 'rift-raid'
+  | 'grand-tournament'
+  | 'kingdoms-league'
+  | 'storm-islands'
+  | 'fortresses'
+  | 'castles';
 
 export interface GuideVideo {
   id: string;

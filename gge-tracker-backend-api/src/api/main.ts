@@ -5182,7 +5182,7 @@ protectedRoutes.get(
  *                   type: object
  *                   description: The construction items for the castle
  *       '404':
- *         description: The game knows no castle with this ID in this kingdom
+ *         description: The game knows no castle with this ID in this kingdom (`PLAYER_NOT_FOUND`), or the castle is in ruins (`CASTLE_IN_RUINS`)
  *       '503':
  *         description: The game bridge is not connected to this server
  *       '504':

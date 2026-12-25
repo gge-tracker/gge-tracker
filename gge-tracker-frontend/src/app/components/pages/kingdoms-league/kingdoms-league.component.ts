@@ -3,6 +3,7 @@ import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { LeagueMedalsComponent } from '@ggetracker-components/league-medals/league-medals.component';
 import {
@@ -155,6 +156,7 @@ function emptyFilterForm(): LeagueFilterForm {
   selector: 'app-kingdoms-league',
   standalone: true,
   imports: [
+    GuideVideosComponent,
     CommonModule,
     PeriodPickerComponent,
     FormsModule,

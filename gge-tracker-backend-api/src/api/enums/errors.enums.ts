@@ -86,6 +86,7 @@ export enum RouteErrorMessagesEnum {
   MissingParameter = 'Missing required parameter',
   OffersStoreUnavailable = 'The offers store is unreachable right now. Please try again later.',
   PageOutOfRange = 'Page number is out of range',
+  CastleInRuins = 'This castle is in ruins, so the game does not show it',
   PlayerNotFound = 'Player not found',
   ChronicleNotFound = 'No chronicle found for this player and year',
   DatasetNotFound = 'No dataset was written for this server and day',
