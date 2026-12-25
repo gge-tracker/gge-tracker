@@ -127,5 +127,5 @@ function firstEdge(positions: number[], zone: number): number {
 
 function lastEdge(positions: number[], zone: number): number {
   const highest = positions.reduce((high, position) => Math.max(high, position), -Infinity);
-  return Math.ceil(Math.min(MAP_SIZE, highest + CASTLE_MARGIN) / zone) * zone;
+  return Math.ceil((Math.min(MAP_SIZE, highest + CASTLE_MARGIN) + 1) / zone) * zone;
 }

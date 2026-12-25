@@ -278,7 +278,7 @@ export interface JobFailure {
 
 export type StormSweepHealth = 'refreshed' | 'blind' | 'closed';
 
-interface StormTile {
+interface MapArea {
   AX1: number;
   AY1: number;
   AX2: number;
@@ -423,6 +423,7 @@ export class GenericFetchAndSaveBackend {
   private readonly DUNGEON_DISCOVERY_WEEKDAY_UTC = 1;
   private readonly DUNGEON_DISCOVERY_HOUR_UTC = 3;
   private readonly DUNGEON_DISCOVERY_PARAMETER = 'dungeons_discovery';
+  private readonly DUNGEON_INIT_RETRY_DELAY_MS = 3000;
   private readonly DUNGEON_SCAN_PARAMETER = 'dungeons_scan';
   private readonly DUNGEON_LOCK_KEY = 4242001;
   private readonly DUNGEON_GLOBAL_COOLDOWN_SECONDS = 24 * 60 * 60;
@@ -2343,18 +2344,38 @@ export class GenericFetchAndSaveBackend {
 
   private async fetchDungeonInitTile(plan: DungeonScanPlan, { x, y }: DungeonScanTile): Promise<DungeonMap[]> {
     const step = plan.zone - 1;
-    const json = `"KID":${plan.kid},"AX1":${x},"AY1":${y},"AX2":${x + step},"AY2":${y + step}`;
+    const tile = { AX1: x, AY1: y, AX2: x + step, AY2: y + step };
+    const whole = await this.fetchDungeonInitArea(plan.kid, tile);
+    if (whole) return whole;
+
+    const dungeons: DungeonMap[] = [];
+    for (const quarter of this.splitMapArea(tile)) {
+      await this.sleep(this.DUNGEON_INIT_RETRY_DELAY_MS);
+      const part = await this.fetchDungeonInitArea(plan.kid, quarter);
+      if (!part) {
+        const area = `${quarter.AX1}:${quarter.AY1} to ${quarter.AX2}:${quarter.AY2}`;
+        throw new Error(`world ${plan.kid}, tile ${x}:${y} was refused or never answered, nor was its quarter ${area}`);
+      }
+      dungeons.push(...part);
+    }
+    return dungeons;
+  }
+
+  private async fetchDungeonInitArea(kid: number, area: MapArea): Promise<DungeonMap[] | null> {
+    const json = `"KID":${kid},"AX1":${area.AX1},"AY1":${area.AY1},"AX2":${area.AX2},"AY2":${area.AY2}`;
     const url = encodeURI(this.BASE_API_URL + 'gaa/' + json);
     for (let attempt = 1; attempt <= 2; attempt++) {
-      if (attempt > 1) await this.sleep(3000);
+      if (attempt > 1) await this.sleep(this.DUNGEON_INIT_RETRY_DELAY_MS);
       const { data } = await axios.get(url);
-      if (data?.['return_code'] == '0') {
+      const objects = data?.content?.AI;
+      const isOwnAnswer = Array.isArray(objects) && !this.holdsObjectOutside(objects, area);
+      if (data?.['return_code'] == '0' && isOwnAnswer) {
         const dungeons: DungeonMap[] = [];
         GenericFetchAndSaveBackend.appendDungeons(data, dungeons);
         return dungeons;
       }
     }
-    throw new Error(`world ${plan.kid}, tile ${x}:${y} was refused or never answered`);
+    return null;
   }
 
   private async storeDungeonKingdoms(dungeonsByKid: Map<number, DungeonMap[]>): Promise<void> {
@@ -3249,13 +3270,13 @@ export class GenericFetchAndSaveBackend {
    * @param tile The area to read
    * @returns The AI array of the area, and whether part of it never answered
    */
-  private async fetchStormArea(tile: StormTile): Promise<{ objects: any[]; failed: boolean }> {
+  private async fetchStormArea(tile: MapArea): Promise<{ objects: any[]; failed: boolean }> {
     const whole = await this.requestStormArea(tile);
     if (!whole.failed) return whole;
     // A quarter frame is a quarter the size, so it survives the losses that time out a full tile on far servers
     const objects: any[] = [];
     let answered = false;
-    for (const quarter of this.splitStormTile(tile)) {
+    for (const quarter of this.splitMapArea(tile)) {
       let area = await this.requestStormArea(quarter, tile);
       if (area.answeredWholeTile) return this.keepLateWholeTile(area.objects);
       if (area.failed && !answered) {
@@ -3284,7 +3305,7 @@ export class GenericFetchAndSaveBackend {
     return { objects, failed: false };
   }
 
-  private splitStormTile(tile: StormTile): StormTile[] {
+  private splitMapArea(tile: MapArea): MapArea[] {
     const midX = Math.floor((tile.AX1 + tile.AX2) / 2);
     const midY = Math.floor((tile.AY1 + tile.AY2) / 2);
     return [
@@ -3296,8 +3317,8 @@ export class GenericFetchAndSaveBackend {
   }
 
   private async requestStormArea(
-    tile: StormTile,
-    wholeTile?: StormTile,
+    tile: MapArea,
+    wholeTile?: MapArea,
   ): Promise<{ objects: any[]; failed: boolean; answeredWholeTile?: boolean }> {
     const json = `"KID":${this.STORM_KID},"AX1":${tile.AX1},"AY1":${tile.AY1},"AX2":${tile.AX2},"AY2":${tile.AY2}`;
     console.log('Fetching zone: ' + json);
@@ -3306,8 +3327,8 @@ export class GenericFetchAndSaveBackend {
       const response = await axios.get(url);
       if (response.data?.['return_code'] == '0') {
         const objects: any[] = response.data.content?.AI ?? [];
-        if (this.holdsStormObjectOutside(objects, tile)) {
-          if (wholeTile && !this.holdsStormObjectOutside(objects, wholeTile)) {
+        if (this.holdsObjectOutside(objects, tile)) {
+          if (wholeTile && !this.holdsObjectOutside(objects, wholeTile)) {
             return { objects, failed: false, answeredWholeTile: true };
           }
           console.error('Storm answer belongs to another area, dropping it:', url);
@@ -3323,11 +3344,11 @@ export class GenericFetchAndSaveBackend {
   }
 
   // The bridge matches a gaa answer on KID only, so a late answer to the previous tile can reach this request
-  private holdsStormObjectOutside(objects: any[], tile: StormTile): boolean {
+  private holdsObjectOutside(objects: any[], area: MapArea): boolean {
     return objects.some((object) => {
       const x = Number(object[1]);
       const y = Number(object[2]);
-      return x < tile.AX1 || x > tile.AX2 || y < tile.AY1 || y > tile.AY2;
+      return x < area.AX1 || x > area.AX2 || y < area.AY1 || y > area.AY2;
     });
   }
 
@@ -3728,8 +3749,8 @@ export class GenericFetchAndSaveBackend {
     return boundary;
   }
 
-  private getStormRingTiles(ring: number): StormTile[] {
-    const tiles: StormTile[] = [];
+  private getStormRingTiles(ring: number): MapArea[] {
+    const tiles: MapArea[] = [];
     for (let tileY = -ring; tileY <= ring; tileY++) {
       for (let tileX = -ring; tileX <= ring; tileX++) {
         if (ring > 0 && Math.abs(tileX) !== ring && Math.abs(tileY) !== ring) continue;
