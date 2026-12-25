@@ -238,7 +238,10 @@ describe('job telemetry', () => {
         assert.equal(record.level, 'error');
         assert.equal(record.failureStep, 'dungeon discovery');
         assert.equal(record.failureIdentifier, '431');
-        assert.match(String(record.failureReason), /tile\(s\) never answered$/);
+        assert.match(
+          String(record.failureReason),
+          /^1 of 1 tile\(s\) left to read, stopped early: the bridge is down$/,
+        );
       });
     });
   });

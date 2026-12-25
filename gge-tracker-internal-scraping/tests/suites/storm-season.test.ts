@@ -30,7 +30,7 @@ const SEASON_CHECK = /INSERT INTO storm_meta \(id, season_checked_at/;
 const PRUNE_FORTS = /DELETE FROM storm_forts WHERE updated_at/;
 const PRUNE_ISLES = /DELETE FROM storm_isles WHERE updated_at/;
 const SCAN_STAMP = /UPDATE storm_meta SET scan_radius/;
-const FORGET_ISLE = /UPDATE storm_meta SET season_checked_at = NOW\(\),\s+own_isle_object_id = NULL/;
+const FORGET_ISLE = /UPDATE storm_meta SET season_checked_at = NULL,\s+own_isle_object_id = NULL/;
 const UPSERT_FORTS = /INSERT INTO storm_forts/;
 const UPSERT_ISLES = /INSERT INTO storm_isles/;
 
@@ -183,6 +183,55 @@ describe('storm season', () => {
 
         assert.equal(sandbox.db.matching(TRUNCATE).length, 0);
         assert.equal(sandbox.api.callsFor('gaa').length, 0);
+      });
+    });
+
+    it('sends nothing to the game until the next season check once the entry was refused', async () => {
+      await withSandbox({}, async (sandbox) => {
+        sandbox.db.when(
+          STORM_STATE,
+          stormState(sandbox.now, {
+            map_is_empty: true,
+            season_checked_at: minutesBefore(sandbox.now, 2),
+            own_isle_object_id: null,
+            own_isle_x: null,
+            own_isle_y: null,
+          }),
+        );
+        servesOneFort(sandbox);
+
+        assert.equal(await sandbox.call('updateStormMap'), 'closed');
+        assert.deepEqual(sandbox.api.requests, []);
+      });
+    });
+
+    it('does not scan when the entry was accepted but no isle shows up', async () => {
+      await withSandbox({}, async (sandbox) => {
+        sandbox.db.when(STORM_STATE, dueStorm(sandbox.now));
+        outOfEvent(sandbox);
+        sandbox.api.on('ksc', () => ({ return_code: 0 }));
+        servesOneFort(sandbox);
+
+        assert.equal(await sandbox.call('updateStormMap'), 'blind');
+        assert.deepEqual(sandbox.api.callsFor('gaa'), []);
+        assert.equal(sandbox.db.matching(TRUNCATE).length, 0);
+      });
+    });
+
+    it('names the code the game refused the entry with', async () => {
+      await withSandbox({}, async (sandbox) => {
+        const lines: string[] = [];
+        const original = console.log;
+        console.log = (...parts: unknown[]): void => void lines.push(parts.join(' '));
+        try {
+          sandbox.db.when(STORM_STATE, dueStorm(sandbox.now));
+          outOfEvent(sandbox);
+          sandbox.api.on('ksc', () => ({ return_code: 21 }));
+          await sandbox.call('updateStormMap');
+        } finally {
+          console.log = original;
+        }
+        assert.ok(lines.some((line) => line.includes('refused') && line.includes('code 21')));
       });
     });
 

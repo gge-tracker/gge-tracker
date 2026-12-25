@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { DungeonDiscoveryBacklog } from '../../src/dungeon-discovery-backlog';
 import {
   buildDungeonScanPlan,
   formatDuration,
@@ -200,6 +201,22 @@ describe('initDungeons', () => {
     });
   });
 
+  it('marks the week as discovered once every kingdom is stored, so the worker does not scan it all again', async () => {
+    for (const [answers, expected] of [
+      [[true, true], CURRENT_BOUNDARY_HOURS],
+      [[true, false], undefined],
+    ] as const) {
+      await withSandbox({}, async (sandbox) => {
+        let question = 0;
+        sandbox.setState('askConfirmation', async () => answers[question++]);
+        sandbox.db.when(CASTLES, castlesInKingdoms(1, 2));
+        sandbox.api.on('gaa', mapHolding([dungeonAt(700, 710, 60, 1)]));
+        await sandbox.call('initDungeons', { auto: false, zone: 101 });
+        assert.equal(discoveryStamp(sandbox), expected);
+      });
+    }
+  });
+
   it('stops at the first bridge error and stores nothing, finished kingdoms included', async () => {
     await withSandbox({}, async (sandbox) => {
       runUnattended(sandbox);
@@ -218,7 +235,7 @@ describe('initDungeons', () => {
     });
   });
 
-  it('gives a tile up once it and its first quarter both went unanswered twice', async () => {
+  it('asks a silent tile once, then gives up on the first quarter that stays silent twice', async () => {
     await withSandbox({}, async (sandbox) => {
       runUnattended(sandbox);
       sandbox.db.when(CASTLES, castlesInKingdoms(WORLD));
@@ -227,10 +244,12 @@ describe('initDungeons', () => {
       );
       await assert.rejects(async () => sandbox.call('initDungeons', INIT_OPTIONS), /never answered/);
       const tiles = scannedTiles(sandbox);
-      assert.equal(tiles.length, 6, 'one retry, then the whole tile twice and its first quarter twice');
-      assert.deepEqual(tiles[0], tiles[1]);
-      assert.deepEqual(tiles[2], tiles[3]);
-      assert.deepEqual(tiles[4], tiles[5]);
+      assert.deepEqual(tiles, [
+        [404, 404],
+        [404, 404],
+        [455, 404],
+        [455, 404],
+      ]);
       assert.deepEqual(sandbox.db.matching(INSERT_DUNGEONS), []);
     });
   });
@@ -458,6 +477,30 @@ describe('dungeon scan plan', () => {
     for (const wrong of ['atuo', 'zone=5', 'zone=abc', 'zone=500']) {
       assert.throws(() => parseDungeonInitOptions([wrong]));
     }
+  });
+});
+
+describe('dungeon discovery backlog', () => {
+  const HOUR = 60 * 60 * 1000;
+  const squares = [{ kid: 1, x: 606, y: 606 }];
+
+  it('waits an hour, then hands back only the squares left', () => {
+    const backlog = new DungeonDiscoveryBacklog();
+    assert.equal(backlog.isWaiting('E4KAR1', 0), false);
+    backlog.postpone('E4KAR1', 10, squares, 0);
+    assert.equal(backlog.isWaiting('E4KAR1', HOUR - 1), true);
+    assert.equal(backlog.isWaiting('E4KAR1', HOUR), false);
+    assert.equal(backlog.isWaiting('FR1', 0), false);
+    assert.deepEqual(backlog.squaresLeft('E4KAR1', 10), squares);
+  });
+
+  it('forgets them when a new week starts or the pass completed', () => {
+    const backlog = new DungeonDiscoveryBacklog();
+    backlog.postpone('E4KAR1', 10, squares, 0);
+    assert.deepEqual(backlog.squaresLeft('E4KAR1', 178), [], 'a new week reads the whole area');
+    backlog.clear('E4KAR1');
+    assert.equal(backlog.isWaiting('E4KAR1', 0), false);
+    assert.deepEqual(backlog.squaresLeft('E4KAR1', 10), []);
   });
 });
 
@@ -765,17 +808,66 @@ describe('discoverNewDungeons', () => {
     });
   });
 
-  it('retries a tile once before giving the realm up', async () => {
+  it('reads a silent square as four quarters and keeps what they hold', async () => {
     await withSandbox({}, async (sandbox) => {
       sandbox.db.when(CASTLES, realmCastles([LONE_TILE_CASTLE, LONE_TILE_CASTLE]));
-      sandbox.api.on('gaa', (request: ApiRequest, callIndex: number) => {
-        if (callIndex === 0) return { return_code: '-1', content: {} };
-        return areaResponse([dungeonAt(560, 550, 120, 7)]);
-      });
-      await sandbox.call('discoverNewDungeons');
-      assert.equal(sandbox.api.callsFor('gaa').length, 2, 'the same tile is asked twice');
-      assert.equal(sandbox.db.one(INSERT_DUNGEONS).params[1], 560, 'the retry result is kept');
+      const answer = mapHolding([dungeonAt(560, 550, 120, 7)]);
+      sandbox.api.on('gaa', (request: ApiRequest, callIndex: number) =>
+        callIndex === 0 ? { return_code: '-1', content: {} } : answer(request),
+      );
+      assert.equal(await sandbox.call('discoverNewDungeons'), true);
+      assert.equal(sandbox.api.callsFor('gaa').length, 5, 'the whole square once, then its quarters');
+      assert.equal(sandbox.db.one(INSERT_DUNGEONS).params[1], 560);
       assert.equal(discoveryStamp(sandbox), CURRENT_BOUNDARY_HOURS);
+    });
+  });
+
+  it('pauses 1 to 3 seconds between two squares', async () => {
+    await withSandbox({}, async (sandbox) => {
+      const sleeps = recordSleeps(sandbox);
+      sandbox.db.when(CASTLES, realmCastles([200, 200], [900, 900]));
+      sandbox.api.on('gaa', () => areaResponse([]));
+      await sandbox.call('discoverNewDungeons');
+      assert.equal(sleeps.length, 7, 'eight squares');
+      assert.ok(sleeps.every((milliseconds) => milliseconds >= 1000 && milliseconds <= 3000));
+    });
+  });
+
+  it('asks only for the squares it is given, then stamps the week', async () => {
+    await withSandbox({}, async (sandbox) => {
+      sandbox.api.on('gaa', () => areaResponse([]));
+      assert.equal(await sandbox.call('discoverNewDungeons', [{ kid: 2, x: 606, y: 505 }]), true);
+      assert.deepEqual(scannedTiles(sandbox), [[606, 505]]);
+      assert.deepEqual(scannedKingdoms(sandbox), [2]);
+      assert.equal(discoveryStamp(sandbox), CURRENT_BOUNDARY_HOURS);
+    });
+  });
+
+  it('stops at once when the account is disconnected, and leaves the rest for later', async () => {
+    await withSandbox({}, async (sandbox) => {
+      sandbox.db.when(CASTLES, realmCastles([200, 200], [900, 900]));
+      const answer = mapHolding([dungeonAt(110, 110, 60, 7)]);
+      sandbox.api.on('gaa', (request: ApiRequest, callIndex: number) => {
+        if (callIndex > 0) throw new Error('Request failed with status code 500');
+        return answer(request);
+      });
+      assert.equal(await sandbox.call('discoverNewDungeons'), false);
+      assert.equal(sandbox.api.callsFor('gaa').length, 2);
+      assert.equal(sandbox.db.one(INSERT_DUNGEONS).params[1], 110, 'what answered is stored');
+      assert.equal(sandbox.state<unknown[]>('dungeonSquaresLeft').length, 7);
+    });
+  });
+
+  it('stops after three silent squares in a row, and puts them behind the unread ones', async () => {
+    await withSandbox({}, async (sandbox) => {
+      sandbox.db.when(CASTLES, realmCastles([200, 200], [900, 900]));
+      sandbox.api.on('gaa', () => ({ return_code: '-1' }));
+      assert.equal(await sandbox.call('discoverNewDungeons'), false);
+      assert.equal(sandbox.api.callsFor('gaa').length, 9, 'one whole square and one quarter twice, three times');
+      const left = sandbox.state<{ x: number; y: number }[]>('dungeonSquaresLeft').map(({ x, y }) => `${x}:${y}`);
+      const [first] = scannedTiles(sandbox).map(([x, y]) => `${x}:${y}`);
+      assert.equal(left.length, 8);
+      assert.equal(left.indexOf(first), 5);
     });
   });
 
@@ -784,7 +876,7 @@ describe('discoverNewDungeons', () => {
       sandbox.db.when(CASTLES, realmCastles([200, 200], [900, 900]));
       sandbox.api.on('gaa', (request: ApiRequest) => {
         if (Number(request.parameters.AX1) === 909) return { return_code: '-1', content: {} };
-        return areaResponse([dungeonAt(210, 210, 60, 7)]);
+        return mapHolding([dungeonAt(210, 210, 60, 7)])(request);
       });
       assert.equal(await sandbox.call('discoverNewDungeons'), false);
       assert.equal(sandbox.db.one(INSERT_DUNGEONS).params[1], 210, 'the tiles that answered are kept');

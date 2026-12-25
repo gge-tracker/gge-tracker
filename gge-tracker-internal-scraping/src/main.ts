@@ -74,6 +74,7 @@ import {
   isKnownDivisionRound,
   KNOWN_DIVISION_ROUNDS_KEY,
 } from './division-round';
+import { DungeonSquare } from './dungeon-discovery-backlog';
 import {
   buildDungeonScanPlan,
   describeKingdomScan,
@@ -278,6 +279,17 @@ export interface JobFailure {
 
 export type StormSweepHealth = 'refreshed' | 'blind' | 'closed';
 
+interface DungeonSquareAnswer {
+  dungeons: DungeonMap[];
+  silentQuarter: MapArea | null;
+}
+
+interface DungeonSquareScan {
+  dungeonsByKid: Map<number, DungeonMap[]>;
+  left: DungeonSquare[];
+  stopReason: string | null;
+}
+
 interface MapArea {
   AX1: number;
   AY1: number;
@@ -399,6 +411,7 @@ export class GenericFetchAndSaveBackend {
   public pgSqlConnection!: pg.Pool;
   public allianceUpdated: { [key: string]: boolean } = {};
   public deferFailureAlerts = false;
+  public dungeonSquaresLeft: DungeonSquare[] = [];
   private jobFailure: JobFailure | null = null;
   private pgSqlPoolEnded: boolean = false;
   private readonly WEBHOOK_URL: string = process.env.WEBHOOK_URL || '';
@@ -419,11 +432,13 @@ export class GenericFetchAndSaveBackend {
   private readonly DUNGEON_SPAWN_RADIUS = 30;
   private readonly DUNGEON_DISCOVERY_MARGIN = 20;
   // Note: a gaa answer names its kingdom and not its box, so two tiles of one kingdom are interchangeable
-  private readonly DUNGEON_DISCOVERY_CONCURRENCY = 1;
+  private readonly DUNGEON_DISCOVERY_PAUSE_MIN_MS = 1000;
+  private readonly DUNGEON_DISCOVERY_PAUSE_MAX_MS = 3000;
+  private readonly DUNGEON_DISCOVERY_MAX_SILENT_SQUARES = 3;
   private readonly DUNGEON_DISCOVERY_WEEKDAY_UTC = 1;
   private readonly DUNGEON_DISCOVERY_HOUR_UTC = 3;
   private readonly DUNGEON_DISCOVERY_PARAMETER = 'dungeons_discovery';
-  private readonly DUNGEON_INIT_RETRY_DELAY_MS = 3000;
+  private readonly DUNGEON_RETRY_DELAY_MS = 3000;
   private readonly DUNGEON_SCAN_PARAMETER = 'dungeons_scan';
   private readonly DUNGEON_LOCK_KEY = 4242001;
   private readonly DUNGEON_GLOBAL_COOLDOWN_SECONDS = 24 * 60 * 60;
@@ -1008,7 +1023,7 @@ export class GenericFetchAndSaveBackend {
     }
     const isLockFree = await this.withDungeonLock('full realm scan', async () => {
       const dungeonsByKid = await this.scanDungeonKingdoms(plans, options.auto);
-      await this.storeDungeonKingdoms(dungeonsByKid);
+      await this.storeDungeonKingdoms(dungeonsByKid, dungeonsByKid.size === plans.length);
       return true;
     });
     if (!isLockFree) throw new Error('another dungeon job is running on this server');
@@ -1019,38 +1034,35 @@ export class GenericFetchAndSaveBackend {
       this.DUNGEON_DISCOVERY_PARAMETER,
     ]);
     const completed = rows.length > 0 && rows[0].value !== null ? Number(rows[0].value) : null;
-    return completed === null || completed < this.getDungeonDiscoveryBoundaryHours();
+    return completed === null || completed < this.dungeonDiscoveryWeek;
   }
 
   /**
    * Finds the dungeons that appeared since the last pass and adds them to the table
+   *
+   * @param squaresToRetry The squares an earlier pass of this week left, the whole area when empty
    */
-  public async discoverNewDungeons(): Promise<boolean> {
+  public async discoverNewDungeons(squaresToRetry: DungeonSquare[] = []): Promise<boolean> {
     const start = new Date();
     let tilesScanned = 0;
-    let tilesFailed = 0;
     let dungeonsFound = 0;
+    this.dungeonSquaresLeft = squaresToRetry;
     try {
       const stamped = await this.withDungeonLock('dungeon discovery', async () => {
-        const castlesByKid = await this.collectRealmCastlesByKid();
-        for (const kid of this.DUNGEON_REALM_KIDS) {
-          const tiles = this.computeDungeonDiscoveryTiles(castlesByKid.get(kid) ?? []);
-          if (tiles.length === 0) continue;
-          const scan = await this.scanDungeonDiscoveryTiles(kid, tiles);
-          tilesScanned += tiles.length;
-          tilesFailed += scan.failed;
-          dungeonsFound += scan.dungeons.length;
-          await this.insertDungeonRows(kid, scan.dungeons);
+        const squares = squaresToRetry.length > 0 ? squaresToRetry : await this.planDungeonDiscovery();
+        this.dungeonSquaresLeft = squares;
+        const scan = await this.scanDungeonSquares(squares);
+        this.dungeonSquaresLeft = scan.left;
+        tilesScanned = squares.length - scan.left.length;
+        for (const [kid, dungeons] of scan.dungeonsByKid) {
+          dungeonsFound += dungeons.length;
+          await this.insertDungeonRows(kid, dungeons);
         }
-        if (tilesFailed > 0) {
-          this.recordJobFailure(
-            'dungeon discovery',
-            new Error(`${tilesFailed} of ${tilesScanned} tile(s) never answered`),
-            '431',
-          );
-          return false;
+        if (scan.left.length > 0) {
+          const reason = scan.stopReason ? `, stopped early: ${scan.stopReason}` : '';
+          throw new Error(`${scan.left.length} of ${squares.length} tile(s) left to read${reason}`);
         }
-        await this.upsertParameter(this.DUNGEON_DISCOVERY_PARAMETER, this.getDungeonDiscoveryBoundaryHours());
+        await this.upsertParameter(this.DUNGEON_DISCOVERY_PARAMETER, this.dungeonDiscoveryWeek);
         return true;
       });
       console.log(
@@ -1069,7 +1081,7 @@ export class GenericFetchAndSaveBackend {
           criticalErrors: this.DB_UPDATES.criticalErrors,
           durationMs: Date.now() - start.getTime(),
           tilesScanned,
-          tilesFailed,
+          tilesFailed: this.dungeonSquaresLeft.length,
           dungeonsFound,
           ...this.jobFailure,
         },
@@ -2344,47 +2356,59 @@ export class GenericFetchAndSaveBackend {
 
   private async fetchDungeonInitTile(plan: DungeonScanPlan, { x, y }: DungeonScanTile): Promise<DungeonMap[]> {
     const step = plan.zone - 1;
-    const tile = { AX1: x, AY1: y, AX2: x + step, AY2: y + step };
-    const whole = await this.fetchDungeonInitArea(plan.kid, tile);
-    if (whole) return whole;
+    const answer = await this.readDungeonSquare(plan.kid, { AX1: x, AY1: y, AX2: x + step, AY2: y + step });
+    if (!answer.silentQuarter) return answer.dungeons;
+    const { AX1, AY1, AX2, AY2 } = answer.silentQuarter;
+    throw new Error(
+      `world ${plan.kid}, tile ${x}:${y} was refused or never answered, nor was its quarter ${AX1}:${AY1} to ${AX2}:${AY2}`,
+    );
+  }
 
+  private async readDungeonSquare(kid: number, square: MapArea): Promise<DungeonSquareAnswer> {
+    const whole = await this.fetchDungeonArea(kid, square);
+    if (whole) return { dungeons: whole, silentQuarter: null };
+
+    // Asking the same square again mostly fails again, a quarter of it is a smaller answer
     const dungeons: DungeonMap[] = [];
-    for (const quarter of this.splitMapArea(tile)) {
-      await this.sleep(this.DUNGEON_INIT_RETRY_DELAY_MS);
-      const part = await this.fetchDungeonInitArea(plan.kid, quarter);
+    for (const quarter of this.splitMapArea(square)) {
+      await this.sleep(this.DUNGEON_RETRY_DELAY_MS);
+      let part = await this.fetchDungeonArea(kid, quarter);
       if (!part) {
-        const area = `${quarter.AX1}:${quarter.AY1} to ${quarter.AX2}:${quarter.AY2}`;
-        throw new Error(`world ${plan.kid}, tile ${x}:${y} was refused or never answered, nor was its quarter ${area}`);
+        await this.sleep(this.DUNGEON_RETRY_DELAY_MS);
+        part = await this.fetchDungeonArea(kid, quarter);
       }
+      if (!part) return { dungeons: [], silentQuarter: quarter };
       dungeons.push(...part);
     }
+    return { dungeons, silentQuarter: null };
+  }
+
+  private async fetchDungeonArea(kid: number, area: MapArea): Promise<DungeonMap[] | null> {
+    const json = `"KID":${kid},"AX1":${area.AX1},"AY1":${area.AY1},"AX2":${area.AX2},"AY2":${area.AY2}`;
+    const { data } = await axios.get(encodeURI(this.BASE_API_URL + 'gaa/' + json));
+    const objects = data?.content?.AI;
+    const isOwnAnswer = Array.isArray(objects) && !this.holdsObjectOutside(objects, area);
+    if (data?.['return_code'] != '0' || !isOwnAnswer) return null;
+    const dungeons: DungeonMap[] = [];
+    GenericFetchAndSaveBackend.appendDungeons(data, dungeons);
     return dungeons;
   }
 
-  private async fetchDungeonInitArea(kid: number, area: MapArea): Promise<DungeonMap[] | null> {
-    const json = `"KID":${kid},"AX1":${area.AX1},"AY1":${area.AY1},"AX2":${area.AX2},"AY2":${area.AY2}`;
-    const url = encodeURI(this.BASE_API_URL + 'gaa/' + json);
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      if (attempt > 1) await this.sleep(this.DUNGEON_INIT_RETRY_DELAY_MS);
-      const { data } = await axios.get(url);
-      const objects = data?.content?.AI;
-      const isOwnAnswer = Array.isArray(objects) && !this.holdsObjectOutside(objects, area);
-      if (data?.['return_code'] == '0' && isOwnAnswer) {
-        const dungeons: DungeonMap[] = [];
-        GenericFetchAndSaveBackend.appendDungeons(data, dungeons);
-        return dungeons;
-      }
-    }
-    return null;
-  }
-
-  private async storeDungeonKingdoms(dungeonsByKid: Map<number, DungeonMap[]>): Promise<void> {
+  private async storeDungeonKingdoms(
+    dungeonsByKid: Map<number, DungeonMap[]>,
+    isWholeServerScanned: boolean,
+  ): Promise<void> {
     if (dungeonsByKid.size === 0) return;
     const client = await this.getPool().connect();
     try {
       await client.query('BEGIN');
       for (const [kid, dungeons] of dungeonsByKid) {
         await this.insertDungeonRows(kid, dungeons, (sql, params) => client.query(sql, params));
+      }
+      if (isWholeServerScanned) {
+        await this.upsertParameter(this.DUNGEON_DISCOVERY_PARAMETER, this.dungeonDiscoveryWeek, (sql, params) =>
+          client.query(sql, params),
+        );
       }
       await client.query('COMMIT');
     } catch (error) {
@@ -2460,43 +2484,41 @@ export class GenericFetchAndSaveBackend {
     return [...tiles.values()];
   }
 
-  private async scanDungeonDiscoveryTiles(
-    kid: number,
-    tiles: MapPosition[],
-  ): Promise<{ dungeons: DungeonMap[]; failed: number }> {
-    const dungeons: DungeonMap[] = [];
-    const limit = pLimit(this.DUNGEON_DISCOVERY_CONCURRENCY);
-    let failed = 0;
-    await Promise.all(
-      tiles.map((tile) =>
-        limit(async () => {
-          const tileDungeons = await this.fetchDungeonTile(kid, tile);
-          if (tileDungeons === null) failed++;
-          else dungeons.push(...tileDungeons);
-        }),
-      ),
+  private async planDungeonDiscovery(): Promise<DungeonSquare[]> {
+    const castlesByKid = await this.collectRealmCastlesByKid();
+    return this.DUNGEON_REALM_KIDS.flatMap((kid) =>
+      this.computeDungeonDiscoveryTiles(castlesByKid.get(kid) ?? []).map(({ x, y }) => ({ kid, x, y })),
     );
-    return { dungeons, failed };
   }
 
-  private async fetchDungeonTile(kid: number, tile: MapPosition): Promise<DungeonMap[] | null> {
-    const json = `"KID":${kid},"AX1":${tile.x},"AY1":${tile.y},"AX2":${tile.x + this.DUNGEON_SCAN_STEP},"AY2":${tile.y + this.DUNGEON_SCAN_STEP}`;
-    const url: string = encodeURI(this.BASE_API_URL + 'gaa/' + json);
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const { data } = await axios.get(url);
-        if (data?.['return_code'] == '0') {
-          const dungeons: DungeonMap[] = [];
-          GenericFetchAndSaveBackend.appendDungeons(data, dungeons);
-          return dungeons;
-        }
-        console.error('Invalid response for URL:', url, data);
-      } catch (error) {
-        console.error('Error on URL:', url, error);
+  private async scanDungeonSquares(squares: DungeonSquare[]): Promise<DungeonSquareScan> {
+    const dungeonsByKid = new Map<number, DungeonMap[]>();
+    const silent: DungeonSquare[] = [];
+    let silentInARow = 0;
+    // The silent squares go last, so they never keep the others from being read
+    const stopAt = (index: number, stopReason: string): DungeonSquareScan => ({
+      dungeonsByKid,
+      left: [...squares.slice(index), ...silent],
+      stopReason,
+    });
+    for (const [index, { kid, x, y }] of squares.entries()) {
+      if (index > 0) {
+        await this.sleep(randomInt(this.DUNGEON_DISCOVERY_PAUSE_MIN_MS, this.DUNGEON_DISCOVERY_PAUSE_MAX_MS + 1));
       }
-      if (attempt === 1) await this.sleep(3000);
+      const step = this.DUNGEON_SCAN_STEP;
+      try {
+        const answer = await this.readDungeonSquare(kid, { AX1: x, AY1: y, AX2: x + step, AY2: y + step });
+        silentInARow = answer.silentQuarter ? silentInARow + 1 : 0;
+        if (answer.silentQuarter) silent.push({ kid, x, y });
+        else dungeonsByKid.set(kid, [...(dungeonsByKid.get(kid) ?? []), ...answer.dungeons]);
+      } catch (error) {
+        return stopAt(index, error instanceof Error ? error.message : String(error));
+      }
+      if (silentInARow >= this.DUNGEON_DISCOVERY_MAX_SILENT_SQUARES) {
+        return stopAt(index + 1, `${silentInARow} squares in a row never answered`);
+      }
     }
-    return null;
+    return { dungeonsByKid, left: silent, stopReason: null };
   }
 
   private async withDungeonLock<T>(label: string, action: () => Promise<T>): Promise<T | null> {
@@ -2519,7 +2541,8 @@ export class GenericFetchAndSaveBackend {
     }
   }
 
-  private getDungeonDiscoveryBoundaryHours(): number {
+  /** The weekly boundary, as whole hours since the epoch */
+  public get dungeonDiscoveryWeek(): number {
     return Math.floor(this.getLastDungeonDiscoveryBoundary().getTime() / 3600000);
   }
 
@@ -3560,7 +3583,9 @@ export class GenericFetchAndSaveBackend {
    * @returns The season state and the isle it was read from
    */
   private async resolveStormSeason(meta: StormMeta): Promise<StormSeasonReport> {
-    if (!this.stormSeasonCheckIsDue(meta)) return { state: 'settled', ownIsle: meta.ownIsle };
+    if (!this.stormSeasonCheckIsDue(meta)) {
+      return meta.ownIsle ? { state: 'settled', ownIsle: meta.ownIsle } : { state: 'closed', ownIsle: null };
+    }
 
     const playerId = await this.fetchScraperPlayerId();
     if (playerId === null) {
@@ -3632,6 +3657,7 @@ export class GenericFetchAndSaveBackend {
 
     await this.sleep(1000);
     const probe = await this.fetchOwnStormIsle(playerId);
+    if (probe.isle === null) return { state: 'unreachable', ownIsle: null };
     await this.startNewStormSeason(probe.isle);
     return { state: 'entered', ownIsle: probe.isle };
   }
@@ -3670,11 +3696,12 @@ export class GenericFetchAndSaveBackend {
       OC2: 0,
       SID: this.STORM_KID,
     }).catch(() => null);
-    const entered = Number(response?.data?.return_code) === 0;
+    const returnCode = response?.data?.return_code;
+    const entered = returnCode !== undefined && Number(returnCode) === 0;
     console.log(
       entered
         ? `Entered the storm islands event on ${this.server}`
-        : `The storm islands event is not open on ${this.server}, nothing to scan`,
+        : `The game refused the storm islands entry on ${this.server} (code ${returnCode ?? 'none'}): event closed or entry cost not affordable`,
     );
     return entered;
   }
@@ -3694,7 +3721,7 @@ export class GenericFetchAndSaveBackend {
 
   private async forgetStormIsle(): Promise<void> {
     await this.pgSqlQuery(
-      `UPDATE storm_meta SET season_checked_at = NOW(),
+      `UPDATE storm_meta SET season_checked_at = NULL,
         own_isle_object_id = NULL, own_isle_x = NULL, own_isle_y = NULL
       WHERE id = TRUE`,
     );
@@ -6092,7 +6119,11 @@ export class GenericFetchAndSaveBackend {
   /**
    * Records a parameter whose row is not part of the seeded set, creating it on first run
    */
-  private async upsertParameter(identifier: string, value: number): Promise<void> {
+  private async upsertParameter(
+    identifier: string,
+    value: number,
+    runQuery: (sql: string, params: any[]) => Promise<unknown> = (sql, params) => this.pgSqlQuery(sql, params),
+  ): Promise<void> {
     const pgQuery = `
       INSERT INTO parameters (id, identifier, value, updated_at)
       SELECT COALESCE(MAX(id), 0) + 1, $1, $2, NOW() FROM parameters
@@ -6100,7 +6131,7 @@ export class GenericFetchAndSaveBackend {
       DO UPDATE SET value = EXCLUDED.value,
         updated_at = NOW()
     `;
-    await this.pgSqlQuery(pgQuery, [identifier, value]);
+    await runQuery(pgQuery, [identifier, value]);
   }
 
   private async updateParameter(identifier: string, value: number): Promise<void> {
