@@ -225,7 +225,7 @@ export abstract class ApiOffers implements ApiHelper {
     game: RankingGame,
   ): Promise<StoredReference | null> {
     const pending = this.pendingReferences.get(key);
-    if (pending) return pending;
+    if (pending !== undefined) return pending;
     const refresh = StoreAccountRegistry.fetchReferenceCatalog(profile, game)
       .then(async (reference) => {
         if (!reference) {

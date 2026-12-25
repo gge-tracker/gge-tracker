@@ -37,7 +37,7 @@ export abstract class PrecompressedJson {
 
   private static encoded(key: string, loadPayload: () => Promise<string>): Promise<EncodedBody> {
     const cached = this.entries.get(key);
-    if (cached) {
+    if (cached !== undefined) {
       this.entries.delete(key);
       this.entries.set(key, cached);
       return cached;

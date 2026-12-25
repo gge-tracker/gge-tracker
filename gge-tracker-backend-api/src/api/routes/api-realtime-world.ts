@@ -455,7 +455,7 @@ export abstract class ApiRealtimeWorld implements ApiHelper {
   // One computation per key across concurrent requests of this process
   private static single<T>(key: string, produce: () => Promise<T>): Promise<T> {
     const inFlight = this.pending.get(key) as Promise<T> | undefined;
-    if (inFlight) return inFlight;
+    if (inFlight !== undefined) return inFlight;
     const computation = produce().finally(() => this.pending.delete(key));
     this.pending.set(key, computation);
     return computation;

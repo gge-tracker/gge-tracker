@@ -29,7 +29,7 @@ export abstract class VersionedCache {
 
   private static async shared<T>(key: string, produce: () => Promise<T>): Promise<T> {
     const inFlight = this.pending.get(key) as Promise<T> | undefined;
-    if (inFlight) return inFlight;
+    if (inFlight !== undefined) return inFlight;
     const computation = produce().finally(() => this.pending.delete(key));
     this.pending.set(key, computation);
     return computation;

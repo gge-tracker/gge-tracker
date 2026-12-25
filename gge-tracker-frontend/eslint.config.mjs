@@ -183,6 +183,7 @@ export default [
     },
     rules: {
       "local/component-attributes-per-line": "error",
+      "@angular-eslint/template/alt-text": "error",
       "@angular-eslint/template/banana-in-box": "error",
       "@angular-eslint/template/no-negated-async": "error",
     },
@@ -205,6 +206,7 @@ export default [
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
       "@typescript-eslint/explicit-function-return-type": "warn",
       "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/require-array-sort-compare": "error",
       "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
       "@typescript-eslint/explicit-member-accessibility": [
         "error",
