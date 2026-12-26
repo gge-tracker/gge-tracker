@@ -3,6 +3,8 @@ import type { Browser, Page } from 'puppeteer' with { 'resolution-mode': 'import
 const IDLE_SHUTDOWN_MS = Number(process.env.PUPPETEER_IDLE_SHUTDOWN_MS) || 5 * 60 * 1000;
 const MAX_CONCURRENT_PAGES = Number(process.env.PUPPETEER_MAX_PAGES) || 8;
 const PAGE_TIMEOUT_MS = Number(process.env.PUPPETEER_PAGE_TIMEOUT_MS) || 30_000;
+const RENDER_DEADLINE_MS = PAGE_TIMEOUT_MS * 2;
+const PAGE_CLOSE_DEADLINE_MS = Math.min(PAGE_TIMEOUT_MS, 5000);
 const MAX_BROWSER_AGE_MS = Number(process.env.PUPPETEER_MAX_BROWSER_AGE_MS) || 60 * 60 * 1000;
 const MAX_PAGES_PER_BROWSER = Number(process.env.PUPPETEER_MAX_PAGES_PER_BROWSER) || 2000;
 
@@ -51,6 +53,7 @@ interface BrowserLease {
   launchedAt: number;
   pagesOpened: number;
   activePages: number;
+  disconnected: Promise<never>;
 }
 
 interface Waiter {
@@ -72,16 +75,16 @@ class PuppeteerManager {
     let page: Page | null = null;
     try {
       lease = await this.leaseBrowser();
-      page = await lease.browser.newPage();
+      page = await this.settleWithin(lease, lease.browser.newPage(), PAGE_TIMEOUT_MS);
       page.setDefaultTimeout(PAGE_TIMEOUT_MS);
       page.setDefaultNavigationTimeout(PAGE_TIMEOUT_MS);
-      return await run(page);
+      return await this.settleWithin(lease, run(page), RENDER_DEADLINE_MS);
     } catch (error) {
       // An unanswered protocol call means the browser itself hangs, and every later page would wait on it too
       if (lease && this.isUnresponsive(error)) this.kill(lease, 'it stopped answering');
       throw error;
     } finally {
-      if (page) await page.close().catch(() => null);
+      if (lease && page) await this.settleWithin(lease, page.close(), PAGE_CLOSE_DEADLINE_MS).catch(() => null);
       if (lease) this.returnLease(lease);
       this.releaseSlot();
     }
@@ -113,6 +116,22 @@ class PuppeteerManager {
     return lease;
   }
 
+  // Puppeteer never settles some calls once the browser is gone, and each one would keep its slot forever
+  private async settleWithin<T>(lease: BrowserLease, work: Promise<T>, limitMs: number): Promise<T> {
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        this.kill(lease, `a call did not finish within ${limitMs} ms`);
+        reject(new RenderBusyError(`the browser did not finish within ${limitMs} ms`));
+      }, limitMs);
+    });
+    try {
+      return await Promise.race([work, lease.disconnected, deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private returnLease(lease: BrowserLease): void {
     lease.activePages--;
     if (lease !== this.current && lease.activePages === 0) void lease.browser.close().catch(() => null);
@@ -129,8 +148,9 @@ class PuppeteerManager {
   }
 
   private kill(lease: BrowserLease, reason: string): void {
-    logBrowserEvent(`killing the browser because ${reason}`);
     if (this.current === lease) this.current = null;
+    if (lease.browser.process()?.killed) return;
+    logBrowserEvent(`killing the browser because ${reason}`);
     lease.browser.process()?.kill('SIGKILL');
   }
 
@@ -140,9 +160,12 @@ class PuppeteerManager {
 
   private async launchBrowser(): Promise<BrowserLease> {
     logBrowserEvent(`launching the browser`);
-    const { launch } = await import('puppeteer');
-    const browser = await launch({ headless: true, args: LAUNCH_ARGS, protocolTimeout: PAGE_TIMEOUT_MS });
-    const lease: BrowserLease = { browser, launchedAt: Date.now(), pagesOpened: 0, activePages: 0 };
+    const browser = await this.startBrowser();
+    const disconnected = new Promise<never>((_, reject) => {
+      browser.once('disconnected', () => reject(new RenderBusyError('the browser went away')));
+    });
+    disconnected.catch(() => null);
+    const lease: BrowserLease = { browser, launchedAt: Date.now(), pagesOpened: 0, activePages: 0, disconnected };
     // Relaunching from here would resurrect the browser during shutdown and recurse on a crash
     // loop; leaseBrowser reopens it lazily on the next render instead
     browser.on('disconnected', () => {
@@ -150,6 +173,25 @@ class PuppeteerManager {
     });
     this.current = lease;
     return lease;
+  }
+
+  private async startBrowser(): Promise<Browser> {
+    const { launch } = await import('puppeteer');
+    const abort = new AbortController();
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        logBrowserEvent(`giving up on a launch after ${RENDER_DEADLINE_MS} ms`);
+        abort.abort();
+        reject(new RenderBusyError('the browser did not start'));
+      }, RENDER_DEADLINE_MS);
+    });
+    const options = { headless: true, args: LAUNCH_ARGS, timeout: PAGE_TIMEOUT_MS, protocolTimeout: PAGE_TIMEOUT_MS };
+    try {
+      return await Promise.race([launch({ ...options, signal: abort.signal }), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private async acquireSlot(priority: RenderPriority): Promise<void> {
