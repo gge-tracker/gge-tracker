@@ -38,6 +38,7 @@
 											</xs:complexType>
 										</xs:element>
 										<xs:element name="gge-server-name" type="xs:string" />
+										<xs:element name="url" type="xs:anyURI" minOccurs="0" />
 										<xs:element name="outer-name" type="xs:string" />
 										<xs:element name="country" type="xs:string" />
 										<xs:element name="code" type="xs:string" />
