@@ -36,6 +36,7 @@ import {
   ApiResponse,
   ApiWoaEventPlayerAggregates,
   ApiWoaEventPlayerCoverage,
+  ApiWoaEventReference,
   CastleQuantity,
   CastleType,
   ChartOptions,
@@ -72,6 +73,7 @@ import { ModalTableColumn, ModalTableComponent } from '@ggetracker-components/mo
 import { PlayerStatsCardComponent } from './player-stats-card/player-stats-card.component';
 import { StatsPanelComponent } from './stats-panel/stats-panel.component';
 import { AllianceHistoryComponent } from './alliance-history/alliance-history.component';
+import { WoaHistoryComponent } from './woa-history/woa-history.component';
 import { combineLatest, firstValueFrom } from 'rxjs';
 import { LucideCalendarCheck, LucideSquareUser } from '@ggetracker-components/icon/lucide-icons';
 import { EventCardComponent } from '@ggetracker-pages/events/event-card/event-card.component';
@@ -112,6 +114,7 @@ type FillDataState = 'idle' | 'loading' | 'loaded' | 'error';
     ModalTableComponent,
     StatsPanelComponent,
     AllianceHistoryComponent,
+    WoaHistoryComponent,
     ChronicleCtaComponent,
     ChronicleIntroComponent,
   ],
@@ -212,6 +215,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     patriarch: 0,
   };
   public woaHistory: WoaEventList[] = [];
+  public woaRecentEvents: ApiWoaEventReference[] = [];
   public woaSummary: WoaPlayerSummary | null = null;
   public monumentsList: Monument[] = [];
   public aquamarineSnapshots: ApiAquamarineSnapshot[] = [];
@@ -474,17 +478,9 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     return state === 'empty' || (state === 'loaded' && !this.charts[chartName]);
   }
 
-  public navigateToEvent(event: OuterEventData | WoaEventList): void {
-    if ('event_num' in event) {
-      if (event.type === EventType.OUTER_REALM || event.type === EventType.BEYOND_THE_HORIZON) {
-        void this.router.navigate(['/events', event.type, encodeEventLinkCode(this.outerEventsGame, event.event_num)]);
-      }
-    } else {
-      const resultByPage = 15;
-      const calculatedPage = Math.ceil((event.rank ?? 1) / resultByPage);
-      void this.router.navigate([event.type], {
-        queryParams: { date: event.date.toISOString(), page: calculatedPage },
-      });
+  public navigateToEvent(event: OuterEventData): void {
+    if (event.type === EventType.OUTER_REALM || event.type === EventType.BEYOND_THE_HORIZON) {
+      void this.router.navigate(['/events', event.type, encodeEventLinkCode(this.outerEventsGame, event.event_num)]);
     }
   }
 
@@ -1563,7 +1559,6 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       },
       trendPercent,
       coverageStart: coverageStartIso ? new Date(coverageStartIso) : null,
-      trackedEvents: Number(coverage.tracked_events_since_player),
     };
   }
 
@@ -2381,10 +2376,13 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       void this.apiRestService.getWoaEventDataByPlayerId(this.playerId).then((response) => {
         if (response.success) {
           const data = response.data;
+          this.woaRecentEvents = data.coverage.recent_events ?? [];
           this.woaHistory = data.events.map((event) => ({
+            id: event.id,
             date: new Date(event.date),
             point: event.point,
             rank: event.rank,
+            participants: event.participants,
             type: 'woa',
             from: this.utilitiesService.calculateWoaEventBeginTime(new Date(event.date)),
             to: this.utilitiesService.calculateWoaEventEndTime(new Date(event.date)),

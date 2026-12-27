@@ -1,4 +1,4 @@
-import { DatePipe, LowerCasePipe, NgStyle } from '@angular/common';
+import { DatePipe, LowerCasePipe, NgClass, NgStyle } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EventList } from '../events.component';
@@ -14,7 +14,7 @@ interface Events {
   standalone: true,
   selector: 'app-event-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, NgStyle, DatePipe, LowerCasePipe, FormatNumberPipe],
+  imports: [TranslatePipe, NgClass, NgStyle, DatePipe, LowerCasePipe, FormatNumberPipe],
   templateUrl: './event-card.component.html',
   styleUrls: ['./event-card.component.css'],
 })
@@ -22,9 +22,11 @@ export class EventCardComponent<T extends EventList | OuterEventData | WoaEvent 
   public event = input.required<T>();
   public loading = input<boolean>();
   public options = input.required<{
-    displayMode: 'player-count' | 'ranking' | 'points';
+    displayMode: 'player-count' | 'ranking' | 'points' | 'none';
     dateFormat?: string;
   }>();
+  public heading = input<string>();
+  public period = input<string>();
   public eventClick = output<T>();
 
   public readonly events: Events[] = [

@@ -627,10 +627,15 @@ export interface ApiWoaEventDataResponse {
   pagination: ApiPagination;
 }
 
-export interface ApiWoaEventPlayerData {
-  point: number;
+export interface ApiWoaEventReference {
+  id: string;
   date: string;
+}
+
+export interface ApiWoaEventPlayerData extends ApiWoaEventReference {
+  point: number;
   rank: number;
+  participants?: number;
 }
 export interface ApiWoaEventPlayerAggregates {
   total_points: number;
@@ -646,6 +651,7 @@ export interface ApiWoaEventPlayerCoverage {
   first_tracked_event: string | null;
   tracked_events_count: number;
   tracked_events_since_player: number;
+  recent_events?: ApiWoaEventReference[];
 }
 
 export interface ApiWoaEventPlayerDataResponse {
@@ -1791,6 +1797,8 @@ export interface WoaEvent {
 }
 
 export interface WoaEventList {
+  id: string;
+  participants?: number;
   point: number;
   date: Date;
   type: string;
@@ -1812,7 +1820,6 @@ export interface WoaPlayerSummary {
   bestRankEvent: WoaSummaryHighlight;
   trendPercent: number | null;
   coverageStart: Date | null;
-  trackedEvents: number;
 }
 
 export interface ApiGrandTournamentAlliancesSearchResponse {

@@ -86,6 +86,7 @@ export class WoaComponent extends GenericComponent implements OnInit {
       if (date) {
         await this.loadEventByDate(date, this.page);
       } else if (id) {
+        this.page = Math.max(1, Math.trunc(Number(this.route.snapshot.queryParamMap.get('page'))) || 1);
         await this.loadEventById(id, this.page);
       } else {
         const events = await this.apiRestService.getWoaEventList(this.page);

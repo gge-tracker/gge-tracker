@@ -735,25 +735,6 @@ img::selection {
   transform: translateY(-50%);
   width: auto;
 }
-.woa-summary-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  position: relative;
-}
-.woa-summary-count {
-  -webkit-backdrop-filter: blur(2px);
-  align-items: center;
-  backdrop-filter: blur(2px);
-  background: rgb(110 78 36 / 10%);
-  border-radius: 999px;
-  color: var(--woa-ink);
-  display: inline-flex;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  gap: 0.4rem;
-  padding: 0.2rem 0.7rem;
-}
 .woa-summary-headline {
   align-items: center;
   column-gap: 16px;
@@ -798,24 +779,6 @@ img::selection {
   font-size: 0.75rem;
   gap: 4px 8px;
   line-height: 1.3;
-}
-.woa-summary-coverage-since {
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-}
-.woa-summary-coverage-ratio {
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  background: var(--woa-glass);
-  border: 1px solid var(--woa-glass-line);
-  border-radius: 999px;
-  color: var(--woa-ink);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-  padding: 0.05rem 0.5rem 0.1rem;
 }
 .woa-summary-average {
   background: var(--woa-glass);
@@ -904,9 +867,7 @@ img::selection {
     align-items: center;
     column-gap: 26px;
     display: grid;
-    grid-template-areas:
-      "head facts"
-      "headline facts";
+    grid-template-areas: "headline facts";
     grid-template-columns: minmax(240px, 0.7fr) minmax(0, 1.3fr);
     row-gap: 10px;
   }
@@ -915,12 +876,8 @@ img::selection {
     inset-inline-end: -96px;
     opacity: 0.1;
   }
-  .woa-summary-head {
-    align-self: end;
-    grid-area: head;
-  }
   .woa-summary-headline {
-    align-self: start;
+    align-self: center;
     grid-area: headline;
   }
   .woa-summary-facts {
@@ -945,11 +902,18 @@ img::selection {
   .woa-summary-overlay {
     padding: 14px 16px 16px;
   }
-  .woa-summary-average {
-    flex: 1 1 100%;
+  .woa-summary-icon {
+    display: none;
+  }
+  .woa-summary-total {
+    flex: 1 1 0;
   }
   .woa-summary-facts {
-    grid-template-columns: 1fr;
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .woa-fact-trend {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 480px) {

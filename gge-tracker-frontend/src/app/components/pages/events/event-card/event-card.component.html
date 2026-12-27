@@ -4,31 +4,37 @@
   [ngStyle]="{'background-image': 'url(/assets/site/event-' + selectedEvent().type + '.webp)'}">
   <div class="event-overlay">
     <div class="event-header row gx-0">
-      <div class="event-badge col">
-        {{ 'Événement du 0 au 0' | translate: {
-          start: (event().from | date: (options().dateFormat | translate) : ('Date_7' | translate)),
-          end: (event().to | date: (options().dateFormat | translate) : ('Date_7' | translate))
+      <div class="event-badge" [ngClass]="options().displayMode === 'none' ? 'col-auto' : 'col'">
+        @if (period(); as period) {
+          <bdi>{{ period }}</bdi>
+        } @else {
+          {{ 'Événement du 0 au 0' | translate: {
+            start: (event().from | date: (options().dateFormat | translate) : ('Date_7' | translate)),
+            end: (event().to | date: (options().dateFormat | translate) : ('Date_7' | translate))
+          }
+          }}
         }
-        }}
       </div>
-      <div class="event-badge-header col-auto">
-        @if (options().displayMode === 'player-count') {
-          <img src="/assets/players.png" alt="" width="16" height="16">
-          {{ (playerCount() || 0) | formatNumber }} {{ 'Joueurs' | translate | lowercase }}
-        } @else if (options().displayMode === 'points') {
+      @if (options().displayMode !== 'none') {
+        <div class="event-badge-header col-auto">
+          @if (options().displayMode === 'player-count') {
+            <img src="/assets/players.png" alt="" width="16" height="16">
+            {{ (playerCount() || 0) | formatNumber }} {{ 'Joueurs' | translate | lowercase }}
+          } @else if (options().displayMode === 'points') {
+              <img src="/assets/ranking.png" alt="" width="17" height="16">
+              #{{( rank() || 0) | formatNumber }}
+              ({{ (point() || 0) | formatNumber }} {{ 'points' | translate }})
+          } @else {
             <img src="/assets/ranking.png" alt="" width="17" height="16">
             #{{( rank() || 0) | formatNumber }}
-            ({{ (point() || 0) | formatNumber }} {{ 'points' | translate }})
-        } @else {
-          <img src="/assets/ranking.png" alt="" width="17" height="16">
-          #{{( rank() || 0) | formatNumber }}
-        }
-      </div>
+          }
+        </div>
+      }
       <ng-content select="[event-header-extra]"></ng-content>
     </div>
     <h5 class="event-title">
       <img class="event-icon" [src]="selectedEvent().icon" alt="" width="34" height="34">
-      {{ selectedEvent().title | translate }}
+      <bdi>{{ heading() ?? (selectedEvent().title | translate) }}</bdi>
       <ng-content select="[event-title-extra]"></ng-content>
     </h5>
     <ng-content select="[event-body]"></ng-content>

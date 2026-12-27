@@ -8359,6 +8359,10 @@ protectedRoutes.get('/woa/events/id/:id', routingInstance.getWoaEventDataById.bi
  *                   items:
  *                     type: object
  *                     properties:
+ *                       id:
+ *                         type: string
+ *                         description: Event id, as taken by /woa/events/id/{id}
+ *                         example: "6WhcV1tQCwRN8ZgoO7"
  *                       point:
  *                         type: integer
  *                         description: Tickets scored in the event
@@ -8369,6 +8373,10 @@ protectedRoutes.get('/woa/events/id/:id', routingInstance.getWoaEventDataById.bi
  *                       rank:
  *                         type: integer
  *                         example: 42
+ *                       participants:
+ *                         type: integer
+ *                         description: Players who scored in the event
+ *                         example: 318
  *                 player:
  *                   type: object
  *                   description: |
@@ -8428,6 +8436,20 @@ protectedRoutes.get('/woa/events/id/:id', routingInstance.getWoaEventDataById.bi
  *                         Distinct events tracked at or after the player's first entry, the honest
  *                         denominator for a participation ratio. 0 when the player has no history
  *                       example: 226
+ *                     recent_events:
+ *                       type: array
+ *                       description: |
+ *                         The last 60 events tracked on this server, newest first. One missing from
+ *                         `events` is an event the player scored no point in
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                             example: "6WhcV1tQCwRN8ZgoO7"
+ *                           date:
+ *                             type: string
+ *                             example: "2026-12-27T07:58:15.000Z"
  *       400:
  *         $ref: '#/components/responses/BadRequest'
  *       500:

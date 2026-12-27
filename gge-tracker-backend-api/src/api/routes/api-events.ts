@@ -43,12 +43,14 @@ interface WoaPlayerEventRow {
   point: number;
   created_at: string;
   rank: string;
+  participants: string;
 }
 
 interface WoaCoverageRow {
   first_tracked_event: string;
   tracked_events_count: string;
   tracked_events_since_player: string;
+  recent_events: string[];
 }
 
 interface WoaPlayerTotals {
@@ -65,6 +67,7 @@ interface WoaTrackingCoverage {
   first_tracked_event: string | null;
   tracked_events_count: number;
   tracked_events_since_player: number;
+  recent_events: { id: string; date: string }[];
 }
 
 interface VariantRow {
@@ -118,6 +121,7 @@ export abstract class ApiEvents implements ApiHelper {
   private static readonly AQUAMARINE_ALLOWED_ORDER_DIRS = new Set(['ASC', 'DESC']);
 
   private static readonly WOA_PLAYER_EVENTS_LIMIT = 100;
+  private static readonly WOA_RECENT_EVENTS_LIMIT = 60;
   private static readonly WOA_CACHE_TTL = 60 * 60;
 
   private static readonly OUTER_REALMS_ITEMS_PER_PAGE = 10;
@@ -982,7 +986,7 @@ export abstract class ApiEvents implements ApiHelper {
       /* ---------------------------------
        * Cache check
        * --------------------------------- */
-      const cachedKey = new CacheKeyBuilder('woa_player_events').with(code).with(realPlayerId).build();
+      const cachedKey = new CacheKeyBuilder('woa_player_events:v2').with(code).with(realPlayerId).build();
       const cachedData = await ApiHelper.redisClient.get(cachedKey);
       if (cachedData) {
         response.status(ApiHelper.HTTP_OK).send(JSON.parse(cachedData));
@@ -999,7 +1003,8 @@ export abstract class ApiEvents implements ApiHelper {
           RANK() OVER (
             PARTITION BY created_at
             ORDER BY point DESC
-          ) AS rank
+          ) AS rank,
+          COUNT() OVER (PARTITION BY created_at) AS participants
         FROM ${database}.${ApiEvents.CLICKHOUSE_WOA_TABLE_NAME}
         QUALIFY player_id = {playerId:UInt32}
         ORDER BY created_at DESC
@@ -1017,9 +1022,10 @@ export abstract class ApiEvents implements ApiHelper {
        * Format results
        * --------------------------------- */
       const events = history.slice(0, ApiEvents.WOA_PLAYER_EVENTS_LIMIT).map((row) => ({
+        ...this.identifyWoaEvent(row.created_at),
         point: row.point,
-        date: new Date(row.created_at).toISOString(),
         rank: row.rank,
+        participants: Number(row.participants),
       }));
       const player = this.aggregateWoaPlayerHistory(history);
       const coverage = await this.fetchWoaTrackingCoverage(
@@ -1807,6 +1813,11 @@ export abstract class ApiEvents implements ApiHelper {
     );
   }
 
+  private static identifyWoaEvent(collectedAt: string): { id: string; date: string } {
+    const date = new Date(collectedAt).toISOString();
+    return { id: ApiHelper.encodeDate(date), date };
+  }
+
   private static async fetchWoaTrackingCoverage(
     clickhouseClient: NodeClickHouseClient,
     database: string,
@@ -1816,7 +1827,7 @@ export abstract class ApiEvents implements ApiHelper {
     /* ---------------------------------
      * Cache check
      * --------------------------------- */
-    const cachedKey = new CacheKeyBuilder('woa_coverage')
+    const cachedKey = new CacheKeyBuilder('woa_coverage:v2')
       .with(code)
       .withParams({ since: playerFirstEvent ?? undefined })
       .build();
@@ -1836,11 +1847,13 @@ export abstract class ApiEvents implements ApiHelper {
         SELECT
           min(created_at) AS first_tracked_event,
           uniqExact(created_at) AS tracked_events_count,
-          ${trackedSincePlayer} AS tracked_events_since_player
+          ${trackedSincePlayer} AS tracked_events_since_player,
+          arraySlice(arrayReverseSort(groupUniqArray(created_at)), 1, {recentLimit:UInt32}) AS recent_events
         FROM ${database}.${ApiEvents.CLICKHOUSE_WOA_TABLE_NAME}
       `,
       query_params: {
         since: playerFirstEvent ?? '',
+        recentLimit: ApiEvents.WOA_RECENT_EVENTS_LIMIT,
       },
     });
     const json = await rawResult.json();
@@ -1854,6 +1867,7 @@ export abstract class ApiEvents implements ApiHelper {
       first_tracked_event: trackedEventsCount > 0 ? new Date(row.first_tracked_event).toISOString() : null,
       tracked_events_count: trackedEventsCount,
       tracked_events_since_player: row ? Number(row.tracked_events_since_player) : 0,
+      recent_events: (row?.recent_events ?? []).map((collectedAt) => this.identifyWoaEvent(collectedAt)),
     };
     void ApiHelper.updateCache(cachedKey, coverage, ApiEvents.WOA_CACHE_TTL);
     return coverage;

@@ -827,25 +827,14 @@
                   <div class="woa-summary">
                     <div class="woa-summary-overlay">
                       <img src="/assets/woa-icon.png" alt="" aria-hidden="true" class="woa-summary-emblem">
-                      <div class="woa-summary-head">
-                        <span class="woa-summary-count">
-                          <i class="fas fa-calendar-check"></i>
-                          {{ woaSummary.eventCount }} {{ 'Événements' | translate }}
-                        </span>
-                      </div>
                       <div class="woa-summary-headline">
                         <img src="/assets/woa_points.png" alt="" aria-hidden="true" class="woa-summary-icon">
                         <div class="woa-summary-total">
                           <span class="woa-summary-total-value">{{ woaSummary.totalTickets | formatNumber }}</span>
                           <span class="woa-summary-total-label">{{ 'Tickets de richesse' | translate }}</span>
-                          @if (woaSummary.coverageStart && woaSummary.trackedEvents > 0) {
+                          @if (woaSummary.coverageStart) {
                             <span class="woa-summary-coverage">
-                              <span class="woa-summary-coverage-since">
-                                {{ 'Suivi depuis' | translate: { date: (woaSummary.coverageStart | date: ('Date_7' | translate)) } }}
-                              </span>
-                              <span class="woa-summary-coverage-ratio">
-                                {{ woaSummary.eventCount }} / {{ woaSummary.trackedEvents }} {{ 'Événements' | translate }}
-                              </span>
+                              {{ 'Suivi depuis' | translate: { date: (woaSummary.coverageStart | date: ('Date_7' | translate)) } }}
                             </span>
                           }
                         </div>
@@ -890,27 +879,13 @@
                 </div>
               }
               @if (woaLoadState === 'loaded' || woaLoadState === 'error') {
-                @for (woaEvent of woaHistory; track woaEvent) {
-                  <div class="col-12 col-lg-6">
-                    <app-event-card
-                      [event]="woaEvent"
-                      [options]="{ displayMode: 'points', dateFormat: 'Date_1' }"
-                      (click)="navigateToEvent(woaEvent)"
-                      (keydown.enter)="navigateToEvent(woaEvent)"
-                      (keydown.space)="navigateToEvent(woaEvent)"
-                      tabindex="0"
-                      role="button"
-                    ></app-event-card>
-                  </div>
-                }
-                @if (woaHistory.length === 0) {
-                  <div class="col-12">
-                    <div class="no-result">
-                      <i class="fas fa-search"></i>
-                      {{ 'Aucun résultat' | translate }}
-                    </div>
-                  </div>
-                }
+                <div class="col-12">
+                  <app-woa-history
+                    [events]="woaHistory"
+                    [recentEvents]="woaRecentEvents"
+                    [failed]="woaLoadState === 'error'"
+                  ></app-woa-history>
+                </div>
               }
             </div>
           </div>

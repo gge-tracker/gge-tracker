@@ -1,7 +1,7 @@
 {
   "fixture": "f1398fb6a0354e1f",
   "server": "FR1",
-  "recordedAt": "2026-12-25T16:00:38.913Z",
+  "recordedAt": "2026-12-27T08:45:58.195Z",
   "entries": {
     "GET alliance-by-id": {
       "status": 200,
@@ -2693,7 +2693,7 @@
     "GET woa-events-player": {
       "status": 200,
       "contentType": "application/json",
-      "bytes": 400,
+      "bytes": 4182,
       "kind": "object",
       "count": 1,
       "keys": [
@@ -2703,10 +2703,12 @@
       ],
       "rowKeys": [
         "date",
+        "id",
+        "participants",
         "point",
         "rank"
       ],
-      "hash": "2594d25fd7b0db4f"
+      "hash": "11ab4fc5b3b06455"
     },
     "POST bulk-alliances": {
       "status": 200,
