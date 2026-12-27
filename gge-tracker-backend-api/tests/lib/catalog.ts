@@ -265,6 +265,16 @@ export const CATALOG: Endpoint[] = [
     fuzzQuery: ['page', 'size'],
   },
   {
+    id: 'most-viewed-players',
+    method: 'GET',
+    scope: 'protected',
+    snapshot: 'fields',
+    path: () => '/most-viewed/players',
+    okStatuses: [200],
+    shapeKeys: ['window_days', 'updated_on', 'players'],
+    needs: ['server'],
+  },
+  {
     id: 'kingdoms-league-players',
     method: 'GET',
     scope: 'protected',
@@ -873,7 +883,9 @@ export const CATALOG: Endpoint[] = [
   { id: 'stats-ranking-player', method: 'GET', scope: 'public', path: (s) => `/statistics/ranking/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
   { id: 'stats-player-event-duration', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/player_event_nomad_history/30`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
   { id: 'stats-player-trimmed', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}` + q({ events: 'player_might_history,player_loot_history', since: 30, limit: 50, dedup: 1 }), okStatuses: [200, 400, 404], needs: ['server', 'player'], fuzzQuery: ['events', 'since', 'limit', 'dedup'] },
-  { id: 'stats-player-summary', snapshot: 'shape', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/summary`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
+  { id: 'stats-player-summary', snapshot: 'shape', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/summary`, okStatuses: [200, 400, 404], needs: ['server', 'player'], cases: [
+    { label: 'accepts a visit from the most viewed list', path: (s) => `/statistics/player/${s.playerId ?? '1'}/summary?source=most-viewed`, expect: [200, 400, 404] },
+  ] },
   { id: 'stats-player-event-occurrences', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/player_event_nomad_history/occurrences`, okStatuses: [200, 400, 404], needs: ['server', 'player'], cases: [
     { label: 'rejects an unknown event', path: (s) => `/statistics/player/${s.playerId ?? '1'}/not_an_event/occurrences`, expect: [400] },
     { label: 'rejects a continuously sampled table', path: (s) => `/statistics/player/${s.playerId ?? '1'}/player_might_history/occurrences`, expect: [400] },

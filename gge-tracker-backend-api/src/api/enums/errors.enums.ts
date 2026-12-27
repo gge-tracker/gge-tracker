@@ -85,6 +85,7 @@ export enum RouteErrorMessagesEnum {
   MissingLanguage = 'Language parameter is required',
   MissingParameter = 'Missing required parameter',
   OffersStoreUnavailable = 'The offers store is unreachable right now. Please try again later.',
+  MostViewedUnavailable = 'The most viewed players are not available right now, please try again later',
   PageOutOfRange = 'Page number is out of range',
   CastleInRuins = 'This castle is in ruins, so the game does not show it',
   PlayerNotFound = 'Player not found',

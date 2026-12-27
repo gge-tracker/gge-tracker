@@ -21,6 +21,7 @@ import { ApiPlayers } from '../routes/api-players';
 import { ApiProfiles } from '../routes/api-profiles';
 import { ApiVicinity } from '../routes/api-vicinity';
 import { ApiLiveLoot } from '../routes/api-live-loot';
+import { ApiMostViewed } from '../routes/api-most-viewed';
 import { ApiSeo } from '../routes/api-seo';
 import { ApiChronicle } from '../routes/api-chronicle';
 import { ApiSeoPages } from '../routes/api-seo-pages';
@@ -493,6 +494,10 @@ export class ApiRoutingController {
 
   public getPlayerLiveLoot(request: express.Request, response: express.Response): void {
     void ApiLiveLoot.getPlayerLiveLoot(request, response);
+  }
+
+  public getMostViewedPlayers(request: express.Request, response: express.Response): void {
+    void ApiMostViewed.getMostViewedPlayers(request, response);
   }
 
   public getLiveLootRanking(request: express.Request, response: express.Response): void {

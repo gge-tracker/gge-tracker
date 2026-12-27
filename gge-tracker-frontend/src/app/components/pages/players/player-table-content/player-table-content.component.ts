@@ -25,6 +25,8 @@ export class PlayerTableContentComponent extends GenericComponent {
   public readonly playersTableHeader =
     input.required<[string, string, (string | undefined)?, (boolean | undefined)?][]>();
 
+  public readonly profileState = input<Record<string, boolean>>();
+
   public readonly clickOnAlliance = output<string>();
   public readonly toggleFavorite = output<Player>();
 

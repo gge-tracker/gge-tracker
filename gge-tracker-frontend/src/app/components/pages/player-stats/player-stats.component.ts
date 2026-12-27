@@ -49,6 +49,7 @@ import {
   OuterEventData,
   PlayerStatsTabs,
   PlayersUpdates,
+  ProfilePopularity,
   RankingFameTitle,
   Top3EventPlayers,
   WoaEventList,
@@ -178,6 +179,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   public nextFameTitle: RankingFameTitle | null = null;
   public fameProgressStrokeOffset: number = 0;
   public playerName?: string;
+  public popularity: ProfilePopularity | null = null;
   public lootReset: LootReset = DEFAULT_LOOT_RESET;
   public allianceName?: string;
   public allianceId?: number;
@@ -538,13 +540,14 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
           this.isInLoading = true;
           this.cdr.detectChanges();
           const response: ApiResponse<ApiPlayerStatsSummary> =
-            await this.apiRestService.getPlayerStatsSummaryByPlayerId(playerId);
+            await this.apiRestService.getPlayerStatsSummaryByPlayerId(playerId, history.state?.fromMostViewed === true);
           if (!response || response.success === false || !playerId || Number.isNaN(playerId) || playerId <= 0) {
             throw new Error('Invalid player ID or unable to load player data');
           }
           const data = response.data;
           this.mightPeriod = 'week';
           this.playerName = data.player_name;
+          this.popularity = data.popularity ?? null;
           this.lootReset = lootResetOf(data.loot_reset, data.timezone_offset);
           void this.loadLiveLoot(playerId);
           this.addStructuredPlayerData({
@@ -578,6 +581,10 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       return fragment as PlayerStatsTabs;
     }
     return 'overview';
+  }
+
+  public get isOnCurrentServer(): boolean {
+    return this.stats?.server === this.apiRestService.serverService.currentServer?.name;
   }
 
   public get projectedFame(): number {

@@ -1,0 +1,26 @@
+@if (isEmpty()) {
+  <p class="viewed-empty">{{ 'popularity.list-empty' | translate }}</p>
+} @else if (!failed()) {
+  <p class="viewed-hint">{{ 'popularity.list-hint' | translate: { days: windowDays() } }}</p>
+  <app-table
+    sort=""
+    search=""
+    [reverse]="true"
+    [isInLoading]="loading()"
+    [maxPage]="1"
+    [page]="1"
+    [iconCaptions]="true"
+    [headers]="headers"
+  >
+    @if (!loading()) {
+      <app-player-table-content
+        [players]="players()"
+        [playersTableHeader]="headers"
+        [distanceEnabled]="false"
+        [profileState]="profileState"
+        (clickOnAlliance)="clickOnAlliance.emit($event)"
+        (toggleFavorite)="toggleFavorite($event)"
+      ></app-player-table-content>
+    }
+  </app-table>
+}

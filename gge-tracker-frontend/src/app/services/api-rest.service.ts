@@ -55,6 +55,7 @@ import {
   ApiAllianceSuggestion,
   ApiPlayerProfile,
   ApiVicinity,
+  ApiMostViewedPlayersResponse,
   ApiPlayerLiveLoot,
   ApiPlayerSuggestion,
   ApiSuggestionsResponse,
@@ -571,9 +572,13 @@ export class ApiRestService {
    * @param playerId The ID of the player
    * @returns A promise that resolves to the summary data
    */
-  public async getPlayerStatsSummaryByPlayerId(playerId: number): Promise<ApiResponse<ApiPlayerStatsSummary>> {
+  public async getPlayerStatsSummaryByPlayerId(
+    playerId: number,
+    fromMostViewed = false,
+  ): Promise<ApiResponse<ApiPlayerStatsSummary>> {
+    const source = fromMostViewed ? '?source=most-viewed' : '';
     const response = await this.apiFetch<ApiPlayerStatsSummary>(
-      `${ApiRestService.apiUrl}statistics/player/${playerId}/summary`,
+      `${ApiRestService.apiUrl}statistics/player/${playerId}/summary${source}`,
     );
     if (!response.success) return response;
     return { success: true, data: response.data };
@@ -1378,6 +1383,10 @@ export class ApiRestService {
 
   public async getPlayerVicinity(playerId: string, radius: number): Promise<ApiResponse<ApiVicinity>> {
     return this.apiFetch<ApiVicinity>(`${ApiRestService.apiUrl}players/${playerId}/vicinity?radius=${radius}`);
+  }
+
+  public async getMostViewedPlayers(): Promise<ApiResponse<ApiMostViewedPlayersResponse>> {
+    return this.apiFetch<ApiMostViewedPlayersResponse>(`${ApiRestService.apiUrl}most-viewed/players`);
   }
 
   public async getPlayerLiveLoot(playerId: string): Promise<ApiResponse<ApiPlayerLiveLoot>> {

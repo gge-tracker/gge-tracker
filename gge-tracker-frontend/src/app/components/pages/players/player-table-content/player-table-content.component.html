@@ -128,7 +128,7 @@
       <!-- Actions -->
       <td class="col-actions">
         <div class="action-buttons d-flex">
-          <a [routerLink]="['/', 'player', player.playerId]" class="action-button"
+          <a [routerLink]="['/', 'player', player.playerId]" [state]="profileState()" class="action-button"
             [attr.aria-label]="'Analyser le joueur' | translate" [attr.data-tooltip]="'Analyser le joueur' | translate">
             <img src="/assets/icon_analyze.png" class="btn-icon" alt="">
           </a>

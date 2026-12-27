@@ -1310,6 +1310,15 @@ export interface ApiPlayerStatsSummary {
   glory_points_100: { top: number; point: number }[];
   timezone_offset: number | null;
   loot_reset?: ApiLootReset | null;
+  popularity?: ProfilePopularity | null;
+}
+
+export type ProfilePopularity = 'often' | 'very_often';
+
+export interface ApiMostViewedPlayersResponse {
+  window_days: number;
+  updated_on: string;
+  players: ApiPlayerSearchResponse[];
 }
 
 export interface ApiPlayerStatsByAllianceId {

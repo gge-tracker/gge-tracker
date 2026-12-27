@@ -1,0 +1,16 @@
+.viewed-hint {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9rem;
+  margin: 0.75rem 0;
+  text-align: center;
+}
+
+.viewed-empty {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  color: #fff;
+  margin-top: 0.75rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}

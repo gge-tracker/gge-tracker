@@ -48,6 +48,7 @@ import { StoreAccountRegistry } from './services/store-account-registry';
 import { DailyDatasets } from './services/daily-datasets';
 import { TemporaryServerSettings } from './helper/temporary-server-settings';
 import { DivisionRounds } from './helper/division-rounds';
+import { ProfilePopularity } from './services/profile-popularity';
 
 /* ------------------------------------------------
  *           Redis Client Configuration
@@ -1867,6 +1868,94 @@ protectedRoutes.get('/kingdoms-league/seasons', routingInstance.getKingdomsLeagu
  *         description: Missing or invalid gge-server header
  */
 protectedRoutes.get('/live-loot', routingInstance.getLiveLootRanking.bind(routingInstance));
+
+/**
+ * @swagger
+ * /most-viewed/players:
+ *   get:
+ *     summary: The players of a server whose profile is opened the most on the website
+ *     description: >
+ *       The 12 most viewed players, most viewed first, over the last 30 full days. It is computed once a day from the
+ *       number of different visitors, without bots and without the visits that come from this list. The list is
+ *       empty on a server where fewer than 12 profiles were opened by enough visitors
+ *     tags:
+ *       - Players
+ *     parameters:
+ *       - $ref: '#/components/parameters/GgeServerHeader'
+ *     responses:
+ *       200:
+ *         description: The most viewed players
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 window_days:
+ *                   type: integer
+ *                   example: 30
+ *                 updated_on:
+ *                   type: string
+ *                   format: date
+ *                 players:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       player_id:
+ *                         type: string
+ *                       player_name:
+ *                         type: string
+ *                       alliance_id:
+ *                         type: string
+ *                         nullable: true
+ *                       alliance_name:
+ *                         type: string
+ *                         nullable: true
+ *                       alliance_rank:
+ *                         type: integer
+ *                         nullable: true
+ *                       might_current:
+ *                         type: integer
+ *                       might_all_time:
+ *                         type: integer
+ *                       loot_current:
+ *                         type: integer
+ *                         nullable: true
+ *                       loot_all_time:
+ *                         type: integer
+ *                         nullable: true
+ *                       current_fame:
+ *                         type: integer
+ *                         nullable: true
+ *                       highest_fame:
+ *                         type: integer
+ *                         nullable: true
+ *                       honor:
+ *                         type: integer
+ *                         nullable: true
+ *                       max_honor:
+ *                         type: integer
+ *                         nullable: true
+ *                       peace_disabled_at:
+ *                         type: string
+ *                         nullable: true
+ *                       level:
+ *                         type: integer
+ *                         nullable: true
+ *                       legendary_level:
+ *                         type: integer
+ *                         nullable: true
+ *                       updated_at:
+ *                         type: string
+ *                         nullable: true
+ *       400:
+ *         description: Missing or invalid gge-server header
+ *       500:
+ *         description: Internal server error
+ *       503:
+ *         description: The visits could not be counted yet
+ */
+protectedRoutes.get('/most-viewed/players', routingInstance.getMostViewedPlayers.bind(routingInstance));
 
 /**
  * @swagger
@@ -7360,6 +7449,13 @@ publicRoutes.get('/statistics/player/:playerId', routingInstance.getStatisticsBy
  *       - Statistics
  *     parameters:
  *       - $ref: '#/components/parameters/PlayerId'
+ *       - name: source
+ *         in: query
+ *         required: false
+ *         description: Set by the website when the profile was opened from the most viewed list, so that the visit is not counted
+ *         schema:
+ *           type: string
+ *           enum: [most-viewed]
  *     responses:
  *       '200':
  *         description: Successful response with the player summary
@@ -7379,6 +7475,12 @@ publicRoutes.get('/statistics/player/:playerId', routingInstance.getStatisticsBy
  *                   type: string
  *                   nullable: true
  *                   example: "1001"
+ *                 popularity:
+ *                   type: string
+ *                   nullable: true
+ *                   enum: [often, very_often]
+ *                   description: How often this profile was opened on the website over the last 30 days. Null when it was not opened often
+ *                   example: often
  *                 timezone_offset:
  *                   type: integer
  *                   nullable: true
@@ -10453,6 +10555,7 @@ async function main(): Promise<void> {
       StoreAccountRegistry.start();
       TemporaryServerSettings.start();
       DivisionRounds.start();
+      ProfilePopularity.start();
     })
     .on('error', (error) => {
       throw new Error(error.message);

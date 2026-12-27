@@ -25,8 +25,10 @@ import { IconToggleComponent } from './icon-toggle/icon-toggle.component';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { ServerService } from '@ggetracker-services/server.service';
 import { GlobalPlayersComponent } from './global-players/global-players.component';
+import { MostViewedPlayersComponent } from './most-viewed-players/most-viewed-players.component';
+import { toPlayerRow } from './player-row';
 
-type PlayersScope = 'server' | 'global';
+type PlayersScope = 'server' | 'global' | 'viewed';
 
 type FilterField = 'honor' | 'loot' | 'level' | 'might' | 'mightAllTime' | 'fame' | 'castleCount' | 'allianceMight';
 
@@ -80,6 +82,7 @@ interface FormFilters {
     NgSelectModule,
     ModalFormGroupComponent,
     GlobalPlayersComponent,
+    MostViewedPlayersComponent,
   ],
   templateUrl: './players.component.html',
   styleUrl: './players.component.css',
@@ -230,8 +233,10 @@ export class PlayersComponent extends GenericComponent implements OnInit {
 
   public ngOnInit(): void {
     if (globalThis.window === undefined) return;
-    if (this.route.snapshot.queryParams['scope'] === 'global') {
-      this.scope = 'global';
+    const scope = this.route.snapshot.queryParams['scope'];
+    if (scope === 'global' || scope === 'viewed') {
+      this.scope = scope;
+      this.isInLoading = false;
       return;
     }
     this.pageSize = this.readStoredPageSize();
@@ -277,10 +282,18 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     this.page = 1;
     await this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: scope === 'global' ? { scope } : {},
+      queryParams: scope === 'server' ? {} : { scope },
     });
     this.cdr.detectChanges();
     if (scope === 'server') await this.init(1);
+  }
+
+  public async showAlliance(allianceName: string): Promise<void> {
+    this.scope = 'server';
+    this.searchType = 'alliance';
+    await this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    this.cdr.detectChanges();
+    await this.searchAlliance(allianceName);
   }
 
   public onGenericFocus(type: BoundType, field: FilterField): void {
@@ -757,32 +770,9 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       { page: 1, player: '', alliance: '' },
     );
     const favoriePlayers = this.followService.followedPlayers();
-    return players.players.map((player, index) => {
-      return {
-        rank: rankFunction(index),
-        playerId: player.player_id,
-        playerName: player.player_name,
-        allianceName: player.alliance_name,
-        allianceId: player.alliance_id,
-        allianceRank: player.alliance_rank,
-        mightCurrent: player.might_current,
-        mightAllTime: player.might_all_time,
-        lootCurrent: player.loot_current ?? 0,
-        lootAllTime: player.loot_all_time ?? 0,
-        isFavorite: favoriePlayers.includes(player.player_id.toString()),
-        honor: player.honor,
-        maxHonor: player.max_honor,
-        peaceDisabledAt: player.peace_disabled_at,
-        updatedAt: player.updated_at,
-        level: player.level,
-        legendaryLevel: player.legendary_level,
-        currentFame: player.current_fame,
-        highestFame: player.highest_fame,
-        distance: player.calculated_distance,
-        remainingRelocationTime: player.remaining_relocation_time,
-        allianceHistory: player.alliance_history,
-      };
-    });
+    return players.players.map((player, index) =>
+      toPlayerRow(player, rankFunction(index), favoriePlayers.includes(player.player_id.toString())),
+    );
   }
 
   private constructFilters(): Record<string, string | number> {

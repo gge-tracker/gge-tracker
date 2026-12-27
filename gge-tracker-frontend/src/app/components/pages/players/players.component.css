@@ -116,7 +116,17 @@
 
 @media (max-width: 575.98px) {
   .scope-tab {
+    flex-direction: column;
+    font-size: 0.8rem;
+    gap: 0.25rem;
+    line-height: 1.2;
     min-height: 44px;
+    padding: 0.4rem 0.3rem;
+  }
+
+  .scope-tab span {
+    max-width: 100%;
+    white-space: normal;
   }
 
   .filter-preset-grid {

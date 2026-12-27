@@ -64,6 +64,22 @@
       [ngClass]="{'d-none': !playerName}">
       <div class="player-nameplate mx-auto">
         <span class="player-nameplate-name">{{ playerName }}</span>
+        @if (popularity) {
+        <ng-template #popularityLabel>
+          <i class="fas fa-eye" aria-hidden="true"></i>
+          {{ (popularity === 'very_often' ? 'popularity.very-often' : 'popularity.often') | translate }}
+        </ng-template>
+        @if (isOnCurrentServer) {
+        <a class="player-popularity player-popularity--link" [routerLink]="['/', 'players']"
+          [queryParams]="{ scope: 'viewed' }" [title]="'popularity.hint' | translate">
+          <ng-container [ngTemplateOutlet]="popularityLabel"></ng-container>
+        </a>
+        } @else {
+        <span class="player-popularity" [title]="'popularity.hint' | translate">
+          <ng-container [ngTemplateOutlet]="popularityLabel"></ng-container>
+        </span>
+        }
+        }
         <div id="allianceList">
           <a [routerLink]="['/', 'castles']" [queryParams]="{ player: playerId, search: playerName }" [title]="'Voir les châteaux' | translate">
             <img src="/assets/icon_castles.png" width="50" [alt]="'Paramètres' | translate" class="img-fluid mt-3">

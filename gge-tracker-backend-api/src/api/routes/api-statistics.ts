@@ -5,6 +5,7 @@ import { ApiHelper } from '../helper/api-helper';
 import { DEFAULT_LOOT_RESET, lootWeekEnd } from '../helper/loot-reset';
 import { qNumber } from '../helper/parse-query';
 import { NodeClickHouseClient } from '@clickhouse/client/dist/client';
+import { ProfilePopularity } from '../services/profile-popularity';
 
 interface PlayerStatisticsOptions {
   events: string[] | null;
@@ -324,9 +325,10 @@ export abstract class ApiStatistics implements ApiHelper {
       const cacheVersion = (await ApiHelper.redisClient.get(`fill-version:${language}`)) || '1';
       const liveVersion = await ApiHelper.getLiveAwareVersion(ApiHelper.redisClient, language);
       const cacheKey = `statistics:players:${language}:${liveVersion}:${playerId}:summary`;
+      const popularity = ProfilePopularity.levelOf(playerId);
       const cachedData = await ApiHelper.redisClient.get(cacheKey);
       if (cachedData) {
-        response.status(ApiHelper.HTTP_OK).send(JSON.parse(cachedData));
+        response.status(ApiHelper.HTTP_OK).send({ ...JSON.parse(cachedData), popularity });
         return;
       }
 
@@ -374,7 +376,7 @@ export abstract class ApiStatistics implements ApiHelper {
         loot_reset: ApiHelper.ggeTrackerManager.getServerLootResetInfoByCode(code),
       };
       void ApiHelper.updateCache(cacheKey, data);
-      response.status(ApiHelper.HTTP_OK).send(data);
+      response.status(ApiHelper.HTTP_OK).send({ ...data, popularity });
     } catch (error) {
       const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);
       response.status(code).send({ error: message });
