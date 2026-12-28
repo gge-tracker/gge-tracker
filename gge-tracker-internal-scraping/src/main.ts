@@ -277,7 +277,7 @@ export interface JobFailure {
   failureIdentifier?: string;
 }
 
-export type StormSweepHealth = 'refreshed' | 'blind' | 'closed';
+export type StormSweepHealth = 'refreshed' | 'blind' | 'closed' | 'paused';
 
 interface DungeonSquareAnswer {
   dungeons: DungeonMap[];
@@ -434,6 +434,10 @@ export class GenericFetchAndSaveBackend {
   // Note: a gaa answer names its kingdom and not its box, so two tiles of one kingdom are interchangeable
   private readonly DUNGEON_DISCOVERY_PAUSE_MIN_MS = 1000;
   private readonly DUNGEON_DISCOVERY_PAUSE_MAX_MS = 3000;
+  private readonly E4K_DUNGEON_PAUSE_MIN_MS = 4000;
+  private readonly E4K_DUNGEON_PAUSE_MAX_MS = 7000;
+  private readonly E4K_STORM_FAST_TILES = 9;
+  private readonly E4K_STORM_TILE_PAUSE_MS = 5000;
   private readonly DUNGEON_DISCOVERY_MAX_SILENT_SQUARES = 3;
   private readonly DUNGEON_DISCOVERY_WEEKDAY_UTC = 1;
   private readonly DUNGEON_DISCOVERY_HOUR_UTC = 3;
@@ -441,6 +445,9 @@ export class GenericFetchAndSaveBackend {
   private readonly DUNGEON_RETRY_DELAY_MS = 3000;
   private readonly DUNGEON_SCAN_PARAMETER = 'dungeons_scan';
   private readonly DUNGEON_LOCK_KEY = 4242001;
+  private readonly MAP_SCAN_LOCK_KEY = 4242002;
+  private readonly MAP_SCAN_LOCK_POLL_MS = 5000;
+  private readonly MAP_SCAN_LOCK_ATTEMPTS = 120;
   private readonly DUNGEON_GLOBAL_COOLDOWN_SECONDS = 24 * 60 * 60;
   private readonly DUNGEON_TIMER_TOLERANCE_MS = 5000;
   private readonly DUNGEON_SINGLE_TILE_SCAN = process.env.DUNGEON_SINGLE_TILE_SCAN !== 'false';
@@ -1022,7 +1029,7 @@ export class GenericFetchAndSaveBackend {
       return;
     }
     const isLockFree = await this.withDungeonLock('full realm scan', async () => {
-      const dungeonsByKid = await this.scanDungeonKingdoms(plans, options.auto);
+      const dungeonsByKid = await this.withStormPaused(() => this.scanDungeonKingdoms(plans, options.auto));
       await this.storeDungeonKingdoms(dungeonsByKid, dungeonsByKid.size === plans.length);
       return true;
     });
@@ -1051,7 +1058,7 @@ export class GenericFetchAndSaveBackend {
       const stamped = await this.withDungeonLock('dungeon discovery', async () => {
         const squares = squaresToRetry.length > 0 ? squaresToRetry : await this.planDungeonDiscovery();
         this.dungeonSquaresLeft = squares;
-        const scan = await this.scanDungeonSquares(squares);
+        const scan = await this.withStormPaused(() => this.scanDungeonSquares(squares));
         this.dungeonSquaresLeft = scan.left;
         tilesScanned = squares.length - scan.left.length;
         for (const [kid, dungeons] of scan.dungeonsByKid) {
@@ -1369,6 +1376,12 @@ export class GenericFetchAndSaveBackend {
    * @returns Whether the map was refreshed, so the worker can tell a blind server from a closed event
    */
   public async updateStormMap(): Promise<StormSweepHealth> {
+    if (!this.isE4KServer) return this.sweepStormMap();
+    // On E4K a sweep steps aside while a dungeon scan uses the same account
+    return (await this.withMapScanLock(1, () => this.sweepStormMap())) ?? 'paused';
+  }
+
+  private async sweepStormMap(): Promise<StormSweepHealth> {
     const start = new Date();
     let scan: StormScanResult | null = null;
     let season: StormSeasonReport = { state: 'settled', ownIsle: null };
@@ -2371,10 +2384,10 @@ export class GenericFetchAndSaveBackend {
     // Asking the same square again mostly fails again, a quarter of it is a smaller answer
     const dungeons: DungeonMap[] = [];
     for (const quarter of this.splitMapArea(square)) {
-      await this.sleep(this.DUNGEON_RETRY_DELAY_MS);
+      await this.sleep(this.dungeonQuarterPause());
       let part = await this.fetchDungeonArea(kid, quarter);
       if (!part) {
-        await this.sleep(this.DUNGEON_RETRY_DELAY_MS);
+        await this.sleep(this.dungeonQuarterPause());
         part = await this.fetchDungeonArea(kid, quarter);
       }
       if (!part) return { dungeons: [], silentQuarter: quarter };
@@ -2503,7 +2516,7 @@ export class GenericFetchAndSaveBackend {
     });
     for (const [index, { kid, x, y }] of squares.entries()) {
       if (index > 0) {
-        await this.sleep(randomInt(this.DUNGEON_DISCOVERY_PAUSE_MIN_MS, this.DUNGEON_DISCOVERY_PAUSE_MAX_MS + 1));
+        await this.sleep(this.dungeonSquarePause());
       }
       const step = this.DUNGEON_SCAN_STEP;
       try {
@@ -2521,20 +2534,58 @@ export class GenericFetchAndSaveBackend {
     return { dungeonsByKid, left: silent, stopReason: null };
   }
 
+  private dungeonSquarePause(): number {
+    return this.isE4KServer
+      ? randomInt(this.E4K_DUNGEON_PAUSE_MIN_MS, this.E4K_DUNGEON_PAUSE_MAX_MS + 1)
+      : randomInt(this.DUNGEON_DISCOVERY_PAUSE_MIN_MS, this.DUNGEON_DISCOVERY_PAUSE_MAX_MS + 1);
+  }
+
+  private dungeonQuarterPause(): number {
+    return this.isE4KServer ? this.dungeonSquarePause() : this.DUNGEON_RETRY_DELAY_MS;
+  }
+
   private async withDungeonLock<T>(label: string, action: () => Promise<T>): Promise<T | null> {
+    const result = await this.withAdvisoryLock('$1', [this.DUNGEON_LOCK_KEY], 1, action);
+    if (result === null) console.log(`Skipping ${label} on ${this.server}: another dungeon job holds the lock`);
+    return result;
+  }
+
+  private async withStormPaused<T>(action: () => Promise<T>): Promise<T> {
+    if (!this.isE4KServer) return action();
+    const result = await this.withMapScanLock(this.MAP_SCAN_LOCK_ATTEMPTS, action);
+    if (result === null) throw new Error('the storm sweep of this account never ended');
+    return result;
+  }
+
+  private async withMapScanLock<T>(attempts: number, action: () => Promise<T>): Promise<T | null> {
+    return this.withAdvisoryLock(
+      '$1::int, hashtext($2)',
+      [this.MAP_SCAN_LOCK_KEY, this.BASE_API_URL],
+      attempts,
+      action,
+    );
+  }
+
+  private async withAdvisoryLock<T>(
+    key: string,
+    params: (string | number)[],
+    attempts: number,
+    action: () => Promise<T>,
+  ): Promise<T | null> {
     const client = new pg.Client(this.PGSQL_CONFIG);
-    client.on('error', (error) => Utils.logMessage(' [WARN] Dungeon lock connection lost:', error.message));
+    client.on('error', (error) => Utils.logMessage(' [WARN] Advisory lock connection lost:', error.message));
     await client.connect();
     try {
-      const { rows } = await client.query('SELECT pg_try_advisory_lock($1) AS acquired', [this.DUNGEON_LOCK_KEY]);
-      if (rows[0]?.acquired !== true) {
-        console.log(`Skipping ${label} on ${this.server}: another dungeon job holds the lock`);
-        return null;
+      for (let attempt = 1; ; attempt++) {
+        const { rows } = await client.query(`SELECT pg_try_advisory_lock(${key}) AS acquired`, params);
+        if (rows[0]?.acquired === true) break;
+        if (attempt >= attempts) return null;
+        await this.sleep(this.MAP_SCAN_LOCK_POLL_MS);
       }
       try {
         return await action();
       } finally {
-        await client.query('SELECT pg_advisory_unlock($1)', [this.DUNGEON_LOCK_KEY]);
+        await client.query(`SELECT pg_advisory_unlock(${key})`, params);
       }
     } finally {
       await client.end();
@@ -3234,7 +3285,9 @@ export class GenericFetchAndSaveBackend {
 
       done++;
       await this.sleep(30);
-      if (done % 5 === 0) {
+      if (this.isE4KServer && done >= this.E4K_STORM_FAST_TILES) {
+        await this.sleep(this.E4K_STORM_TILE_PAUSE_MS);
+      } else if (done % 5 === 0) {
         await this.sleep(1000);
       }
     }

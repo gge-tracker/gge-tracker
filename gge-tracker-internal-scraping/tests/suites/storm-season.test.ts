@@ -572,6 +572,48 @@ describe('storm season', () => {
     });
   });
 
+  describe('on an E4K account, which the game bans for asking too much', () => {
+    const MAP_LOCK = /pg_try_advisory_lock/;
+
+    async function sleepsOf(server: string): Promise<number[]> {
+      const sleeps: number[] = [];
+      await withSandbox({ server }, async (sandbox) => {
+        sandbox.setState('sleep', async (milliseconds: number) => void sleeps.push(milliseconds));
+        sandbox.db.when(STORM_STATE, stormState(sandbox.now, { scan_radius: 252 }));
+        servesOneFort(sandbox);
+        assert.equal(await sandbox.call('updateStormMap'), 'refreshed');
+        assert.equal(sandbox.api.callsFor('gaa').length, 25);
+      });
+      return sleeps;
+    }
+
+    it('slows down after nine tiles, and only on E4K', async () => {
+      const e4k = await sleepsOf('E4KDE1');
+      assert.equal(e4k.filter((milliseconds) => milliseconds === 5000).length, 17);
+      assert.equal(e4k.indexOf(5000), 10, 'the first nine tiles keep their pace');
+      assert.ok(!(await sleepsOf('DE1')).includes(5000));
+    });
+
+    it('sends nothing and reports paused while a dungeon scan holds the account', async () => {
+      await withSandbox({ server: 'E4KDE1' }, async (sandbox) => {
+        sandbox.db.when(MAP_LOCK, { rows: [{ acquired: false }] });
+        assert.equal(await sandbox.call('updateStormMap'), 'paused');
+        for (const command of ['gpi', 'gdi', 'gaa']) assert.deepEqual(sandbox.api.callsFor(command), []);
+        assert.deepEqual(sandbox.db.matching(/storm_/), []);
+      });
+    });
+
+    it('locks its own account, so a second account is never paused by the first', async () => {
+      await withSandbox({ server: 'E4KDE2' }, async (sandbox) => {
+        const account = 'http://bridge.test/EmpirefourkingdomsExGG_28-storm/';
+        sandbox.setState('BASE_API_URL', account);
+        sandbox.db.when(MAP_LOCK, { rows: [{ acquired: false }] });
+        await sandbox.call('updateStormMap');
+        assert.equal(sandbox.db.one(MAP_LOCK).params[1], account);
+      });
+    });
+  });
+
   describe('tracking how long an object stays available', () => {
     it('keeps the moment a fort became attackable, and judges it on its timer', async () => {
       await withSandbox({}, async (sandbox) => {

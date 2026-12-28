@@ -20,6 +20,7 @@ import {
   parseDungeonInitOptions,
   totalDurationMs,
 } from '../../src/dungeon-scan-plan';
+import { ExclusiveTask } from '../../src/exclusive-task';
 import { ApiRequest } from '../harness/fake-api';
 import { Sandbox, withSandbox } from '../harness/sandbox';
 
@@ -833,6 +834,19 @@ describe('discoverNewDungeons', () => {
     });
   });
 
+  it('pauses 4 to 7 seconds on E4K, between squares and between the quarters of a silent one', async () => {
+    await withSandbox({ server: 'E4KDE1' }, async (sandbox) => {
+      const sleeps = recordSleeps(sandbox);
+      sandbox.db.when(CASTLES, realmCastles([200, 200], [900, 900]));
+      sandbox.api.on('gaa', (request: ApiRequest, callIndex: number) =>
+        callIndex <= 1 ? { return_code: '-1' } : areaResponse([]),
+      );
+      assert.equal(await sandbox.call('discoverNewDungeons'), true);
+      assert.equal(sleeps.length, 12, 'seven between squares, four before quarters, one before the retry');
+      assert.ok(sleeps.every((milliseconds) => milliseconds >= 4000 && milliseconds <= 7000));
+    });
+  });
+
   it('asks only for the squares it is given, then stamps the week', async () => {
     await withSandbox({}, async (sandbox) => {
       sandbox.api.on('gaa', () => areaResponse([]));
@@ -955,5 +969,78 @@ describe('the dungeon lock', () => {
       assert.equal(sandbox.db.matching(UPDATE_DUNGEONS).length, 1);
       assert.equal(sandbox.db.matching(UNLOCK).length, 1);
     });
+  });
+});
+
+describe('the map scan lock of an E4K account', () => {
+  const MAP_LOCK = /pg_try_advisory_lock\(\$1::int, hashtext\(\$2\)\)/;
+  const MAP_UNLOCK = /pg_advisory_unlock\(\$1::int, hashtext\(\$2\)\)/;
+
+  function oneSquare(sandbox: Sandbox): void {
+    sandbox.db.when(CASTLES, realmCastles([LONE_TILE_CASTLE, LONE_TILE_CASTLE]));
+    sandbox.api.on('gaa', () => areaResponse([]));
+  }
+
+  it('makes a discovery wait for the running storm sweep, then is released', async () => {
+    await withSandbox({ server: 'E4KDE1' }, async (sandbox) => {
+      const sleeps = recordSleeps(sandbox);
+      sandbox.db.when(MAP_LOCK, { rows: [{ acquired: false }], onCall: 0 });
+      oneSquare(sandbox);
+      assert.equal(await sandbox.call('discoverNewDungeons'), true);
+      assert.deepEqual(sleeps, [5000]);
+      assert.equal(sandbox.db.matching(MAP_LOCK).length, 2);
+      assert.deepEqual(sandbox.db.one(MAP_UNLOCK).params, sandbox.db.matching(MAP_LOCK)[0].params);
+    });
+  });
+
+  it('gives the discovery up, still due, when the storm sweep never ends', async () => {
+    await withSandbox({ server: 'E4KDE1' }, async (sandbox) => {
+      sandbox.db.when(MAP_LOCK, { rows: [{ acquired: false }] });
+      oneSquare(sandbox);
+      assert.equal(await sandbox.call('discoverNewDungeons'), false);
+      assert.deepEqual(sandbox.api.callsFor('gaa'), []);
+      assert.equal(discoveryStamp(sandbox), undefined);
+      assert.equal(sandbox.state<unknown[]>('dungeonSquaresLeft').length, 1);
+    });
+  });
+
+  it('is held by a dungeon init too', async () => {
+    await withSandbox({ server: 'E4KDE1' }, async (sandbox) => {
+      runUnattended(sandbox);
+      oneSquare(sandbox);
+      await sandbox.call('initDungeons', INIT_OPTIONS);
+      assert.equal(sandbox.db.matching(MAP_LOCK).length, 1);
+      assert.equal(sandbox.db.matching(MAP_UNLOCK).length, 1);
+    });
+  });
+
+  it('is never taken on EP', async () => {
+    await withSandbox({}, async (sandbox) => {
+      oneSquare(sandbox);
+      await sandbox.call('discoverNewDungeons');
+      assert.deepEqual(sandbox.db.matching(MAP_LOCK), []);
+    });
+  });
+});
+
+describe('a discovery in the background', () => {
+  it('runs one server at a time, and frees the place even after a failure', async () => {
+    const task = new ExclusiveTask();
+    const errors: unknown[] = [];
+    let fail: (error: Error) => void = () => undefined;
+    const work = (): Promise<void> => new Promise((_, reject) => (fail = reject));
+    assert.equal(
+      task.start('E4KDE1', work, (error) => errors.push(error)),
+      true,
+    );
+    assert.equal(
+      task.start('E4KFR1', work, () => undefined),
+      false,
+    );
+    assert.equal(task.runningFor, 'E4KDE1');
+    fail(new Error('lost'));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(errors.length, 1);
+    assert.equal(task.runningFor, null);
   });
 });
