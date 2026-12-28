@@ -3,6 +3,7 @@ process.env.EMPIRE_RECONNECT_JITTER_SEC ??= '0';
 process.env.EMPIRE_RECONNECT_PRESLEEP_MS ??= '50';
 process.env.EMPIRE_RECONNECT_BACKOFF_STEP_MS ??= '20';
 process.env.EMPIRE_LATE_ANSWER_WINDOW_MS ??= '300';
+process.env.REQUEST_DUMP_NEAR_MISS_DELAY_MS ??= '50';
 
 function envInt(name: string, fallback: number): number {
   const raw = process.env[name];

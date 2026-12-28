@@ -18,6 +18,7 @@ import { runTcpFraming } from './suites/tcp-framing.js';
 import { runE4kLogin } from './suites/e4k-login.js';
 import { runStatusNotifier } from './suites/status-notifier.js';
 import { runE4kLive } from './suites/e4k-live.js';
+import { runRequestDump } from './suites/request-dump.js';
 import { runInstances } from './suites/instances.js';
 
 const SUITES: Record<string, (r: Report) => Promise<void>> = {
@@ -34,12 +35,13 @@ const SUITES: Record<string, (r: Report) => Promise<void>> = {
   'e4k-login': runE4kLogin,
   'status-notifier': runStatusNotifier,
   'e4k-live': runE4kLive,
+  'request-dump': runRequestDump,
   instances: runInstances,
   live: runLive,
   'live-castle': runLiveCastle,
 };
 
-const DEFAULT_SUITES = ['handshake', 'roundtrip', 'matching', 'latency', 'lifecycle', 'login', 'reconnect', 'memory', 'frame-cost', 'tcp-framing', 'e4k-login', 'e4k-live', 'instances', 'status-notifier', 'live', 'live-castle'];
+const DEFAULT_SUITES = ['handshake', 'roundtrip', 'matching', 'latency', 'lifecycle', 'login', 'reconnect', 'memory', 'frame-cost', 'tcp-framing', 'e4k-login', 'e4k-live', 'request-dump', 'instances', 'status-notifier', 'live', 'live-castle'];
 
 function parseSuites(argv: string[]): string[] {
   const names = argv.filter((a) => !a.startsWith('--'));

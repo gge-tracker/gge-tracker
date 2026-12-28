@@ -35,7 +35,8 @@ RUN apt-get update && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/* \
     && npm ci --omit=dev --ignore-scripts \
     && mv dist/* . \
-    && rm -rf dist /root/.npm /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+    && rm -rf dist /root/.npm /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+    && install -d -o node -g node dumps
 
 USER node
 

@@ -77,7 +77,9 @@ class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
    * Every delay below is the one the game asked for: reconnecting sooner gets the account
    * rate-limited, so none of them may be shortened
    */
-  private handleLoginFailure(lliResponse: { payload: { status: number; data?: Record<string, unknown> } }): void {
+  private handleLoginFailure(lliResponse: {
+    payload: { status: number; body?: string | null; data?: Record<string, unknown> };
+  }): void {
     switch (lliResponse.payload.status) {
       case 21: {
         this.countLoginFailure('login refused: invalid credentials');
@@ -86,6 +88,7 @@ class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
         return;
       }
       case 27: {
+        this.dumpBan(lliResponse.payload);
         this.kill();
         const banDurationinSeconds = lliResponse.payload.data?.RS ? Number(lliResponse.payload.data.RS) : -1;
         const banDurationMessage =

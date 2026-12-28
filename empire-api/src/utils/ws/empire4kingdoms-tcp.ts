@@ -101,14 +101,14 @@ class GgeEmpire4KingdomsTcp extends BaseSocket implements GgeEmpireSocketImpl {
         if (lgaLoginResponse.payload.status === E4kLoginStatus.SUCCESS) {
           void this.pingAndCheck();
         } else {
-          handleE4kLoginRefusal(this, lgaLoginResponse.payload.status, 'Login after registration');
+          handleE4kLoginRefusal(this, lgaLoginResponse.payload, 'Login after registration');
         }
       } else {
         const message = `Registration failed with status: ${regResponse.payload.status} 🔄 Retrying in 5 minutes...`;
         this.handleErrorResponse(message);
       }
     } else {
-      handleE4kLoginRefusal(this, lgaResponse.payload.status);
+      handleE4kLoginRefusal(this, lgaResponse.payload);
     }
   }
 

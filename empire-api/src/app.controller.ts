@@ -316,13 +316,22 @@ export default function createApp(sockets: {
       if (inFlight.has(matchKey)) recordCommandSerialized(requestedServer, requestedCommand);
 
       const jsonResponse = await withExclusiveMatch(matchKey, async () => {
-        sockets[requestedServer].sendJsonCommand(requestedCommand, messageHeaders);
-        return sockets[requestedServer].waitForJsonResponse(
-          answeringCommand,
-          responseHeaders,
-          sockets[requestedServer].answerBudgetMs(budgetKey),
-          BODYLESS_ERRORS[requestedCommand],
-        );
+        const socket = sockets[requestedServer];
+        const recorded = socket.recordRequest(requestedCommand, messageHeaders);
+        socket.sendJsonCommand(requestedCommand, messageHeaders);
+        try {
+          const answer = await socket.waitForJsonResponse(
+            answeringCommand,
+            responseHeaders,
+            socket.answerBudgetMs(budgetKey),
+            BODYLESS_ERRORS[requestedCommand],
+          );
+          socket.recordAnswer(recorded, answer.payload);
+          return answer;
+        } catch (error) {
+          socket.recordTimeout(recorded);
+          throw error;
+        }
       });
       sockets[requestedServer].recordCommandAnswer(budgetKey, Number(process.hrtime.bigint() - startedAt) / 1e6);
       settle(jsonResponse.payload.status === 0 ? 'ok' : 'game_error');

@@ -1,4 +1,5 @@
 import type { BaseSocket } from './base-socket.js';
+import type { JsonFramePayload } from './json-frame-payload.js';
 
 const E4kLoginStatus = {
   SUCCESS: 10_005,
@@ -9,7 +10,8 @@ const E4kLoginStatus = {
 
 const BANNED_RETRY_MS = 60 * 60 * 1000;
 
-function handleE4kLoginRefusal(socket: BaseSocket, status: number, step = 'Login'): void {
+function handleE4kLoginRefusal(socket: BaseSocket, payload: JsonFramePayload, step = 'Login'): void {
+  const { status } = payload;
   switch (status) {
     case E4kLoginStatus.INVALID_PASSWORD: {
       socket.countLoginFailure('login refused: wrong password');
@@ -22,6 +24,7 @@ function handleE4kLoginRefusal(socket: BaseSocket, status: number, step = 'Login
       return;
     }
     case E4kLoginStatus.BANNED: {
+      socket.dumpBan(payload);
       socket.countLoginFailure('login refused: account banned');
       socket.handleErrorResponse(
         `${step} refused: account banned by the game (status 10012) 🔄 Retrying in 60 minutes...`,

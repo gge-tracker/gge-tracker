@@ -3,6 +3,8 @@ import { AsyncEvent } from '../event.js';
 import { HeadersUtilities } from '../nested-headers.js';
 import { JsonFramePayload } from './json-frame-payload.js';
 import { Log } from './log.js';
+import { RecordedRequest, RequestHistory } from '../request-history.js';
+import { dumpDirectory, RequestDump, writeRequestDump } from '../request-dump.js';
 import { createSocketStats, GgeMetricsSocket, GgeSocketStats } from '../metrics.js';
 import * as net from 'node:net';
 import { randomInt } from 'node:crypto';
@@ -23,10 +25,8 @@ const RESPONSE_TIMEOUT_BASE_MS = readEnvironmentInteger('RESPONSE_TIMEOUT_BASE_M
 const RESPONSE_TIMEOUT_ROUND_TRIPS = readEnvironmentInteger('RESPONSE_TIMEOUT_ROUND_TRIPS', 16);
 const RESPONSE_TIMEOUT_MIN_MS = readEnvironmentInteger('RESPONSE_TIMEOUT_MIN_MS', 1000);
 const RESPONSE_TIMEOUT_MAX_MS = readEnvironmentInteger('RESPONSE_TIMEOUT_MAX_MS', 3000);
-// A far server's ceiling grows with its round trip: a lost packet costs it several of them
 const RESPONSE_TIMEOUT_CEILING_ROUND_TRIPS = readEnvironmentInteger('RESPONSE_TIMEOUT_CEILING_ROUND_TRIPS', 24);
 const RESPONSE_TIMEOUT_HARD_MAX_MS = readEnvironmentInteger('RESPONSE_TIMEOUT_HARD_MAX_MS', 8000);
-// A fixed budget for every server, for debugging: 0 keeps the per-server one
 const RESPONSE_TIMEOUT_FIXED_MS = readEnvironmentInteger('RESPONSE_TIMEOUT_MS', 0);
 const RESPONSE_TIMEOUT_HEADROOM = readEnvironmentInteger('RESPONSE_TIMEOUT_HEADROOM', 3);
 const ROUND_TRIP_SAMPLES = 5;
@@ -38,6 +38,11 @@ const TEXT_CHECKS_BEFORE_PARSE = 8;
 const LATE_ANSWER_WINDOW_MS = readEnvironmentInteger('EMPIRE_LATE_ANSWER_WINDOW_MS', 30_000);
 const WS_PER_MESSAGE_DEFLATE = process.env.WS_PER_MESSAGE_DEFLATE !== '0';
 const RECENT_DOWN_REASON_MS = 5000;
+const NEAR_MISS_REQUESTS = readEnvironmentInteger('REQUEST_DUMP_NEAR_MISS_REQUESTS', 20);
+const NEAR_MISS_WINDOW_MS = 30_000;
+const NEAR_MISS_DUMP_DELAY_MS = readEnvironmentInteger('REQUEST_DUMP_NEAR_MISS_DELAY_MS', 60_000);
+const NEAR_MISS_COOLDOWN_MS = 10 * 60 * 1000;
+const MAX_REFUSAL_BODY = 2000;
 
 export type GgeFrame =
   | { type: 'json'; payload: JsonFramePayload }
@@ -46,7 +51,6 @@ export type GgeFrame =
 interface PendingResponse {
   type: 'json' | 'xml';
   conditions: { [key: string]: any };
-  // Scalars of the conditions, searched in the raw body before anything is parsed
   tokens: string[];
   errorCommands: readonly string[];
   settle: (frame: GgeFrame) => void;
@@ -72,6 +76,8 @@ class BaseSocket extends Log implements GgeMetricsSocket {
   public checkConnectionTimeout: NodeJS.Timeout;
   public restartTimeout: NodeJS.Timeout;
   public sendGblTimeout: NodeJS.Timeout;
+  public downReason: string | null = null;
+  public nextAttemptAtMs: number | null = null;
   protected url: string;
   protected serverHeader: string;
   protected readonly instanceName: string;
@@ -83,20 +89,20 @@ class BaseSocket extends Log implements GgeMetricsSocket {
   protected reconnect: boolean;
   protected hasGbl: boolean;
   protected nbReconnects: number;
-  private restartScheduled = false;
-  public downReason: string | null = null;
-  public nextAttemptAtMs: number | null = null;
-  private downReasonAtMs = 0;
   protected serverType: GgeServerType;
   protected readonly stats: GgeSocketStats = createSocketStats();
   protected readonly watchedCommands = new Set<string>();
-  private readonly roundTripSamples: number[] = [];
-  private readonly answerSamples = new Map<string, number[]>();
   protected onSend: (data: string) => void;
   protected onOpen: (ws: WebSocket) => void;
   protected onMessage: (message: string, parsedMessage: { type: string; payload: any }) => Promise<void> | void;
   protected onError: (error: unknown) => void;
   protected onClose: (code: number, reason: Buffer) => void;
+  private restartScheduled = false;
+  private downReasonAtMs = 0;
+  private readonly roundTripSamples: number[] = [];
+  private readonly answerSamples = new Map<string, number[]>();
+  private readonly history = new RequestHistory();
+  private lastNearMissAtMs = 0;
 
   constructor(
     url: string,
@@ -172,6 +178,26 @@ class BaseSocket extends Log implements GgeMetricsSocket {
     return [...this.answerSamples.keys()].map((command) => ({ command, budgetMs: this.answerBudgetMs(command) }));
   }
 
+  private static describeClose(code: unknown, reason: unknown): string {
+    if (typeof code !== 'number') return code ? 'connection lost after an error' : 'connection closed';
+    const text = reason ? reason.toString().trim() : '';
+    return text ? `closed by the game (${code}: ${text})` : `closed by the game (${code})`;
+  }
+
+  private static satisfies(expected: unknown, payload: JsonFramePayload): boolean {
+    if (expected === false) return true;
+    if (expected === true) return payload.body !== null;
+    if (expected === null || typeof expected !== 'object') {
+      return !payload.carriesObject && expected === payload.body;
+    }
+    return payload.carriesObject && HeadersUtilities.compareNestedHeaders(expected, payload.data);
+  }
+
+  private static takesErrorOf(message: PendingResponse, payload: JsonFramePayload): boolean {
+    const bodylessError = payload.body === null && payload.status !== 0 && !Number.isNaN(payload.status);
+    return bodylessError && message.errorCommands.includes(payload.command);
+  }
+
   /**
    * How long this socket is given to answer one command
    */
@@ -193,12 +219,37 @@ class BaseSocket extends Log implements GgeMetricsSocket {
     this.answerSamples.set(command, samples);
   }
 
-  protected recordRoundTrip(milliseconds: number): void {
-    if (!Number.isFinite(milliseconds) || milliseconds < 0 || milliseconds > ROUND_TRIP_CEILING_MS) return;
-    this.roundTripSamples.push(milliseconds);
-    if (this.roundTripSamples.length > ROUND_TRIP_SAMPLES) this.roundTripSamples.shift();
-    const sorted = [...this.roundTripSamples].sort((left, right) => left - right);
-    this.stats.roundTripMs = sorted[Math.floor(sorted.length / 2)];
+  public recordRequest(command: string, headers: Record<string, unknown>): RecordedRequest | null {
+    if (!dumpDirectory()) return null;
+    const request = this.history.record(command, headers);
+    this.watchNearMiss();
+    return request;
+  }
+
+  public recordAnswer(request: RecordedRequest | null, payload: JsonFramePayload): void {
+    if (request) this.history.answered(request, payload);
+  }
+
+  public recordTimeout(request: RecordedRequest | null): void {
+    if (request) this.history.timedOut(request);
+  }
+
+  /**
+   * Writes what the account sent before the cut, once the login that follows says it is banned
+   */
+  public dumpBan(refusal: { status: number; body?: string | null }): void {
+    const cut = this.history.takeCut();
+    if (!cut) return;
+    const body = refusal.body?.slice(0, MAX_REFUSAL_BODY) ?? null;
+    this.writeDump({
+      kind: 'ban',
+      account: this.instanceName,
+      atMs: cut.cutAtMs,
+      connectedSinceMs: cut.connectedSinceMs,
+      reason: cut.reason,
+      refusal: { status: refusal.status, atMs: Date.now(), body },
+      requests: cut.requests,
+    });
   }
 
   public countLoginFailure(reason: string): void {
@@ -210,6 +261,7 @@ class BaseSocket extends Log implements GgeMetricsSocket {
     if (!overwriteRecent && this.downReason && Date.now() - this.downReasonAtMs < RECENT_DOWN_REASON_MS) return;
     this.downReason = reason;
     this.downReasonAtMs = Date.now();
+    this.history.explainCut(reason);
   }
 
   public noteNextAttempt(delayMilliseconds: number): void {
@@ -223,6 +275,7 @@ class BaseSocket extends Log implements GgeMetricsSocket {
     }
     this.success('[pingAndCheck] Login successful, checking connection...');
     this.stats.connectedSinceMs = Date.now();
+    this.history.takeCut();
     this.downReason = null;
     this.nextAttemptAtMs = null;
     this.connected.set();
@@ -293,6 +346,7 @@ class BaseSocket extends Log implements GgeMetricsSocket {
         this.setSocketState(SocketState.DISCONNECTED);
       }
       this.log(this.url, '[disconnect] Disconnecting from socket (state:', this.socketState, ')...');
+      if (this.stats.connectedSinceMs !== null) this.history.cut(this.stats.connectedSinceMs, this.downReason);
       this.stats.connectedSinceMs = null;
       this.connected.clear();
       this.closed.clear();
@@ -489,11 +543,12 @@ class BaseSocket extends Log implements GgeMetricsSocket {
     if (this.onMessage) void this.onMessage(message, frame);
   }
 
-  private recordUnmatchedFrame(frame: GgeFrame, length: number): void {
-    this.stats.framesUnmatched++;
-    if (LOG_UNMATCHED_FRAMES && frame.type === 'json') {
-      this.muted(`[unmatched] ${frame.payload.command} status=${frame.payload.status} ${length} chars`);
-    }
+  protected recordRoundTrip(milliseconds: number): void {
+    if (!Number.isFinite(milliseconds) || milliseconds < 0 || milliseconds > ROUND_TRIP_CEILING_MS) return;
+    this.roundTripSamples.push(milliseconds);
+    if (this.roundTripSamples.length > ROUND_TRIP_SAMPLES) this.roundTripSamples.shift();
+    const sorted = [...this.roundTripSamples].sort((left, right) => left - right);
+    this.stats.roundTripMs = sorted[Math.floor(sorted.length / 2)];
   }
 
   protected send(data: string): void {
@@ -504,6 +559,39 @@ class BaseSocket extends Log implements GgeMetricsSocket {
 
   protected transmit(data: string): void {
     this.ws.send(data);
+  }
+
+  private recordUnmatchedFrame(frame: GgeFrame, length: number): void {
+    this.stats.framesUnmatched++;
+    if (LOG_UNMATCHED_FRAMES && frame.type === 'json') {
+      this.muted(`[unmatched] ${frame.payload.command} status=${frame.payload.status} ${length} chars`);
+    }
+  }
+
+  private watchNearMiss(): void {
+    const now = Date.now();
+    if (this.serverType !== GgeServerType.E4K || now - this.lastNearMissAtMs < NEAR_MISS_COOLDOWN_MS) return;
+    if (this.history.wideRequestsSince(now - NEAR_MISS_WINDOW_MS) < NEAR_MISS_REQUESTS) return;
+    this.lastNearMissAtMs = now;
+    setTimeout(() => this.dumpNearMiss(now), NEAR_MISS_DUMP_DELAY_MS).unref();
+  }
+
+  private dumpNearMiss(atMs: number): void {
+    if (this.stats.connectedSinceMs === null || this.stats.connectedSinceMs > atMs) return;
+    this.writeDump({
+      kind: 'near-miss',
+      account: this.instanceName,
+      atMs,
+      connectedSinceMs: this.stats.connectedSinceMs,
+      reason: null,
+      requests: this.history.snapshot(),
+    });
+  }
+
+  private writeDump(dump: RequestDump): void {
+    writeRequestDump(dump)
+      .then((file) => file && this.warn(`[dump] ${dump.requests.length} requests written to ${file}`))
+      .catch((error: unknown) => this.error('[dump] Not written:', error instanceof Error ? error.message : error));
   }
 
   private reconnectTiming(): {
@@ -680,27 +768,6 @@ class BaseSocket extends Log implements GgeMetricsSocket {
       if (BaseSocket.satisfies(message.conditions.data, payload)) return message;
     }
     return undefined;
-  }
-
-  // A TCP socket closes with a 'hadError' boolean, a WebSocket with a close code
-  private static describeClose(code: unknown, reason: unknown): string {
-    if (typeof code !== 'number') return code ? 'connection lost after an error' : 'connection closed';
-    const text = reason ? reason.toString().trim() : '';
-    return text ? `closed by the game (${code}: ${text})` : `closed by the game (${code})`;
-  }
-
-  private static satisfies(expected: unknown, payload: JsonFramePayload): boolean {
-    if (expected === false) return true;
-    if (expected === true) return payload.body !== null;
-    if (expected === null || typeof expected !== 'object') {
-      return !payload.carriesObject && expected === payload.body;
-    }
-    return payload.carriesObject && HeadersUtilities.compareNestedHeaders(expected, payload.data);
-  }
-
-  private static takesErrorOf(message: PendingResponse, payload: JsonFramePayload): boolean {
-    const bodylessError = payload.body === null && payload.status !== 0 && !Number.isNaN(payload.status);
-    return bodylessError && message.errorCommands.includes(payload.command);
   }
 }
 

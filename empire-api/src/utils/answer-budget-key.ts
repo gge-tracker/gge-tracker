@@ -1,4 +1,4 @@
-const WIDE_AREA_SPAN = 25;
+export const WIDE_AREA_SPAN = 25;
 
 export function answerBudgetKey(command: string, messageHeaders: Record<string, unknown>): string {
   if (command !== 'gaa') return command;
