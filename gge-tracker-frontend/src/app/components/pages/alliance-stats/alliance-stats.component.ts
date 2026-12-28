@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
+import { AllianceMemberActivityComponent } from '@ggetracker-components/alliance-member-activity/alliance-member-activity.component';
 import { AllianceMemberFlowComponent } from '@ggetracker-components/alliance-member-flow/alliance-member-flow.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { DivisionBadgeComponent } from '@ggetracker-components/division-badge/division-badge.component';
@@ -59,6 +60,7 @@ import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
 import {
   LucideActivity,
   LucideBriefcaseConveyorBelt,
+  LucideCalendarCheck,
   LucideChartSpline,
   LucideDownload,
   LucideEarth,
@@ -198,6 +200,7 @@ const WHITESPACE = /\s/;
     DivisionBadgeComponent,
     ShareLinkComponent,
     LayeredSceneComponent,
+    AllianceMemberActivityComponent,
     AllianceMemberFlowComponent,
   ],
   standalone: true,
@@ -326,8 +329,10 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
   public progressCalcFinished = false;
   public progressCalcInProgress = false;
   public selectedTab: ISelectedTab = 'members';
+  public activityOpened = false;
   public readonly tabs: { key: ISelectedTab; label: string; icon: LucideIconData }[] = [
     { key: 'members', label: 'Membres', icon: LucideUsers },
+    { key: 'activity', label: 'Suivi des membres', icon: LucideCalendarCheck },
     { key: 'description', label: 'Description', icon: LucideScrollText },
     { key: 'movement', label: 'Arrivées et départs', icon: LucideBriefcaseConveyorBelt },
     { key: 'stats', label: 'Statistiques des joueurs', icon: LucideChartSpline },
@@ -881,6 +886,7 @@ export class AllianceStatsComponent extends GenericComponent implements OnInit, 
 
   public async changeTab(tab: ISelectedTab): Promise<void> {
     this.selectedTab = tab;
+    if (tab === 'activity') this.activityOpened = true;
     if ((tab === 'stats' || tab === 'progress') && !this.statsFinished && !this.statsInProgress) {
       this.statsInProgress = true;
       await this.loadDetailsEventPlayerStats();

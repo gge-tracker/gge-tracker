@@ -380,6 +380,26 @@
       <div class="description-history-empty mt-4">{{ 'Aucune modification trouvée' | translate }}</div>
     }
   </div>
+  <div [ngClass]="selectedTab === 'activity' ? 'd-block' : 'd-none'" class="alliances-stats-content pb-3 pt-3">
+    <div class="container">
+      <app-stats-panel
+        class="ps-painted panel-night"
+        [title]="'Suivi des membres' | translate"
+        [subtitle]="allianceName"
+        [bannerImage]="'/assets/site/header-members.webp'"
+        [style.--ps-head-position]="'center 60%'"
+      >
+        <div class="alliance-panel-body">
+          @if (activityOpened) {
+            <app-alliance-member-activity
+              [allianceId]="allianceId"
+              [allianceName]="allianceName"
+            />
+          }
+        </div>
+      </app-stats-panel>
+    </div>
+  </div>
   <div [ngClass]="selectedTab === 'movement' ? 'd-block' : 'd-none'" class="alliances-stats-content pb-3 pt-3">
     <div class="container">
       <app-stats-panel

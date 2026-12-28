@@ -3,8 +3,7 @@ import * as express from 'express';
 import * as pg from 'pg';
 import { RouteErrorMessagesEnum } from '../enums/errors.enums';
 import { ApiHelper } from '../helper/api-helper';
-import { VersionedCache } from '../helper/cache/versioned-cache';
-import { EventReadings } from '../helper/event-readings';
+import { EventOccurrence, EventOccurrences } from '../helper/event-occurrences';
 import { RankingUniverse } from '../helper/ranking-universe';
 import { RealtimeEvent, RealtimeEventCatalog } from '../helper/realtime-event-catalog';
 import {
@@ -24,12 +23,6 @@ interface ServerContext {
   code: string;
   olap: string;
   pool: pg.Pool;
-}
-
-interface Occurrence {
-  started_at: string;
-  ended_at: string;
-  readings: string[];
 }
 
 interface Reading {
@@ -100,13 +93,9 @@ function isWithin(value: number | null, min: number | null, max: number | null):
 
 const LIVE_TTL_SECONDS = 15;
 const STORED_TTL_SECONDS = 3600;
-const OCCURRENCES_TTL_SECONDS = 7 * 86_400;
 const PAST_TTL_SECONDS = 86_400;
 const PAGE_SIZE = 10;
 const LISTED_OCCURRENCES = 13;
-const OCCURRENCE_GAP_SECONDS = 86_400;
-// The fill runs hourly: an event whose last reading is older than this has ended
-const RUNNING_WINDOW_MS = 3 * 3600 * 1000;
 // A silent event the stored readings call ended is asked again at most this often, so a start still shows quickly
 const SILENT_RECHECK_SECONDS = 300;
 const MAX_NAME_LENGTH = 40;
@@ -191,7 +180,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       if (!filters) return;
       const page = ApiHelper.validatePageNumber(request.query.page);
       const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
-      const occurrences = await this.readOccurrences(clickhouse, context, event);
+      const occurrences = await this.readOccurrences(context, event);
       const current = occurrences[0];
       if (!current) {
         response.status(ApiHelper.HTTP_OK).send(this.emptyHourly(event));
@@ -225,8 +214,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
       if (!context) return;
       const event = this.eventOf(request, response, context);
       if (!event) return;
-      const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
-      const occurrences = await this.readOccurrences(clickhouse, context, event);
+      const occurrences = await this.readOccurrences(context, event);
       response.status(ApiHelper.HTTP_OK).send({
         event: event.slug,
         occurrences: occurrences.slice(0, LISTED_OCCURRENCES).map((occurrence) => ({
@@ -362,7 +350,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     name: string | null = null,
   ): Promise<Record<string, unknown>> {
     const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
-    const occurrences = await this.readOccurrences(clickhouse, context, event);
+    const occurrences = await this.readOccurrences(context, event);
     const current = occurrences[0];
     const ended = !current || !this.isRunning(current.ended_at);
     // A search is no proof: the game also stays silent for a name it does not rank
@@ -399,7 +387,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
   ): Promise<RankingRow[]> {
     const ids = rows.map((row) => Number(row[2].OID)).filter((id) => Number.isInteger(id) && id > 0);
     const clickhouse = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
-    const occurrences = await this.readOccurrences(clickhouse, context, event);
+    const occurrences = await this.readOccurrences(context, event);
     const [progress, past, tracked] = await Promise.all([
       this.readProgress(clickhouse, context, event, ids, occurrences[0] ?? null),
       this.readPast(clickhouse, context, event, ids, occurrences),
@@ -435,7 +423,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
   private static async hourlyPage(
     context: ServerContext,
     event: RealtimeEvent,
-    occurrences: Occurrence[],
+    occurrences: EventOccurrence[],
     participants: StoredParticipant[],
     filters: HourlyFilters,
     page: number,
@@ -488,7 +476,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     clickhouse: NodeClickHouseClient,
     context: ServerContext,
     event: RealtimeEvent,
-    occurrence: Occurrence,
+    occurrence: EventOccurrence,
     at: string,
   ): Promise<StoredParticipant[]> {
     const fillVersion = (await ApiHelper.redisClient.get(`fill-version:${context.server}`)) || '1';
@@ -563,7 +551,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     context: ServerContext,
     event: RealtimeEvent,
     ids: number[],
-    current: Occurrence | null,
+    current: EventOccurrence | null,
   ): Promise<Map<number, StoredProgress>> {
     if (ids.length === 0 || !current || !this.isRunning(current.ended_at)) return new Map();
     const result = await clickhouse.query({
@@ -606,7 +594,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     context: ServerContext,
     event: RealtimeEvent,
     ids: number[],
-    occurrences: Occurrence[],
+    occurrences: EventOccurrence[],
   ): Promise<Map<number, PlayerPast>> {
     const finished = occurrences.filter((occurrence) => !this.isRunning(occurrence.ended_at));
     const newest = finished[0];
@@ -640,7 +628,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     context: ServerContext,
     event: RealtimeEvent,
     ids: number[],
-    finished: Occurrence[],
+    finished: EventOccurrence[],
   ): Promise<Map<number, PlayerPast>> {
     const result = await clickhouse.query({
       query: `
@@ -673,42 +661,8 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     return past;
   }
 
-  private static async readOccurrences(
-    clickhouse: NodeClickHouseClient,
-    context: ServerContext,
-    event: RealtimeEvent,
-  ): Promise<Occurrence[]> {
-    const lastReadings = await EventReadings.lastByTable(context.server, context.olap);
-    const key = `realtime:${context.server}:${event.slug}:occurrences`;
-    return VersionedCache.remember(key, lastReadings[event.table] ?? 'none', OCCURRENCES_TTL_SECONDS, async () => {
-      const result = await clickhouse.query({
-        query: `
-          SELECT min(created_at) AS started_at, max(created_at) AS ended_at, groupArray(created_at) AS readings
-          FROM (
-            SELECT created_at,
-              sum(is_new_occurrence) OVER (ORDER BY created_at ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
-                AS occurrence
-            FROM (
-              SELECT created_at,
-                if(dateDiff('second', lagInFrame(created_at, 1, created_at) OVER (ORDER BY created_at ASC), created_at)
-                  > {gap:UInt32}, 1, 0) AS is_new_occurrence
-              FROM ${context.olap}.event_dates
-              WHERE table_name = {table:String}
-              ORDER BY created_at ASC
-            )
-          )
-          GROUP BY occurrence
-          ORDER BY started_at DESC
-        `,
-        query_params: { gap: OCCURRENCE_GAP_SECONDS, table: event.table },
-      });
-      const fetched = await this.rowsOf(result);
-      return fetched.map((row) => ({
-        started_at: this.toIso(row.started_at),
-        ended_at: this.toIso(row.ended_at),
-        readings: [...new Set((row.readings as string[]).map((at) => this.toIso(at)))].sort(),
-      }));
-    });
+  private static readOccurrences(context: ServerContext, event: RealtimeEvent): Promise<EventOccurrence[]> {
+    return EventOccurrences.list(context.server, context.olap, event);
   }
 
   private static async readLastReadings(
@@ -729,7 +683,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     return Object.fromEntries(fetched.map((row) => [row.table_name, this.toIso(row.read_at)]));
   }
 
-  private static describeOccurrence(occurrence: Occurrence): Record<string, unknown> {
+  private static describeOccurrence(occurrence: EventOccurrence): Record<string, unknown> {
     return {
       started_at: occurrence.started_at,
       ended_at: occurrence.ended_at,
@@ -751,7 +705,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
     };
   }
 
-  private static readingOf(occurrences: Occurrence[], requested: string): string | null {
+  private static readingOf(occurrences: EventOccurrence[], requested: string): string | null {
     const time = Date.parse(requested);
     if (Number.isNaN(time)) return null;
     const iso = new Date(time).toISOString();
@@ -873,7 +827,7 @@ export abstract class ApiRealtimeEvents implements ApiHelper {
   }
 
   private static isRunning(lastReading: string): boolean {
-    return Date.now() - Date.parse(lastReading) < RUNNING_WINDOW_MS;
+    return Date.now() - Date.parse(lastReading) < EventOccurrences.RUNNING_WINDOW_MS;
   }
 
   private static numberOrNull(value: unknown): number | null {

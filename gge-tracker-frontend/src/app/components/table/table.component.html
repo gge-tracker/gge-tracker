@@ -17,7 +17,7 @@
   }
   <div class="col-12 overflow-auto table-scroll">
     <div class="table-progress" [class.is-active]="dimmed()" aria-hidden="true"></div>
-    <table class="table-custom position-relative" [class.is-dimmed]="dimmed()" [class.is-settled]="settled()"
+    <table class="table-custom position-relative" [class.is-dimmed]="dimmed()" [class.is-settled]="settled()" [class.is-dense]="dense()"
       [attr.aria-busy]="isInLoading() ? 'true' : null">
       @if (columnWidths().length > 0) {
         <colgroup>
@@ -49,7 +49,7 @@
                 <span>{{ header[1] | translate }}</span>
               }
               @if (header[2] && iconCaptions()) {
-                <span class="header-icon-captioned">
+                <span class="header-icon-captioned" [attr.title]="dense() ? (header[1] | translate) : null">
                   <img [src]="header[2]" alt=""
                     [attr.width]="headerIconSize(header[2])?.width" [attr.height]="headerIconSize(header[2])?.height ?? 41" />
                   <span class="header-caption">{{ header[1] | translate }}</span>

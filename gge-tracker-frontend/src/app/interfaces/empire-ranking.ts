@@ -863,6 +863,49 @@ export interface ApiPlayerLiveLoot {
   } | null;
 }
 
+export interface ApiAllianceActivityWeek {
+  started_at: string;
+  ended_at: string;
+  running: boolean;
+  looters: number;
+  loot: number;
+}
+
+export interface ApiAllianceActivityEdition {
+  event: ApiRealtimeEventSlug;
+  started_at: string;
+  ended_at: string;
+  running: boolean;
+  eligible: number;
+  played: number;
+  points: number;
+}
+
+export interface ApiAllianceActivityMember {
+  player_id: string;
+  player_name: string;
+  alliance_rank: number | null;
+  level: number | null;
+  legendary_level: number | null;
+  might_current: number;
+  member_since: string | null;
+  might_gain_7d: number | null;
+  might_gain_30d: number | null;
+  last_gain_at: string | null;
+  loot: number[];
+  scores: (number | null)[];
+}
+
+export interface ApiAllianceActivity {
+  server: string;
+  alliance_id: string;
+  alliance_name: string;
+  as_of: string | null;
+  weeks: ApiAllianceActivityWeek[];
+  editions: ApiAllianceActivityEdition[];
+  members: ApiAllianceActivityMember[];
+}
+
 export interface ApiVicinity {
   server: string;
   server_code: string;
@@ -993,7 +1036,8 @@ export interface ApiUpdateAlliancePlayers {
   player_name: string | null;
 }
 
-export type ISelectedTab = 'movement' | 'description' | 'stats' | 'progress' | 'members' | 'movements' | 'health';
+export type ISelectedTab =
+  'movement' | 'description' | 'stats' | 'progress' | 'members' | 'movements' | 'health' | 'activity';
 
 export interface ApiGenericResponse {
   duration: string;

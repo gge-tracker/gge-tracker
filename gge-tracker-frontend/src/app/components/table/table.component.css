@@ -573,6 +573,51 @@
   z-index: 1;
 }
 
+.table-custom.is-dense thead th {
+  font-size: 12px;
+  padding: 10px 8px;
+}
+
+.table-custom.is-dense thead th:has(.sort .lucide-icon) {
+  padding-right: 24px;
+}
+
+::ng-deep #table-component .table-custom.is-dense td {
+  padding: 5px 6px;
+}
+
+.table-custom.is-dense thead th .sort .lucide-icon {
+  height: 18px;
+  width: 18px;
+}
+
+::ng-deep #table-component .table-custom.is-dense .cell-label {
+  -webkit-line-clamp: 3;
+}
+
+.table-custom.is-dense thead th .header-caption {
+  -webkit-line-clamp: 3;
+  letter-spacing: 0.02em;
+}
+
+@container tracker-table (min-width: 900px) and (max-width: 1139.98px) {
+  .table-custom.is-dense thead th {
+    padding: 10px 4px;
+  }
+
+  .table-custom.is-dense thead th:has(.sort .lucide-icon) {
+    padding-right: 20px;
+  }
+
+  .table-custom.is-dense thead th:not(.pointer) .header-caption {
+    display: none;
+  }
+
+  ::ng-deep #table-component .table-custom.is-dense td {
+    padding: 5px 3px;
+  }
+}
+
 @keyframes fadeInUp {
   0% {
     opacity: 0;

@@ -61,6 +61,7 @@ export class TableComponent {
   public isInLoading = input.required<boolean>();
   public headers = input.required<[string, string, string?, boolean?][]>();
   public iconCaptions = input<boolean>(false);
+  public dense = input<boolean>(false);
   public columnWidths = input<(string | null)[]>([]);
   public sortOutput = output<string>();
   public pageChange = output<number>();

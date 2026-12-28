@@ -1,8 +1,34 @@
 {
   "fixture": "f1398fb6a0354e1f",
   "server": "FR1",
-  "recordedAt": "2026-12-27T17:30:38.655Z",
+  "recordedAt": "2026-12-27T19:39:33.229Z",
   "entries": {
+    "GET alliance-activity": {
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2058,
+      "kind": "object",
+      "count": 8,
+      "keys": [
+        "alliance_id",
+        "alliance_name",
+        "as_of",
+        "editions",
+        "members",
+        "server",
+        "weeks"
+      ],
+      "rowKeys": [
+        "eligible",
+        "ended_at",
+        "event",
+        "played",
+        "points",
+        "running",
+        "started_at"
+      ],
+      "hash": "bfdf45fa1b0913d4"
+    },
     "GET alliance-by-id": {
       "status": 200,
       "contentType": "application/json",
@@ -492,7 +518,7 @@
     "GET docs": {
       "status": 200,
       "contentType": "application/json",
-      "bytes": 540031,
+      "bytes": 548248,
       "kind": "object",
       "count": 1,
       "keys": [
@@ -507,7 +533,7 @@
         "description",
         "url"
       ],
-      "hash": "c8ad2df6b6055819"
+      "hash": "8e996b0df282c13b"
     },
     "GET dungeons": {
       "status": 200,
@@ -1374,7 +1400,7 @@
     "GET og-release-notes-card": {
       "status": 200,
       "contentType": "image/jpeg",
-      "bytes": 68885,
+      "bytes": 68220,
       "kind": "binary"
     },
     "GET player-live-loot": {
@@ -1815,9 +1841,9 @@
     "GET release-notes": {
       "status": 200,
       "contentType": "application/json",
-      "bytes": 34156,
+      "bytes": 42983,
       "kind": "object",
-      "count": 17,
+      "count": 18,
       "keys": [
         "releases"
       ],
@@ -1828,7 +1854,7 @@
         "type",
         "version"
       ],
-      "hash": "62d5130f1fff462d"
+      "hash": "c0c1ecb66e40953b"
     },
     "GET rift-raid-alliance-analysis": {
       "status": 200,

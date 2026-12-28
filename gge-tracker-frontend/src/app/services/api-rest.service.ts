@@ -54,6 +54,7 @@ import {
   ApiBulkPlayersResponse,
   ApiAllianceSuggestion,
   ApiPlayerProfile,
+  ApiAllianceActivity,
   ApiVicinity,
   ApiMostViewedPlayersResponse,
   ApiPlayerLiveLoot,
@@ -1383,6 +1384,10 @@ export class ApiRestService {
 
   public async getPlayerVicinity(playerId: string, radius: number): Promise<ApiResponse<ApiVicinity>> {
     return this.apiFetch<ApiVicinity>(`${ApiRestService.apiUrl}players/${playerId}/vicinity?radius=${radius}`);
+  }
+
+  public async getAllianceActivity(allianceId: string | number): Promise<ApiResponse<ApiAllianceActivity>> {
+    return this.apiFetch<ApiAllianceActivity>(`${ApiRestService.apiUrl}alliances/${allianceId}/activity`);
   }
 
   public async getMostViewedPlayers(): Promise<ApiResponse<ApiMostViewedPlayersResponse>> {

@@ -9935,6 +9935,145 @@ publicRoutes.get('/players/:playerId/live-loot', routingInstance.getPlayerLiveLo
 publicRoutes.get('/alliances/:allianceId/profile', routingInstance.getAllianceProfile.bind(routingInstance));
 
 /**
+ * @swagger
+ * /alliances/{allianceId}/activity:
+ *   get:
+ *     summary: What each member of an alliance did lately
+ *     description: |
+ *       For every current member: the weekly loot, the might gained, the last time their loot or might rose, and their
+ *       score in the last five editions of each kingdom event. `loot` follows the order of `weeks` and `scores` the order
+ *       of `editions`. Everything is measured from `as_of`, the last stored reading, not from the current time.
+ *       A null score means that no point was recorded, which says nothing about support or defence. An edition that
+ *       ended before `member_since` is not counted as missed.
+ *     tags:
+ *       - Alliances
+ *     parameters:
+ *       - $ref: '#/components/parameters/AllianceId'
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The activity of the members, strongest first
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [server, alliance_id, alliance_name, as_of, weeks, editions, members]
+ *               properties:
+ *                 server:
+ *                   type: string
+ *                 alliance_id:
+ *                   type: string
+ *                 alliance_name:
+ *                   type: string
+ *                 as_of:
+ *                   type: string
+ *                   format: date-time
+ *                   nullable: true
+ *                   description: The last stored reading, null when the alliance has no member or no reading
+ *                 weeks:
+ *                   type: array
+ *                   description: The loot weeks, up to five, the current one first
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       started_at:
+ *                         type: string
+ *                         format: date-time
+ *                       ended_at:
+ *                         type: string
+ *                         format: date-time
+ *                       running:
+ *                         type: boolean
+ *                       looters:
+ *                         type: integer
+ *                         description: Current members who looted that week
+ *                       loot:
+ *                         type: integer
+ *                 editions:
+ *                   type: array
+ *                   description: The last five editions of each event, the most recent first
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       event:
+ *                         type: string
+ *                         enum: [nomad, samurai, bloodcrow, war-realms, berimond-kingdom]
+ *                       started_at:
+ *                         type: string
+ *                         format: date-time
+ *                       ended_at:
+ *                         type: string
+ *                         format: date-time
+ *                       running:
+ *                         type: boolean
+ *                       eligible:
+ *                         type: integer
+ *                         description: Current members who had joined before the edition ended
+ *                       played:
+ *                         type: integer
+ *                         description: Eligible members with a recorded score
+ *                       points:
+ *                         type: integer
+ *                         description: Sum of the scores of the eligible members
+ *                 members:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       player_id:
+ *                         type: string
+ *                       player_name:
+ *                         type: string
+ *                       alliance_rank:
+ *                         type: integer
+ *                         nullable: true
+ *                       level:
+ *                         type: integer
+ *                         nullable: true
+ *                       legendary_level:
+ *                         type: integer
+ *                         nullable: true
+ *                       might_current:
+ *                         type: integer
+ *                       member_since:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: When they joined, null when they were already a member when tracking began
+ *                       might_gain_7d:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: Null when the player was not tracked over the whole period
+ *                       might_gain_30d:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: Null when the player was not tracked over the whole period
+ *                       last_gain_at:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: Last reading where their loot or might rose, null when neither did in about a month
+ *                       loot:
+ *                         type: array
+ *                         items:
+ *                           type: integer
+ *                       scores:
+ *                         type: array
+ *                         items:
+ *                           type: integer
+ *                           nullable: true
+ *       '304':
+ *         description: The If-None-Match ETag still matches
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '404':
+ *         $ref: '#/components/responses/NotFound'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/alliances/:allianceId/activity', routingInstance.getAllianceActivity.bind(routingInstance));
+
+/**
  * @openapi
  * /seo/player/{playerId}:
  *   get:

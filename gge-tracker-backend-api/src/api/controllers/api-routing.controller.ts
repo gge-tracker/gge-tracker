@@ -21,6 +21,7 @@ import { ApiPlayers } from '../routes/api-players';
 import { ApiProfiles } from '../routes/api-profiles';
 import { ApiVicinity } from '../routes/api-vicinity';
 import { ApiLiveLoot } from '../routes/api-live-loot';
+import { ApiAllianceActivity } from '../routes/api-alliance-activity';
 import { ApiMostViewed } from '../routes/api-most-viewed';
 import { ApiSeo } from '../routes/api-seo';
 import { ApiChronicle } from '../routes/api-chronicle';
@@ -486,6 +487,10 @@ export class ApiRoutingController {
 
   public getPlayerProfile(request: express.Request, response: express.Response): void {
     void ApiProfiles.getPlayerProfile(request, response);
+  }
+
+  public getAllianceActivity(request: express.Request, response: express.Response): void {
+    void ApiAllianceActivity.getAllianceActivity(request, response);
   }
 
   public getPlayerVicinity(request: express.Request, response: express.Response): void {
