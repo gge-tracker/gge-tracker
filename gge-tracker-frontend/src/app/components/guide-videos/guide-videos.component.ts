@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
   input,
+  OnInit,
   signal,
   viewChild,
 } from '@angular/core';
@@ -24,7 +25,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[hidden]': 'videos().length === 0' },
 })
-export class GuideVideosComponent {
+export class GuideVideosComponent implements OnInit {
   public readonly discordUrl = 'https://discord.gg/eb6WSHQqYh';
   public readonly topics = input.required<readonly GuideTopic[]>();
   public readonly videos = computed(() => this.guideVideos.videosAbout(this.topics()));
@@ -39,7 +40,6 @@ export class GuideVideosComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
-    void this.guideVideos.load();
     effect((onCleanup) => {
       const list = this.list()?.nativeElement;
       this.videos();
@@ -48,6 +48,10 @@ export class GuideVideosComponent {
       observer.observe(list);
       onCleanup(() => observer.disconnect());
     });
+  }
+
+  public ngOnInit(): void {
+    void this.guideVideos.load();
   }
 
   public updateArrows(): void {

@@ -39,13 +39,13 @@ scan_source() {
 }
 
 dockerfile_of() {
-  if [ -f "$1/Dockerfile.prod" ]; then echo "$1/Dockerfile.prod"; else echo "$1/Dockerfile"; fi
+  if [[ -f "$1/Dockerfile.prod" ]]; then echo "$1/Dockerfile.prod"; else echo "$1/Dockerfile"; fi
 }
 
 scan_images() {
   local service image
   for service in "$@"; do
-    [ -f "$(dockerfile_of "$service")" ] || { echo "unknown service: $service" >&2; exit 64; }
+    [[ -f "$(dockerfile_of "$service")" ]] || { echo "unknown service: $service" >&2; exit 64; }
     image="security-check/$service:local"
     title "Image: $service"
     if docker build --pull --quiet -t "$image" -f "$(dockerfile_of "$service")" "$service"; then
@@ -67,16 +67,16 @@ scan_third_party() {
 }
 
 mode=${1:-source}
-[ "$#" -eq 0 ] || shift
+[[ "$#" -eq 0 ]] || shift
 case "$mode" in
   source) scan_source ;;
-  images) if [ "$#" -gt 0 ]; then scan_images "$@"; else scan_images "${SERVICES[@]}"; fi ;;
+  images) if [[ "$#" -gt 0 ]]; then scan_images "$@"; else scan_images "${SERVICES[@]}"; fi ;;
   third-party) scan_third_party ;;
   all) scan_source; scan_images "${SERVICES[@]}"; scan_third_party ;;
   *) sed -n '2,5s/^# //p' "$0" >&2; exit 64 ;;
 esac
 
-if [ "${#failures[@]}" -gt 0 ]; then
+if [[ "${#failures[@]}" -gt 0 ]]; then
   printf '\n\033[31m✗ %s\033[0m\n' "${failures[@]}"
   exit 1
 fi

@@ -27,7 +27,7 @@ ok "docker, docker compose and python3 found"
 
 random_secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 
-if [ -f .env ]; then
+if [[ -f .env ]]; then
   ok ".env exists, left alone"
 else
   cp .env.example .env
@@ -38,7 +38,7 @@ else
   made ".env from .env.example, with random database passwords"
 fi
 
-if [ -f gge-tracker-backend-api/config/servers.xml ]; then
+if [[ -f gge-tracker-backend-api/config/servers.xml ]]; then
   ok "servers.xml exists, left alone"
 else
   cp gge-tracker-backend-api/config/servers.example.xml gge-tracker-backend-api/config/servers.xml
@@ -48,21 +48,21 @@ fi
 for file in instances credentials; do
   for variant in "" _gbl; do
     target="empire-api/src/config/${file}${variant}.json"
-    if [ ! -f "$target" ]; then
+    if [[ ! -f "$target" ]]; then
       cp "empire-api/src/config/${file}.example.json" "$target"
       made "${target} from its example (only read by the real bridge)"
     fi
   done
 done
 
-if [ -d gge-tracker-backend-api/dist ]; then
+if [[ -d gge-tracker-backend-api/dist ]]; then
   ok "gge-tracker-backend-api/dist exists, left alone"
 else
   mkdir gge-tracker-backend-api/dist
   made "gge-tracker-backend-api/dist"
 fi
 
-if [ -e gge-tracker-internal-scraping/.env ]; then
+if [[ -e gge-tracker-internal-scraping/.env ]]; then
   ok "gge-tracker-internal-scraping/.env exists, left alone"
 else
   ln -s ../.env gge-tracker-internal-scraping/.env
@@ -76,7 +76,7 @@ else
   made "docker network 'backend'"
 fi
 
-if [ -d "$I18N_DIR" ]; then
+if [[ -d "$I18N_DIR" ]]; then
   ok "translations found in ${I18N_DIR}"
 elif command -v git >/dev/null; then
   git clone --quiet --depth 1 "$I18N_REPOSITORY" "$I18N_DIR"

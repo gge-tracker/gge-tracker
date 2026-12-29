@@ -1571,6 +1571,7 @@ export const CATALOG: Endpoint[] = [
   },
   {
     id: 'release-notes',
+    snapshot: 'fields',
     method: 'GET',
     scope: 'public',
     path: () => '/release-notes',

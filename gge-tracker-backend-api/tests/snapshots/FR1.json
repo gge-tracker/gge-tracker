@@ -1,7 +1,7 @@
 {
   "fixture": "f1398fb6a0354e1f",
   "server": "FR1",
-  "recordedAt": "2026-12-27T19:39:33.229Z",
+  "recordedAt": "2026-12-29T21:01:53.387Z",
   "entries": {
     "GET alliance-activity": {
       "status": 200,
@@ -1841,9 +1841,8 @@
     "GET release-notes": {
       "status": 200,
       "contentType": "application/json",
-      "bytes": 42983,
+      "bytes": 0,
       "kind": "object",
-      "count": 18,
       "keys": [
         "releases"
       ],
@@ -1853,8 +1852,7 @@
         "items",
         "type",
         "version"
-      ],
-      "hash": "c0c1ecb66e40953b"
+      ]
     },
     "GET rift-raid-alliance-analysis": {
       "status": 200,

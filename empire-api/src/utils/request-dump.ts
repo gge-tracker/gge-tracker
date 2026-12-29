@@ -29,6 +29,13 @@ function fileName({ kind, account, atMs }: RequestDump): string {
   return `${at}_${account.replaceAll(/[^\w-]/g, '_')}_${kind}.json.gz`;
 }
 
+function pathInside(directory: string, name: string): string {
+  const root = path.resolve(directory);
+  const file = path.resolve(root, name);
+  if (!file.startsWith(root + path.sep)) throw new Error('Refusing a request dump outside its directory');
+  return file;
+}
+
 async function pruneNearMisses(directory: string): Promise<void> {
   const files = await readdir(directory);
   const nearMisses = files.filter((file) => file.endsWith('_near-miss.json.gz')).toSorted();
@@ -39,7 +46,7 @@ export async function writeRequestDump(dump: RequestDump): Promise<string | null
   const directory = dumpDirectory();
   if (!directory) return null;
   await mkdir(directory, { recursive: true });
-  const file = path.join(directory, fileName(dump));
+  const file = pathInside(directory, fileName(dump));
   await writeFile(`${file}.tmp`, await compress(JSON.stringify(dump)));
   await rename(`${file}.tmp`, file);
   if (dump.kind === 'near-miss') await pruneNearMisses(directory);

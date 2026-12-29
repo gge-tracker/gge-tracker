@@ -9,19 +9,19 @@ MIGRATIONS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 apply_postgres_migrations() {  # <database>
   local migration
   for migration in "$MIGRATIONS_DIR"/*.postgres.sql; do
-    [ -e "$migration" ] || continue
+    [[ -e "$migration" ]] || continue
     psql_as -d "$1" -q -v ON_ERROR_STOP=1 -f - < "$migration"
   done
 }
 
 ch_migration() {  # <file> [clickhouse-client args...]
   local file="$MIGRATIONS_DIR/$1"; shift
-  [ -f "$file" ] || return 0
+  [[ -f "$file" ]] || return 0
   ch_client --multiquery "$@" < "$file"
 }
 
 ch_has_column() {  # <database> <table> <column>
-  [ "$(ch_client --query "SELECT count() FROM system.columns WHERE database = '$1' AND table = '$2' AND name = '$3'")" != 0 ]
+  [[ "$(ch_client --query "SELECT count() FROM system.columns WHERE database = '$1' AND table = '$2' AND name = '$3'")" != 0 ]]
 }
 
 apply_clickhouse_migrations() {  # <database>

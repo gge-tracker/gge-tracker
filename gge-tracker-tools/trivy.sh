@@ -6,13 +6,13 @@ set -euo pipefail
 TRIVY_VERSION=v0.77.0
 TRIVY_SHA256=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
 
-if [ "$(uname -s)-$(uname -m)" != "Linux-x86_64" ]; then
+if [[ "$(uname -s)-$(uname -m)" != "Linux-x86_64" ]]; then
   echo "trivy.sh only supports Linux x86_64 (WSL included)" >&2
   exit 1
 fi
 
 install_dir="${XDG_CACHE_HOME:-$HOME/.cache}/gge-tracker/trivy-${TRIVY_VERSION}-${TRIVY_SHA256:0:12}"
-if [ ! -x "$install_dir/trivy" ]; then
+if [[ ! -x "$install_dir/trivy" ]]; then
   download_dir=$(mktemp -d)
   trap 'rm -rf "$download_dir"' EXIT
   curl -fsSL --proto '=https' --retry 3 -o "$download_dir/trivy.tar.gz" \

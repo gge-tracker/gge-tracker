@@ -63,7 +63,7 @@ export abstract class ProfilePopularity {
   }
 
   private static refresh(): Promise<void> {
-    if (!this.loading && Date.now() < this.retryAt) return Promise.resolve();
+    if (this.loading === null && Date.now() < this.retryAt) return Promise.resolve();
     this.loading ??= this.load().finally(() => (this.loading = null));
     return this.loading;
   }
