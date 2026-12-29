@@ -7,12 +7,12 @@
 //
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
+import { resetSettleLeftMs } from './game-schedule';
 import { LootReset, lootWeekEnd, lootWeekStart } from './loot-reset';
 
 const MINUTE_MS = 60_000;
 
 export const PAUSE_BEFORE_RESET_MS = 5 * MINUTE_MS;
-export const PAUSE_AFTER_RESET_MS = 5 * MINUTE_MS;
 export const RESET_MARGIN_MS = 3 * MINUTE_MS;
 export const OLD_WEEK_CHECK_MS = 120 * MINUTE_MS;
 
@@ -23,7 +23,7 @@ export function mayHoldOldWeek(at: number, reset: LootReset | null): boolean {
 export function mayStartLootRead(at: number, reset: LootReset | null): boolean {
   if (reset === null) return true;
   const weekStart = lootWeekStart(at, reset);
-  return at - weekStart >= PAUSE_AFTER_RESET_MS && lootWeekEnd(weekStart, reset) - at > PAUSE_BEFORE_RESET_MS;
+  return resetSettleLeftMs(at, reset) === 0 && lootWeekEnd(weekStart, reset) - at > PAUSE_BEFORE_RESET_MS;
 }
 
 export function endedBeforeReset(startedAt: number, finishedAt: number, reset: LootReset | null): boolean {

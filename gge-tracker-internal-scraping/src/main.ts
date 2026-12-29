@@ -36,6 +36,7 @@ import Utils from './utils';
 import { isSocketDown, readBridgeStatus, reportDisconnectedAccount, zoneOf } from './bridge-status';
 import { LootReading, LootReadingKind, lootCounterValue, unwrapLootRun } from './loot-counter';
 import { LootReset, lootWeekStart } from './loot-reset';
+import { resetSettleLeftMs } from './game-schedule';
 import { castleMovements } from './castle-movements';
 import { PLAYERS_WRITE_LOCK_KEY, PLAYERS_WRITE_LOCK_PARAMETER } from './players-write-lock';
 import { isCapture } from './monthly-resets';
@@ -1190,6 +1191,7 @@ export class GenericFetchAndSaveBackend {
       await this.closePool();
       return false;
     }
+    await this.waitForLootReset();
     const start = new Date();
     let playersWriteLock: pg.Client | null = null;
     try {
@@ -3921,6 +3923,13 @@ export class GenericFetchAndSaveBackend {
       await this.sleep(this.FILL_BRIDGE_POLL_MS);
     }
     return !isSocketDown(await readBridgeStatus(this.BASE_API_URL), zone);
+  }
+
+  private async waitForLootReset(): Promise<void> {
+    const left = resetSettleLeftMs(Date.now(), this.resolveLootReset());
+    if (left === 0) return;
+    Utils.logMessage(` [info] The weekly loot reset is under way, the fill starts in ${Math.ceil(left / 1000)}s`);
+    await this.sleep(left);
   }
 
   private async fetchFirstRankingPage(lt: number, levelCategory: number, sv: number): Promise<any> {

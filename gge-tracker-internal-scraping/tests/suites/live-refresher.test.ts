@@ -13,7 +13,8 @@ import { describe, it } from 'node:test';
 
 import { FillStarted } from '../../src/fill-state';
 import { MAX_PASS_MS } from '../../src/live-refresher';
-import { PAUSE_AFTER_RESET_MS, PAUSE_BEFORE_RESET_MS } from '../../src/live-reset-window';
+import { RESET_SETTLE_MS } from '../../src/game-schedule';
+import { PAUSE_BEFORE_RESET_MS } from '../../src/live-reset-window';
 import { LOOT_COUNTER_RANGE } from '../../src/loot-counter';
 import { parseLootReset } from '../../src/loot-reset';
 import { HOUR, HourlyFill, MINUTE, Rig, SERVER, World, rig } from '../harness/live-world';
@@ -109,7 +110,7 @@ describe('light read: the weekly reset, worst cases', () => {
     ['2 minutes early', -2 * MINUTE],
   ] as const) {
     it(`never mixes two weeks when the host clock is ${label}`, async () => {
-      for (let offset = -10 * MINUTE; offset <= 10 * MINUTE; offset += 20_000) {
+      for (let offset = -10 * MINUTE; offset <= 14 * MINUTE; offset += 20_000) {
         const bench = filled(RESET - 40 * MINUTE);
         hourlyFinals(bench, 1);
         bench.world.players.forEach((player) => (player.loot = 2 * BILLION));
@@ -135,7 +136,7 @@ describe('light read: the weekly reset, worst cases', () => {
     const bench = filled(RESET - 60 * MINUTE);
     bench.world.players.forEach((player) => (player.loot = 3 * BILLION));
     hourlyFinals(bench, 3 * BILLION);
-    bench.world.now = RESET + PAUSE_AFTER_RESET_MS;
+    bench.world.now = RESET + RESET_SETTLE_MS;
     assert.equal(await bench.refresh(), 'done');
     assert.equal(bench.store.live.length, 0);
     bench.world.players.forEach((player) => (player.loot = 50_000_000));
@@ -149,7 +150,7 @@ describe('light read: the weekly reset, worst cases', () => {
     const bench = filled(RESET - 60 * MINUTE);
     hourlyFinals(bench, 100_000);
     bench.world.players.forEach((player) => (player.loot = 100_000));
-    bench.world.now = RESET + 6 * MINUTE;
+    bench.world.now = RESET + 11 * MINUTE;
     await bench.refresh();
     assert.equal(bench.store.live.length, 0);
   });
@@ -159,7 +160,7 @@ describe('light read: the weekly reset, worst cases', () => {
     bench.world.players.forEach((player) => (player.loot = 3 * BILLION));
     hourlyFinals(bench, 3 * BILLION);
     bench.world.players.forEach((player) => (player.loot = player.id <= 3 ? 3 * BILLION : 1000));
-    bench.world.now = RESET + 6 * MINUTE;
+    bench.world.now = RESET + 11 * MINUTE;
     await bench.refresh();
     assert.deepEqual(new Set(bench.store.live.map((row) => row.point)), new Set([1000]));
     assert.equal(bench.store.live.length, 57);
@@ -169,7 +170,7 @@ describe('light read: the weekly reset, worst cases', () => {
     const bench = filled(RESET - 60 * MINUTE);
     hourlyFinals(bench, 100_000);
     bench.world.players.forEach((player) => (player.loot = player.id === 1 ? 9_000_000 : 500));
-    bench.world.now = RESET + 6 * MINUTE;
+    bench.world.now = RESET + 11 * MINUTE;
     await bench.refresh();
     assert.equal(bench.store.lastLive(1)!.point, 9_000_000);
   });
@@ -177,7 +178,7 @@ describe('light read: the weekly reset, worst cases', () => {
   it('is not an error when nobody looted yet, and still updates castles', async () => {
     const bench = filled(RESET - 60 * MINUTE);
     bench.world.resetLoot();
-    bench.world.now = RESET + 6 * MINUTE;
+    bench.world.now = RESET + 11 * MINUTE;
     bench.world.players.get(1)!.castles = [[900, 900, 1]];
     assert.equal(await bench.refresh(), 'done');
     assert.equal(bench.db.movements.length, 1);
@@ -214,7 +215,7 @@ describe('light read: the weekly reset, worst cases', () => {
         bench.world.now = reset + 2 * MINUTE;
         await bench.refresh();
         assert.equal(bench.store.live.length, 40, `${zone} during the pause`);
-        bench.world.now = reset + 8 * MINUTE;
+        bench.world.now = reset + 11 * MINUTE;
         await bench.refresh();
         assert.equal(bench.store.live.length, 80, `${zone} after`);
         assert.equal(bench.store.lastLive(1)!.point, 70_000);

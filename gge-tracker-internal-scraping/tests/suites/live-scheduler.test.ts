@@ -205,3 +205,20 @@ describe('live scheduler: the cycle', () => {
     });
   }
 });
+
+describe('live scheduler: the nightly restart of the game', () => {
+  it('starts no read from 02:27 to 02:35 UTC, then reads at once', async () => {
+    const bench = new Bench(['FR1']);
+    const night = Date.UTC(2026, 11, 29, 2, 0);
+    for (const minute of [27, 30, 34]) await bench.at(night + minute * MINUTE);
+    assert.equal(bench.started.length, 0);
+    await bench.at(night + 35 * MINUTE);
+    assert.deepEqual(bench.startsOf('FR1'), [night + 35 * MINUTE]);
+  });
+
+  it('still reads right before the pause', async () => {
+    const bench = new Bench(['FR1']);
+    await bench.at(Date.UTC(2026, 11, 29, 2, 26, 59));
+    assert.equal(bench.started.length, 1);
+  });
+});

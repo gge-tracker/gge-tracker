@@ -8,6 +8,8 @@
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
 
+import { isNightlyRestart } from './game-schedule';
+
 const MINUTE_MS = 60_000;
 
 export const READ_SHARE = 5;
@@ -52,6 +54,7 @@ export class LiveScheduler<T extends ScheduledServer> {
   ) {}
 
   public async tick(): Promise<void> {
+    if (isNightlyRestart(this.steps.now())) return;
     const servers = this.steps.servers();
     if (servers === null) return;
     this.forgetRemoved(servers);

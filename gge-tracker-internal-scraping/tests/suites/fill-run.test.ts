@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { parseLootReset } from '../../src/loot-reset';
 import { fixtures, ranking } from '../harness/fixtures';
 import { pgError } from '../harness/fake-postgres';
 import { withLogSpy } from '../harness/log-spy';
@@ -263,5 +264,34 @@ describe('executeFillInOrder, when the bridge socket is down', () => {
       assert.equal(sandbox.bridge.statusReads, 1);
       assert.ok(parameterTrail(sandbox).some(([name]) => name === 'might'));
     });
+  });
+});
+
+describe('executeFillInOrder: the weekly loot reset', () => {
+  const PARIS_MIDNIGHT = Date.UTC(2026, 11, 27, 23, 0);
+
+  async function waitBefore(at: number): Promise<number[]> {
+    const waits: number[] = [];
+    await withSandbox({ now: new Date(at) }, async (sandbox) => {
+      serveQuietHour(sandbox);
+      sandbox.setState('lootReset', parseLootReset('Europe/Paris', 'MON 00:00'));
+      sandbox.setState('sleep', async (ms: number) => {
+        assert.equal(sandbox.db.queries.length, 0, 'the players lock is not held while waiting');
+        waits.push(ms);
+      });
+      sandbox.setState('holdPlayersWriteLock', async () => {
+        throw new Error('stop here');
+      });
+      await sandbox.backend.executeFillInOrder().catch(() => undefined);
+    });
+    return waits;
+  }
+
+  it('waits until 10 minutes after the reset before it reads anything', async () => {
+    assert.deepEqual(await waitBefore(PARIS_MIDNIGHT + 2 * 60_000), [8 * 60_000]);
+  });
+
+  it('does not wait at any other hour', async () => {
+    for (const minutes of [-10, 10, 62]) assert.deepEqual(await waitBefore(PARIS_MIDNIGHT + minutes * 60_000), []);
   });
 });

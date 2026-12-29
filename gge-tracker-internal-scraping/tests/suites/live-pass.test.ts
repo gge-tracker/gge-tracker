@@ -47,14 +47,14 @@ function pass(overrides: Partial<LivePassSteps> = {}, times: number[] = [RESET -
 }
 
 describe('live pass: the weekly loot reset', () => {
-  it('does not start a loot read from 5 minutes before the reset to 5 minutes after it', () => {
+  it('does not start a loot read from 5 minutes before the reset to 10 minutes after it', () => {
     for (const [offset, allowed] of [
       [-6 * MINUTE, true],
       [-5 * MINUTE, false],
       [-2 * MINUTE, false],
       [0, false],
-      [4 * MINUTE, false],
-      [5 * MINUTE, true],
+      [9 * MINUTE, false],
+      [10 * MINUTE, true],
     ] as const) {
       assert.equal(mayStartLootRead(RESET + offset, PARIS), allowed, `${offset / MINUTE} min`);
     }
