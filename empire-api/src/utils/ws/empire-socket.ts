@@ -1,7 +1,11 @@
 import { BaseSocket, GgeServerType, SocketState } from './base-socket.js';
 import { GgeEmpireSocketImpl } from './gge-socket-impl.js';
 
+const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
+
 class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
+  private loginRetryTimeout: NodeJS.Timeout | undefined;
+
   constructor(
     url: string,
     serverHeader: string,
@@ -71,6 +75,11 @@ class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
     }
   }
 
+  public override kill(): void {
+    clearTimeout(this.loginRetryTimeout);
+    super.kill();
+  }
+
   /**
    * Reacts to a login the game refused
    *
@@ -125,9 +134,10 @@ class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
     }
   }
 
-  private restartAfter(delayMilliseconds: number, message: string): void {
+  private restartAfter(requestedDelayMs: number, message: string): void {
+    const delayMilliseconds = Math.min(requestedDelayMs, MAX_TIMER_DELAY_MS);
     this.noteNextAttempt(delayMilliseconds);
-    setTimeout(() => {
+    this.loginRetryTimeout = setTimeout(() => {
       this.log(message);
       this.socketState = SocketState.CONNECTING;
       this.reconnect = true;
