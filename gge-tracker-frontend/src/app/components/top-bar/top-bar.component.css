@@ -75,10 +75,6 @@ a:visited {
   outline: none;
 }
 
-.about-btn {
-  border-radius: 10px;
-}
-
 .discord-badge {
   background: #5865f2;
   border-radius: 10px;
@@ -90,12 +86,6 @@ a:visited {
   position: absolute;
   right: -15px;
   top: -8px;
-}
-
-.divider {
-  background: rgba(255,255,255,0.08);
-  height: 24px;
-  width: 1px;
 }
 
 .flex {
@@ -467,10 +457,6 @@ a:visited {
 }
 
 @media (max-width: 480px) {
-  .about-btn, .github-btn, .api-btn {
-    display: none !important;
-  }
-
   .lang-dropdown {
     left: 0.75rem;
     right: 0.75rem;
@@ -489,8 +475,10 @@ a:visited {
     height: 32px;
     width: 32px;
   }
+}
 
-  .topbar .divider {
+@media (max-width: 380px) {
+  .topbar-brand {
     display: none;
   }
 }
@@ -509,6 +497,12 @@ a:visited {
   }
 }
 
+@media (max-width: 340px) {
+  .lang-code {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
   .search-wrapper {
     display: none !important;
@@ -516,6 +510,10 @@ a:visited {
 }
 
 @media (max-width: 575.98px) {
+  .discord-entry {
+    display: none;
+  }
+
   .sidebar-btn,
   .topbar-actions .action-icon {
     min-height: 44px;
@@ -530,8 +528,4 @@ a:visited {
 
 .topbar-actions .fa-discord {
   width: 1.25em;
-}
-
-.topbar-actions .fa-github {
-  width: 0.97em;
 }

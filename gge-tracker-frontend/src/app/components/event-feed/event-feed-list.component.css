@@ -1,0 +1,148 @@
+:host {
+  display: block;
+}
+
+.feed {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: var(--feed-columns, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+:host(.is-cascading) .feed-item {
+  animation: feed-item-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(40ms + var(--entry-index) * 28ms);
+}
+
+.feed-entry {
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  color: #f4f4f5;
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-content: center;
+  height: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  text-align: start;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+}
+
+.feed-entry.is-unread {
+  background: rgba(251, 191, 36, 0.06);
+  border-color: rgba(251, 191, 36, 0.2);
+}
+
+.feed-entry:hover,
+.feed-entry:focus-visible {
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+.feed-entry:active {
+  transform: scale(0.985);
+}
+
+.feed-entry:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+.feed-icon {
+  grid-row: 1 / span 2;
+  object-fit: contain;
+}
+
+.feed-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.feed-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.feed-detail,
+.feed-winner {
+  align-items: baseline;
+  color: #a1a1aa;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  gap: 0 0.45rem;
+}
+
+.feed-status {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.feed-status--start {
+  color: #4ade80;
+}
+
+.feed-winner {
+  flex-wrap: nowrap;
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+.feed-winner .fa-trophy {
+  color: #fbbf24;
+  font-size: 0.7rem;
+}
+
+.feed-winner-name {
+  color: #f4f4f5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-winner-score {
+  font-variant-numeric: tabular-nums;
+}
+
+.feed-time {
+  align-items: center;
+  align-self: start;
+  color: #94a3b8;
+  display: flex;
+  font-size: 0.75rem;
+  gap: 6px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.feed-dot {
+  background: #fbbf24;
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+
+@keyframes feed-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.is-cascading) .feed-item {
+    animation: none;
+  }
+
+  .feed-entry {
+    transition: none;
+  }
+}

@@ -6,6 +6,7 @@ import {
   LucideArrowLeftRight as ArrowLeftRightData,
   LucideArrowRight as ArrowRightData,
   LucideArrowUpRight as ArrowUpRightData,
+  LucideBell as BellData,
   LucideBriefcaseConveyorBelt as BriefcaseConveyorBeltData,
   LucideCalendarCheck as CalendarCheckData,
   LucideCalendarDays as CalendarDaysData,
@@ -23,7 +24,6 @@ import {
   LucideCircleCheck as CircleCheckData,
   LucideCircleX as CircleXData,
   LucideClock as ClockData,
-  LucideCodeXml as CodeXmlData,
   LucideDownload as DownloadData,
   LucideEarth as EarthData,
   LucideEraser as EraserData,
@@ -67,6 +67,7 @@ export const LucideArrowDown01 = ArrowDown01Data as LucideIconData;
 export const LucideArrowLeftRight = ArrowLeftRightData as LucideIconData;
 export const LucideArrowRight = ArrowRightData as LucideIconData;
 export const LucideArrowUpRight = ArrowUpRightData as LucideIconData;
+export const LucideBell = BellData as LucideIconData;
 export const LucideBriefcaseConveyorBelt = BriefcaseConveyorBeltData as LucideIconData;
 export const LucideCalendarCheck = CalendarCheckData as LucideIconData;
 export const LucideCalendarDays = CalendarDaysData as LucideIconData;
@@ -84,7 +85,6 @@ export const LucideCircle = CircleData as LucideIconData;
 export const LucideCircleCheck = CircleCheckData as LucideIconData;
 export const LucideCircleX = CircleXData as LucideIconData;
 export const LucideClock = ClockData as LucideIconData;
-export const LucideCodeXml = CodeXmlData as LucideIconData;
 export const LucideDownload = DownloadData as LucideIconData;
 export const LucideEarth = EarthData as LucideIconData;
 export const LucideEraser = EraserData as LucideIconData;

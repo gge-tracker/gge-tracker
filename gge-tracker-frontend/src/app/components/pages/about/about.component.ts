@@ -33,7 +33,6 @@ export class AboutComponent extends GenericComponent implements OnInit {
   public version = '';
   public shortVersion = '';
   public dateVersion = '';
-  public currentYear = new Date().getFullYear();
   public translatedIntro1 = '';
   public contribs: Contributor[] = [];
   public lanes: ContributorLane[] = [];

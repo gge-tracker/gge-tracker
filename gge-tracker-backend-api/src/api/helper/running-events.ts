@@ -14,7 +14,7 @@ export interface RunningEventsState {
  */
 export abstract class RunningEvents {
   public static readonly OUTER_REALMS_WINDOW_MINUTES = 10;
-  private static readonly TOURNAMENT_WINDOW_HOURS = 3;
+  public static readonly TOURNAMENT_WINDOW_HOURS = 3;
   private static readonly CACHE_TTL_SECONDS = 60;
   private static readonly READ_TIMEOUT_MS = 2000;
 

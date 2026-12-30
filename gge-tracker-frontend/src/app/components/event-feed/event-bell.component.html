@@ -1,0 +1,38 @@
+<button #toggleButton type="button" class="bell" (click)="toggle()" [class.is-open]="isOpen()"
+  aria-haspopup="dialog" aria-controls="event-feed-panel" [attr.aria-expanded]="isOpen()"
+  [attr.aria-label]="'event-feed.title' | translate" [title]="'event-feed.title' | translate">
+  <app-icon
+    name="Bell"
+    class="bell-icon"
+    [class.is-ringing]="isOpen() && freshIds().size > 0"
+    [size]="19"
+  />
+  @if (unreadCount() > 0) {
+    <span class="bell-badge" animate.enter="bell-badge--entering" animate.leave="bell-badge--leaving">{{ unreadCount() }}</span>
+  }
+</button>
+
+@defer (when isOpen(); prefetch on idle) {
+  @if (isOpen()) {
+    <div class="bell-panel" id="event-feed-panel" role="dialog" [attr.aria-label]="'event-feed.title' | translate"
+      [style.--bell-inset.px]="bellInset()" animate.enter="bell-panel--entering" animate.leave="bell-panel--leaving">
+      <p class="bell-title">{{ 'event-feed.title' | translate }}</p>
+      @if (feed.items(); as items) {
+        @if (items.length > 0) {
+          <app-event-feed-list
+            class="bell-list is-cascading"
+            [limit]="maxEntries"
+            [unreadIds]="freshIds()"
+            (opened)="close()"
+          />
+        } @else {
+          <p class="bell-message">{{ 'event-feed.empty' | translate }}</p>
+        }
+      } @else if (feed.hasFailed()) {
+        <p class="bell-message">{{ 'home.unavailable' | translate }}</p>
+      } @else {
+        <p class="bell-message">{{ 'home.loading' | translate }}</p>
+      }
+    </div>
+  }
+}

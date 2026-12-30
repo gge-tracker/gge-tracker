@@ -39,6 +39,8 @@
 
 #main {
   animation: main-fade-in 600ms ease-out;
+  flex: 1 0 auto;
+  min-height: calc(100vh - var(--topbar-h, 72px));
 }
 
 @keyframes main-fade-in {

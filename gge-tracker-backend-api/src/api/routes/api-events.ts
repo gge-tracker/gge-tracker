@@ -1621,6 +1621,35 @@ export abstract class ApiEvents implements ApiHelper {
     }
   }
 
+  public static async readEventWinners(
+    eventPgDbpool: pg.Pool,
+    entries: { type: string; event_num: number }[],
+    game: EventGame,
+  ): Promise<Map<string, EventWinner>> {
+    const winners = new Map<string, EventWinner>();
+    for (const tablePrefix of Object.values(EVENT_TABLE_PREFIXES)) {
+      const eventNumbers = entries.filter((entry) => entry.type === tablePrefix).map((entry) => entry.event_num);
+      if (eventNumbers.length === 0) continue;
+      const { rows } = await eventPgDbpool.query<EventWinnerRow>(
+        `SELECT DISTINCT ON (event_num) event_num, player_id, player_name, server, point
+          FROM ${tablePrefix}_ranking
+          WHERE event_num = ANY($1::int[]) AND rank = 1
+          ORDER BY event_num, point DESC`,
+        [eventNumbers],
+      );
+      for (const row of rows) {
+        const code = row.player_id ? EventGames.serverOfSuffix(row.server, game)?.code : undefined;
+        winners.set(`${tablePrefix}:${row.event_num}`, {
+          player_id: code ? `${row.player_id}${code}` : null,
+          player_name: row.player_name,
+          server: row.server,
+          point: row.point,
+        });
+      }
+    }
+    return winners;
+  }
+
   /**
    * Builds the empty payload returned when no stormy isles entry matches the request
    * @param page requested page number
@@ -2346,34 +2375,5 @@ export abstract class ApiEvents implements ApiHelper {
         return Number(row.event_num);
     }
     return null;
-  }
-
-  private static async readEventWinners(
-    eventPgDbpool: pg.Pool,
-    entries: { type: string; event_num: number }[],
-    game: EventGame,
-  ): Promise<Map<string, EventWinner>> {
-    const winners = new Map<string, EventWinner>();
-    for (const tablePrefix of Object.values(EVENT_TABLE_PREFIXES)) {
-      const eventNumbers = entries.filter((entry) => entry.type === tablePrefix).map((entry) => entry.event_num);
-      if (eventNumbers.length === 0) continue;
-      const { rows } = await eventPgDbpool.query<EventWinnerRow>(
-        `SELECT DISTINCT ON (event_num) event_num, player_id, player_name, server, point
-          FROM ${tablePrefix}_ranking
-          WHERE event_num = ANY($1::int[]) AND rank = 1
-          ORDER BY event_num, point DESC`,
-        [eventNumbers],
-      );
-      for (const row of rows) {
-        const code = row.player_id ? EventGames.serverOfSuffix(row.server, game)?.code : undefined;
-        winners.set(`${tablePrefix}:${row.event_num}`, {
-          player_id: code ? `${row.player_id}${code}` : null,
-          player_name: row.player_name,
-          server: row.server,
-          point: row.point,
-        });
-      }
-    }
-    return winners;
   }
 }

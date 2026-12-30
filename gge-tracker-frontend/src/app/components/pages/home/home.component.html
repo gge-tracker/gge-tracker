@@ -241,6 +241,8 @@
       </article>
     </div>
 
+    <ng-container [ngTemplateOutlet]="eventNews" />
+
     <div class="home-panels">
       <section class="home-card home-panel" aria-labelledby="home-events-title">
         <header class="home-card-header">
@@ -431,6 +433,10 @@
     </div>
   }
 
+  @if (!meView() && !(loading() && follow.me())) {
+    <ng-container [ngTemplateOutlet]="eventNews" />
+  }
+
   @if (!loading() && (meView() || hasFollowed)) {
     <section class="home-card home-followed" aria-labelledby="home-followed-title">
       <header class="home-card-header home-followed-header">
@@ -523,3 +529,19 @@
     </nav>
   }
 </div>
+
+<ng-template #eventNews>
+  @if (feed.items()?.length) {
+    <section class="home-card" aria-labelledby="home-feed-title">
+      <header class="home-card-header">
+        <img class="home-card-icon" src="/assets/tools/ranking.webp" alt="" />
+        <h2 id="home-feed-title" class="home-card-title">{{ 'event-feed.title' | translate }}</h2>
+      </header>
+      <app-event-feed-list
+        class="home-feed"
+        [limit]="4"
+        [unreadIds]="feed.unreadIds()"
+      />
+    </section>
+  }
+</ng-template>

@@ -36,6 +36,8 @@ export class SkeletonComponent extends GenericComponent {
   public readonly InfoIcon = LucideInfo;
   public readonly CloseIcon = LucideX;
 
+  public isFullscreenPage = false;
+
   private displayedPage: Type<unknown> | null = null;
 
   constructor() {
@@ -45,18 +47,23 @@ export class SkeletonComponent extends GenericComponent {
 
   private showLoaderWhenPageChanges(): void {
     const router = inject(Router);
-    this.displayedPage = this.leafComponent(router.routerState.snapshot.root);
+    this.showRoute(this.leafRoute(router.routerState.snapshot.root));
     router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (!(event instanceof ResolveEnd)) return;
-      const page = this.leafComponent(event.state.root);
-      if (page !== this.displayedPage) this.isInLoading = true;
-      this.displayedPage = page;
+      const route = this.leafRoute(event.state.root);
+      if (route.component !== this.displayedPage) this.isInLoading = true;
+      this.showRoute(route);
     });
   }
 
-  private leafComponent(snapshot: ActivatedRouteSnapshot): Type<unknown> | null {
+  private showRoute(route: ActivatedRouteSnapshot): void {
+    this.displayedPage = route.component;
+    this.isFullscreenPage = route.data['fullscreen'] === true;
+  }
+
+  private leafRoute(snapshot: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
     let leaf = snapshot;
     while (leaf.firstChild) leaf = leaf.firstChild;
-    return leaf.component;
+    return leaf;
   }
 }

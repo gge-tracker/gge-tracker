@@ -5,6 +5,7 @@
 <div class="container my-3 renames">
   <header class="rename-hero">
     <h1>{{ 'Changements de nom' | translate }}</h1>
+    <app-renames-switcher [current]="currentViewType || 'players'" />
   </header>
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">

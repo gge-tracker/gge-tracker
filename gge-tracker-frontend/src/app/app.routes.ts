@@ -56,6 +56,7 @@ export const routes: Routes = [
           import('@ggetracker-pages/chronicle/chronicle.component').then((m) => m.ChronicleComponent),
         data: {
           description: 'A year of Goodgame Empire, told from complete hourly history',
+          fullscreen: true,
         },
       },
       {

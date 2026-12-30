@@ -172,6 +172,19 @@ export const CATALOG: Endpoint[] = [
 
   // Events (public)
   {
+    id: 'events-feed',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/events/feed',
+    okStatuses: [200],
+    fuzzQuery: ['game'],
+    snapshot: 'fields',
+    cases: [
+      { label: 'the E4K feed answers on its own', path: () => '/events/feed' + q({ game: 'e4k' }), expect: [200] },
+      { label: 'an unknown game is refused', path: () => '/events/feed' + q({ game: 'gge' }), expect: [400] },
+    ],
+  },
+  {
     id: 'events-list',
     method: 'GET',
     scope: 'public',

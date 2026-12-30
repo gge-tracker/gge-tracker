@@ -10,15 +10,13 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import package_ from '../../../../package.json';
 import { SidebarService } from '@ggetracker-services/sidebar.service';
-import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { ServerService } from '@ggetracker-services/server.service';
 import { UtilitiesService } from '@ggetracker-services/utilities.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MascotBannerComponent } from '@ggetracker-components/mascot-banner/mascot-banner.component';
 import { NavigationStatus, navigationStatusOf } from './navigation-status';
-import { EXTERNAL_LINKS, SITE_NAVIGATION, SiteNavigationItem, SiteNavigationSection } from './site-navigation';
+import { SITE_NAVIGATION, SiteNavigationItem, SiteNavigationSection } from './site-navigation';
 
 type OrderedSection = SiteNavigationSection & {
   order?: number;
@@ -41,9 +39,6 @@ export class SidebarComponent implements AfterViewInit, OnDestroy {
   @ViewChild('panel', { read: ElementRef }) public panel?: ElementRef<HTMLElement>;
   @ViewChild('scroll', { read: ElementRef }) public scroll?: ElementRef<HTMLElement>;
   public sidebarService = inject(SidebarService);
-  public apiRestService = inject(ApiRestService);
-  public version = package_.version.split('-')[0].replaceAll('.', '-');
-  public readonly externalLinks = EXTERNAL_LINKS;
   public readonly menuStructure: OrderedSection[] = structuredClone(SITE_NAVIGATION) as OrderedSection[];
 
   private readonly router = inject(Router);

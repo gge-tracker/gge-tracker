@@ -273,6 +273,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.home-feed {
+  --feed-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+}
+
 .home-vicinity-placeholder {
   min-height: 420px;
 }

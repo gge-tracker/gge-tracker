@@ -25,15 +25,13 @@
     <app-server-picker></app-server-picker>
   </div>
   <div class="flex items-center gap-4 actions h-100 overflow-hidden">
-    <div #topbarHost></div>
-    <div class="divider"></div>
     <div class="topbar-actions flex items-center gap-4">
 
       <!-- Discord -->
-      <div class="position-relative">
+      <div class="position-relative discord-entry">
         <a href="https://discord.gg/eb6WSHQqYh" target="_blank" rel="noopener" class="action-icon" aria-label="Discord">
           <i class="fa-brands fa-discord"></i>
-          <span class="label d-none d-xxl-inline">Discord</span>
+          <span class="label d-none d-md-inline">Discord</span>
         </a>
 
         @if (discordMemberCount > 0) {
@@ -43,30 +41,7 @@
         }
       </div>
 
-      <!-- About -->
-      <a class="action-icon about-btn" [routerLink]="['/', 'about']" [title]="'A propos' | translate">
-        <app-icon
-          name="Info"
-          [size]="19"
-        ></app-icon>
-        <span class="label d-none d-xxl-inline">{{ 'A propos' | translate }}</span>
-      </a>
-
-      <!-- Dev API -->
-      <a href="https://docs.gge-tracker.com"
-        target="_blank" rel="noopener"  [title]="'API' | translate" class="action-icon api-btn">
-        <app-icon
-          name="CodeXml"
-          [size]="19"
-        ></app-icon>
-        <span class="label d-none d-xxl-inline">{{ 'API' | translate }}</span>
-      </a>
-
-      <!-- GitHub -->
-      <a href="https://github.com/gge-tracker/gge-tracker" target="_blank" rel="noopener" class="action-icon github-btn"
-          aria-label="GitHub">
-        <i class="fa-brands fa-github"></i>
-      </a>
+      <app-event-bell />
 
       <!-- Lang selector -->
       <div class="position-relative" id="language-menu">

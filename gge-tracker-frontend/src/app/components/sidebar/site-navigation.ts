@@ -3,9 +3,7 @@ import { NavigationStatusSource } from './navigation-status';
 export interface SiteNavigationItem {
   label: string;
   id?: string;
-  url?: string;
   iconUrl?: string;
-  iconClass?: string;
   status?: NavigationStatusSource;
 }
 
@@ -70,28 +68,5 @@ export const SITE_NAVIGATION: readonly SiteNavigationSection[] = [
       { label: 'Offres', id: 'offers', iconUrl: '/assets/tools/shop.webp' },
       { label: 'Qui est-ce ?', id: 'guess', iconUrl: '/assets/tools/guess.webp' },
     ],
-  },
-];
-
-export const EXTERNAL_LINKS: readonly SiteNavigationItem[] = [
-  {
-    label: 'empire-rankings.io',
-    url: 'https://danadum.github.io/empire-rankings/?utm_source=ggetracker',
-    iconUrl: '/assets/tools/empire-rankings.webp',
-  },
-  {
-    label: 'GGE Assistant',
-    url: 'https://top.gg/bot/1472309793065533493?utm_source=ggetracker',
-    iconClass: 'fa-brands fa-discord',
-  },
-  {
-    label: 'Community Hub',
-    url: 'https://communityhub.goodgamestudios.com/?utm_source=ggetracker',
-    iconClass: 'fa-solid fa-newspaper',
-  },
-  {
-    label: 'Generals Forum',
-    url: 'https://generalsforum.com/?utm_source=ggetracker',
-    iconClass: 'fa-solid fa-graduation-cap',
   },
 ];

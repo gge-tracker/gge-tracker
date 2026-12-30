@@ -148,7 +148,8 @@ img,
   flex-direction: column;
   height: 100vh;
   inset: 0 auto 0 0;
-  min-width: 22.5rem;
+  max-width: 100vw;
+  min-width: min(22.5rem, 100vw);
   overflow-y: auto;
   position: sticky;
   top: 0;
@@ -166,61 +167,6 @@ img,
   height: 100dvh;
   position: fixed;
   z-index: 950;
-}
-
-.sidebar-footer {
-  background: rgba(0, 0, 0, 0.2);
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  contain: inline-size;
-  padding: 1rem;
-}
-
-.sidebar-links {
-  align-items: center;
-  display: flex;
-  gap: 4px;
-  margin-bottom: 0.75rem;
-}
-
-.sidebar-links-title {
-  color: #64748b;
-  font-size: 10px;
-  font-weight: bold;
-  letter-spacing: 0.2em;
-  margin-right: auto;
-  padding-left: 0.25rem;
-  text-transform: uppercase;
-}
-
-.sidebar-link {
-  align-items: center;
-  border-radius: 8px;
-  color: #94a3b8;
-  display: inline-flex;
-  font-size: 15px;
-  height: 32px;
-  justify-content: center;
-  text-decoration: none;
-  transition: background 150ms ease, color 150ms ease;
-  width: 32px;
-}
-
-.sidebar-link:hover,
-.sidebar-link:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-  color: white;
-  text-decoration: none;
-}
-
-.sidebar-link .fa-discord {
-  color: #7289da;
-}
-
-.sidebar-link-icon {
-  border-radius: 4px;
-  height: 20px;
-  object-fit: contain;
-  width: 20px;
 }
 
 .sidebar-header {
@@ -313,58 +259,6 @@ img,
   text-transform: uppercase;
 }
 
-.sidebar-status {
-  align-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  display: flex;
-  gap: 8px;
-  padding: 12px;
-}
-
-.sidebar-status-dot {
-  animation: pulse 1.5s infinite;
-  background: #10b981;
-  border-radius: 50%;
-  height: 8px;
-  width: 8px;
-}
-
-.sidebar-legal {
-  display: flex;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.sidebar-legal a {
-  align-items: center;
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.5);
-  display: inline-flex;
-  font-size: 12px;
-  height: 24px;
-  justify-content: center;
-  transition: color 150ms ease, background 150ms ease;
-  width: 24px;
-}
-
-.sidebar-legal a:hover,
-.sidebar-legal a:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.sidebar-status-text {
-  color: #34d399;
-  font-family: monospace;
-  font-size: 11px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .sidebar.closed {
   box-shadow: none;
   transform: translateX(-100%);
@@ -375,22 +269,10 @@ img,
   animation: sidebar-row-in 420ms var(--sb-ease) calc(70ms + min(var(--i, 0), 8) * var(--sb-row-stagger)) backwards;
 }
 
-.sidebar:not(.closed) .sidebar-footer {
-  animation: sidebar-footer-in 380ms var(--sb-ease) 220ms backwards;
-}
-
 .sidebar.closed .nav-item,
 .sidebar.closed .sidebar-section-title {
   opacity: 0;
   transform: translateX(-14px);
-  transition:
-    opacity 130ms ease,
-    transform 130ms ease;
-}
-
-.sidebar.closed .sidebar-footer {
-  opacity: 0;
-  transform: translateY(10px);
   transition:
     opacity 130ms ease,
     transform 130ms ease;
@@ -408,18 +290,6 @@ img,
   }
 }
 
-@keyframes sidebar-footer-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   :host,
   :host(.sb-collapsed) {
@@ -428,13 +298,11 @@ img,
 
   .sidebar,
   .nav-item,
-  .sidebar-footer,
   .sidebar-section-title {
     transition-duration: 1ms !important;
   }
 
   .sidebar:not(.closed) .nav-item,
-  .sidebar:not(.closed) .sidebar-footer,
   .sidebar:not(.closed) .sidebar-header::after,
   .sidebar:not(.closed) .sidebar-section-title {
     animation: none !important;
@@ -444,31 +312,27 @@ img,
   .nav-item:active {
     transform: none;
   }
-
-  .sidebar-status-dot {
-    animation: none;
-  }
-}
-
-@keyframes pulse {
-  0% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-
-  100% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.3);
-  }
 }
 
 @media (max-width: 991.98px) {
   .nav-item {
     min-height: 44px;
+  }
+}
+
+.nav-item--discord {
+  margin-top: 1rem;
+}
+
+.nav-item--discord .img-icon {
+  align-items: center;
+  color: #8ea1ff;
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 576px) {
+  .nav-item--discord {
+    display: none;
   }
 }

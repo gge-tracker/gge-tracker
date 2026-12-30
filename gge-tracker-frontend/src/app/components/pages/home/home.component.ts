@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -14,6 +14,7 @@ import { GenericComponent } from '@ggetracker-components/generic/generic.compone
 import { BrandWordmarkComponent } from '@ggetracker-components/brand-wordmark/brand-wordmark.component';
 import { ChronicleCtaComponent } from '@ggetracker-components/chronicle-discovery/chronicle-cta.component';
 import { ChronicleIntroComponent } from '@ggetracker-components/chronicle-discovery/chronicle-intro.component';
+import { EventFeedListComponent } from '@ggetracker-components/event-feed/event-feed-list.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { VicinityWatchComponent } from '@ggetracker-components/vicinity-watch/vicinity-watch.component';
 import { SITE_NAVIGATION, SiteNavigationItem } from '@ggetracker-components/sidebar/site-navigation';
@@ -29,6 +30,7 @@ import {
   ApiPlayerSuggestion,
 } from '@ggetracker-interfaces/empire-ranking';
 import { CHRONICLE_PROMOTED_YEAR, ChronicleDiscoveryService } from '@ggetracker-services/chronicle-discovery.service';
+import { EventFeedService } from '@ggetracker-services/event-feed.service';
 import { FollowService, MePlayer, SubjectSnapshot, VisitSnapshot } from '@ggetracker-services/follow.service';
 import { lootResetOf } from '@ggetracker-services/loot-reset.utilities';
 import { ServerService } from '@ggetracker-services/server.service';
@@ -156,6 +158,8 @@ const SHORTCUTS: (SiteNavigationItem & { description: string })[] = Object.entri
     RouterLink,
     TranslatePipe,
     DecimalPipe,
+    NgTemplateOutlet,
+    EventFeedListComponent,
     LayeredSceneComponent,
     BrandWordmarkComponent,
     ChronicleCtaComponent,
@@ -168,6 +172,7 @@ const SHORTCUTS: (SiteNavigationItem & { description: string })[] = Object.entri
 })
 export class HomeComponent extends GenericComponent implements OnInit, OnDestroy {
   public readonly follow = inject(FollowService);
+  public readonly feed = inject(EventFeedService);
   public readonly serverService = inject(ServerService);
   public readonly chronicle = inject(ChronicleDiscoveryService);
   public readonly chronicleYear = CHRONICLE_PROMOTED_YEAR;

@@ -1200,6 +1200,93 @@ publicRoutes.get('/events/list', routingInstance.getEvents.bind(routingInstance)
 
 /**
  * @swagger
+ * /events/feed:
+ *   get:
+ *     summary: The latest starts and results of the cross-server events
+ *     description: |
+ *       The last 12 announcements of a game, newest first: Outer Realms and tournament starts, tournament results,
+ *       and the final rankings of the Outer Realms and Beyond the Horizon. Every server of a game shares one feed.
+ *       Tournament dates are precise to the hour.
+ *     tags:
+ *       - Events
+ *     parameters:
+ *       - $ref: '#/components/parameters/EventGame'
+ *     responses:
+ *       '200':
+ *         description: The feed
+ *         headers:
+ *           ETag:
+ *             description: Send back as If-None-Match to skip an unchanged feed
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [game, items]
+ *               properties:
+ *                 game:
+ *                   type: string
+ *                   enum: [ep, e4k]
+ *                 items:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [id, type, status, at, event_id, last_reading, variant, winner]
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         description: Stable identifier of the announcement
+ *                         example: "grand_tournament:15:finished"
+ *                       type:
+ *                         type: string
+ *                         enum: [outer_realms, beyond_the_horizon, rift_raid, grand_tournament]
+ *                       status:
+ *                         type: string
+ *                         enum: [started, finished]
+ *                       at:
+ *                         type: string
+ *                         format: date-time
+ *                       event_id:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: The event number, null for an Outer Realms start
+ *                       last_reading:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: The last stored hour of a finished tournament, null for the other items
+ *                       variant:
+ *                         type: string
+ *                         nullable: true
+ *                         description: The scoring of an Outer Realms or Beyond the Horizon edition, when known
+ *                       winner:
+ *                         type: object
+ *                         nullable: true
+ *                         description: The first player of a final ranking, or the first alliance of a tournament's top division
+ *                         required: [id, name, server, score]
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                             nullable: true
+ *                           name:
+ *                             type: string
+ *                           server:
+ *                             type: string
+ *                             nullable: true
+ *                           score:
+ *                             type: number
+ *       '304':
+ *         description: The If-None-Match ETag still matches
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/events/feed', routingInstance.getEventFeed.bind(routingInstance));
+
+/**
+ * @swagger
  * /grand-tournament/dates:
  *   get:
  *     summary: Retrieve the list of Grand Tournament event dates

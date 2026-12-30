@@ -1,3 +1,4 @@
+import { ApiEventFeed } from '@ggetracker-interfaces/event-feed';
 import { inject, Injectable } from '@angular/core';
 
 import { PageTemplateService } from './page-template.service';
@@ -402,6 +403,10 @@ export class ApiRestService {
     const response = await this.apiFetch<ApiStormIslesResponse>(request);
     if (!response.success) return response;
     return { success: true, data: response.data };
+  }
+
+  public async getEventFeed(game: EventGame): Promise<ApiResponse<ApiEventFeed>> {
+    return this.apiFetch<ApiEventFeed>(`${ApiRestService.apiUrl}events/feed${this.eventGameQuery(game, '?')}`);
   }
 
   public async getReleaseNotes(): Promise<ApiResponse<ApiReleaseNotesResponse>> {

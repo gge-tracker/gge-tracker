@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  margin-top: 0.9rem;
+}
+
 .renames-switcher {
   backdrop-filter: blur(8px);
   background: rgba(12, 16, 14, 0.45);

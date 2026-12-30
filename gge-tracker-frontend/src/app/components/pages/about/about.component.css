@@ -392,13 +392,6 @@
   font-size: 0.95rem;
 }
 
-.footer {
-  margin-top: 3rem;
-  opacity: 0.6;
-  font-size: 0.72rem;
-  letter-spacing: 0.3px;
-}
-
 ::ng-deep .about-heart {
   color: #ff00009e;
 }

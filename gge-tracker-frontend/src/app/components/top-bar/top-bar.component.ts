@@ -1,17 +1,16 @@
 import {
   AfterViewInit,
-  ApplicationRef,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef,
   inject,
-  Injector,
   input,
   ViewChild,
 } from '@angular/core';
 import { SidebarService } from '@ggetracker-services/sidebar.service';
 import { IconComponent } from '@ggetracker-components/icon/icon.component';
+import { EventBellComponent } from '@ggetracker-components/event-feed/event-bell.component';
 import { ServerPickerComponent } from '@ggetracker-components/server-picker/server-picker.component';
 
 import { FormsModule } from '@angular/forms';
@@ -19,20 +18,16 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { UtilitiesService } from '@ggetracker-services/utilities.service';
 import { RouterModule } from '@angular/router';
 import { LanguageService, SiteLanguage } from '@ggetracker-services/language.service';
-import { DomPortalOutlet } from '@angular/cdk/portal';
-import { TopBarService } from '@ggetracker-services/topbar.service';
-import { OverlayModule } from '@angular/cdk/overlay';
 
 @Component({
   selector: 'app-top-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [IconComponent, ServerPickerComponent, FormsModule, TranslatePipe, RouterModule, OverlayModule],
+  imports: [EventBellComponent, IconComponent, ServerPickerComponent, FormsModule, TranslatePipe, RouterModule],
   templateUrl: './top-bar.component.html',
   styleUrls: ['./top-bar.component.css'],
 })
 export class TopBarComponent implements AfterViewInit {
-  @ViewChild('topbarHost', { read: ElementRef }) public host!: ElementRef;
   @ViewChild('languageToggle') public languageToggle?: ElementRef<HTMLButtonElement>;
   public sidebarBtn = input<boolean>(true);
   public discordMemberCount = 0;
@@ -42,9 +37,6 @@ export class TopBarComponent implements AfterViewInit {
   public sidebarOpen = false;
   private readonly sidebarService = inject(SidebarService);
   private readonly utilitiesService = inject(UtilitiesService);
-  private readonly topBarService = inject(TopBarService);
-  private readonly injector = inject(Injector);
-  private readonly appRef = inject(ApplicationRef);
   private listener?: (event: PointerEvent) => void;
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -63,8 +55,6 @@ export class TopBarComponent implements AfterViewInit {
   }
 
   public ngAfterViewInit(): void {
-    const outlet = new DomPortalOutlet(this.host.nativeElement, this.appRef, this.injector);
-    this.topBarService.registerOutlet(outlet);
     this.listener = this.handlePointerDown.bind(this);
     document.addEventListener('pointerdown', this.listener, { capture: true });
     this.cdr.markForCheck();

@@ -27,36 +27,9 @@
         }
       </div>
     }
-  </div>
-
-  <div class="sidebar-footer">
-    <nav class="sidebar-links" [attr.aria-label]="'À découvrir' | translate">
-      <span class="sidebar-links-title">{{ 'À découvrir' | translate }}</span>
-      @for (link of externalLinks; track link.url) {
-        <a class="sidebar-link" [href]="link.url" target="_blank" rel="noopener noreferrer" [title]="link.label"
-          [attr.aria-label]="link.label">
-          @if (link.iconUrl) {
-            <img [src]="link.iconUrl" alt="" class="sidebar-link-icon" />
-          } @else if (link.iconClass) {
-            <i [class]="link.iconClass" aria-hidden="true"></i>
-          }
-        </a>
-      }
-    </nav>
-    <div class="sidebar-status">
-      <div class="sidebar-status-dot"></div>
-      <span class="sidebar-status-text">gge-tracker.com {{ version }} @if (apiRestService.responseMs > 0) {
-        ({{
-        apiRestService.responseMs }} {{'ms' | translate}})
-      }</span>
-      <nav class="sidebar-legal" [attr.aria-label]="'legal.navigation' | translate">
-        <a routerLink="/legal" [title]="'legal.title' | translate" [attr.aria-label]="'legal.title' | translate">
-          <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
-        </a>
-        <a routerLink="/privacy" [title]="'privacy.title' | translate" [attr.aria-label]="'privacy.title' | translate">
-          <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
-        </a>
-      </nav>
-    </div>
+    <a class="nav-item nav-item--discord" href="https://discord.gg/eb6WSHQqYh" target="_blank" rel="noopener">
+      <i class="fa-brands fa-discord img-icon" aria-hidden="true"></i>
+      <span>Discord</span>
+    </a>
   </div>
 </aside>

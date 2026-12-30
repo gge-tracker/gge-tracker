@@ -1,24 +1,14 @@
 import { DatePipe, NgClass } from '@angular/common';
-import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  inject,
-  Injector,
-  OnDestroy,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { ApiRenames, ApiRenamesResponse, ErrorType, Rename, SearchType } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
-import { TopBarService } from '@ggetracker-services/topbar.service';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RenamesSwitcherComponent } from './renames-switcher/renames-switcher.component';
-import { CURRENT } from './rename.token';
 
 @Component({
   selector: 'app-renames',
@@ -32,15 +22,15 @@ import { CURRENT } from './rename.token';
     DatePipe,
     TranslatePipe,
     LayeredSceneComponent,
+    RenamesSwitcherComponent,
   ],
   standalone: true,
   templateUrl: './renames.component.html',
   styleUrl: './renames.component.css',
 })
-export class RenamesComponent extends GenericComponent implements AfterViewInit, OnDestroy {
+export class RenamesComponent extends GenericComponent {
   public search = '';
   public currentViewType: 'players' | 'alliances' | undefined = undefined;
-  public current = inject(CURRENT, { optional: true });
   public pageSize = 15;
   public searchType: SearchType = 'player';
   public responseTime = 0;
@@ -53,10 +43,9 @@ export class RenamesComponent extends GenericComponent implements AfterViewInit,
     movementType: null,
     isFiltered: false,
   };
-  private readonly topBarService = inject(TopBarService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  constructor(private readonly injector: Injector) {
+  constructor() {
     super();
     this.isInLoading = true;
     this.route.paramMap.subscribe((parameters) => {
@@ -79,19 +68,6 @@ export class RenamesComponent extends GenericComponent implements AfterViewInit,
       }
       this.init();
     });
-  }
-
-  public ngAfterViewInit(): void {
-    const viewType = this.currentViewType || 'players';
-    const injector = Injector.create({
-      providers: [{ provide: CURRENT, useValue: viewType }],
-      parent: this.injector,
-    });
-    this.topBarService.attach(RenamesSwitcherComponent, injector);
-  }
-
-  public ngOnDestroy(): void {
-    this.topBarService.clear();
   }
 
   public applyFilters(): void {

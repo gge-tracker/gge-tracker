@@ -29,6 +29,7 @@ import { ApiSeoPages } from '../routes/api-seo-pages';
 import { ApiSeoReleaseNotes } from '../routes/api-seo-release-notes';
 import { ApiReleaseNotes } from '../routes/api-release-notes';
 import { ApiVideos } from '../routes/api-videos';
+import { ApiEventFeed } from '../routes/api-event-feed';
 import { ApiEventPodium } from '../routes/api-event-podium';
 import { ApiEventThresholds } from '../routes/api-event-thresholds';
 import { ApiRealtimeEvents } from '../routes/api-realtime-events';
@@ -253,6 +254,10 @@ export class ApiRoutingController {
 
   public getAllianceTournamentStandings(request: express.Request, response: express.Response): void {
     void ApiAllianceTournaments.getLatestStandings(request, response);
+  }
+
+  public getEventFeed(request: express.Request, response: express.Response): void {
+    void ApiEventFeed.getFeed(request, response);
   }
 
   public getEvents(request: express.Request, response: express.Response): void {
