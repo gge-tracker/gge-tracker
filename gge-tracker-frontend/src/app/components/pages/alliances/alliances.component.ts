@@ -1,6 +1,6 @@
 import { ScopeSwitchComponent } from '@ggetracker-components/scope-switch/scope-switch.component';
 import { DecimalPipe, NgClass } from '@angular/common';
-import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
@@ -58,6 +58,7 @@ interface FormFilters {
 export class AlliancesComponent extends GenericComponent implements OnInit {
   public readonly scopes: readonly AlliancesScope[] = ['server', 'global'];
   public scope: AlliancesScope = 'server';
+  public heldPanelHeight: number | null = null;
   public alliances: Alliance[] = [];
   public page = 1;
   public maxPage?: number;
@@ -106,6 +107,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
   };
 
   private readonly localStorage = inject(LocalStorageService);
+  private readonly scopePanel = viewChild.required<ElementRef<HTMLElement>>('scopePanel');
   private scopeVisit = 0;
   private readonly formatNumberPipe = inject(FormatNumberPipe);
 
@@ -129,6 +131,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
   public async switchScope(scope: AlliancesScope): Promise<void> {
     if (this.scope === scope) return;
     const visit = ++this.scopeVisit;
+    this.heldPanelHeight = scope === 'server' ? null : this.scopePanel().nativeElement.offsetHeight;
     this.scope = scope;
     this.isInLoading = scope === 'server';
     this.search = '';
@@ -138,6 +141,10 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
       queryParams: scope === 'global' ? { scope } : {},
     });
     if (visit === this.scopeVisit && scope === 'server') await this.init();
+  }
+
+  public releasePanelHeight(): void {
+    this.heldPanelHeight = null;
   }
 
   public exportData(): void {

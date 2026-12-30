@@ -7,9 +7,9 @@
     panelId="alliances-scope-panel"
     (scopeChange)="switchScope($event)"
   />
-  <div role="tabpanel" id="alliances-scope-panel" [attr.aria-labelledby]="'alliances-scope-panel-tab-' + scope">
+  <div #scopePanel role="tabpanel" id="alliances-scope-panel" [style.min-height.px]="heldPanelHeight" [attr.aria-labelledby]="'alliances-scope-panel-tab-' + scope">
   @if (scope === 'global') {
-  <app-global-alliances></app-global-alliances>
+  <app-global-alliances (loaded)="releasePanelHeight()"></app-global-alliances>
   } @else {
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">

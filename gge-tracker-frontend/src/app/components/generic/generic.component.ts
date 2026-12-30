@@ -83,6 +83,10 @@ export class GenericComponent {
     else return 1;
   }
 
+  public isStillInFuture(date: string | null | undefined): boolean {
+    return !!date && new Date(date).getTime() > Date.now();
+  }
+
   public isPeaceDisabledBefore63days(peaceDisabledAt: string): boolean {
     if (!peaceDisabledAt) return false;
     const peaceDisabledDate = new Date(peaceDisabledAt);

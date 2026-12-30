@@ -515,6 +515,10 @@
   padding-top: 8px;
 }
 
+.table-custom:not(.is-dense) thead:has(.header-icon-captioned) th {
+  height: 66px;
+}
+
 .table-custom thead th .header-icon-captioned {
   align-items: center;
   display: inline-flex;

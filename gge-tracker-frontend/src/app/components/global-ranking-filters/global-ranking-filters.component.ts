@@ -13,6 +13,11 @@ export interface GlobalRangeField {
   freeText?: boolean;
 }
 
+export const GLOBAL_GAMES: { value: string; label: string }[] = [
+  { value: 'ep', label: 'Empire' },
+  { value: 'e4k', label: 'E4K' },
+];
+
 @Component({
   selector: 'app-global-ranking-filters',
   standalone: true,
@@ -27,6 +32,7 @@ export class GlobalRankingFiltersComponent implements OnChanges {
   public readonly fields = input.required<GlobalRangeField[]>();
   public readonly applied = input<Record<string, string>>({});
   public readonly apply = output<Record<string, string>>();
+  public readonly gameOptions = [{ value: '', label: 'Pas de filtre' }, ...GLOBAL_GAMES];
   public values: Record<string, string> = {};
   public display: Partial<Record<string, string>> = {};
   private readonly utilitiesService = inject(UtilitiesService);
@@ -42,6 +48,10 @@ export class GlobalRankingFiltersComponent implements OnChanges {
 
   public hasValues(): boolean {
     return Object.values(this.values).some((value) => value !== '');
+  }
+
+  public selectGame(game: string): void {
+    this.values['game'] = game;
   }
 
   public onFocus(key: string): void {

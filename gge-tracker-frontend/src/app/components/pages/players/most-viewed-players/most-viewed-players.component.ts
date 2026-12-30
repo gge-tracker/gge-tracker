@@ -19,6 +19,7 @@ const DEFAULT_WINDOW_DAYS = 30;
 })
 export class MostViewedPlayersComponent extends GenericComponent implements OnInit {
   public readonly clickOnAlliance = output<string>();
+  public readonly loaded = output<void>();
   public readonly headers: [string, string, string?, boolean?][] = [
     ['', 'Pseudonyme', undefined, true],
     ['', 'Niveau', '/assets/lvl.png', true],
@@ -62,5 +63,6 @@ export class MostViewedPlayersComponent extends GenericComponent implements OnIn
       this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
     }
     this.loading.set(false);
+    this.loaded.emit();
   }
 }

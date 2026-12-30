@@ -12,10 +12,10 @@
     </td>
     <!-- Name + Peace/Ban -->
     <td class="col-name">
-      @if (player.peaceDisabledAt) {
+      @if (player.peaceDisabledAt && isStillInFuture(player.peaceDisabledAt)) {
         @if (!isPeaceDisabledBefore63days(player.peaceDisabledAt)) {
           <span class="badge-ban"
-            [title]="('Banni jusqu\'au' | translate) + ' ' + (player.peaceDisabledAt | date: ('Date_3'))">
+            [title]="('Banni jusqu\'au' | translate) + ' ' + (player.peaceDisabledAt | date: ('Date_3' | translate))">
             <i class="fa-solid fa-ban"></i>
             <span>&nbsp;{{ 'Banni' | translate }}</span>
           </span>

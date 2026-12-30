@@ -1,6 +1,15 @@
 import { ScopeSwitchComponent } from '@ggetracker-components/scope-switch/scope-switch.component';
 import { NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  inject,
+  OnInit,
+  viewChild,
+  ViewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
@@ -125,6 +134,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   public players: Player[] = [];
   public readonly scopes: readonly PlayersScope[] = ['server', 'global', 'viewed'];
   public scope: PlayersScope = 'server';
+  public heldPanelHeight: number | null = null;
   public page = 1;
   public maxPage?: number;
   public pageSize = PlayersComponent.DEFAULT_PAGE_SIZE;
@@ -226,6 +236,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   };
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly localStorage = inject(LocalStorageService);
+  private readonly scopePanel = viewChild.required<ElementRef<HTMLElement>>('scopePanel');
   private scopeVisit = 0;
   private readonly followService = inject(FollowService);
   private readonly formatNumberPipe = inject(FormatNumberPipe);
@@ -282,6 +293,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   public async switchScope(scope: PlayersScope): Promise<void> {
     if (this.scope === scope) return;
     const visit = ++this.scopeVisit;
+    this.heldPanelHeight = scope === 'server' ? null : this.scopePanel().nativeElement.offsetHeight;
     this.scope = scope;
     this.isInLoading = scope === 'server';
     this.search = '';
@@ -296,6 +308,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   }
 
   public async showAlliance(allianceName: string): Promise<void> {
+    this.releasePanelHeight();
     this.scope = 'server';
     this.searchType = 'alliance';
     await this.router.navigate([], { relativeTo: this.route, queryParams: {} });
@@ -658,6 +671,10 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     this.followService.togglePlayer(player.playerId);
     player.isFavorite = this.followService.isFollowingPlayer(player.playerId);
     this.cdr.detectChanges();
+  }
+
+  public releasePanelHeight(): void {
+    this.heldPanelHeight = null;
   }
 
   public exportData(): void {

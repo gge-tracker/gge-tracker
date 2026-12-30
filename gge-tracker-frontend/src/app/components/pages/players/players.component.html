@@ -6,11 +6,14 @@
     panelId="players-scope-panel"
     (scopeChange)="switchScope($event)"
   />
-  <div role="tabpanel" id="players-scope-panel" [attr.aria-labelledby]="'players-scope-panel-tab-' + scope">
+  <div #scopePanel role="tabpanel" id="players-scope-panel" [style.min-height.px]="heldPanelHeight" [attr.aria-labelledby]="'players-scope-panel-tab-' + scope">
   @if (scope === 'global') {
-  <app-global-players></app-global-players>
+  <app-global-players (loaded)="releasePanelHeight()"></app-global-players>
   } @else if (scope === 'viewed') {
-  <app-most-viewed-players (clickOnAlliance)="showAlliance($event)"></app-most-viewed-players>
+  <app-most-viewed-players
+    (loaded)="releasePanelHeight()"
+    (clickOnAlliance)="showAlliance($event)"
+  ></app-most-viewed-players>
   } @else {
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">

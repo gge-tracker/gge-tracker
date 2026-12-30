@@ -11,21 +11,6 @@
     (exportData)="exportData()"
   ></app-search-form>
 
-  <div class="global-toolbar mt-2">
-    <div class="game-filter" role="group">
-      @for (option of games; track option.value) {
-        <button type="button" class="game-chip" [class.game-chip--on]="game === option.value"
-          [attr.aria-pressed]="game === option.value" [disabled]="isInLoading" (click)="selectGame(option.value)">
-          @if (option.icon) {
-            <i [class]="option.icon" aria-hidden="true"></i>
-          }
-          {{ option.label | translate }}
-        </button>
-      }
-    </div>
-    <span class="global-count">{{ playerCount | formatNumber:'visual' }} {{ 'joueurs' | translate }}</span>
-  </div>
-
   <div class="flex flex-col justify-between gap-6 mt-2">
     <app-table
       [sort]="sort"
@@ -34,6 +19,7 @@
       [maxPage]="maxPage"
       [page]="page"
       [search]="search"
+      [iconCaptions]="true"
       [headers]="headers"
       (sortOutput)="sortPlayers($event)"
       (pageChange)="navigateTo($event)"
@@ -50,16 +36,16 @@
             {{ rankOf(index) }}
           </td>
           <td class="col-name">
-            @if (player.peace_disabled_at) {
+            @if (player.peace_disabled_at && isStillInFuture(player.peace_disabled_at)) {
               @if (isPeaceDisabledBefore63days(player.peace_disabled_at)) {
                 <span class="badge-peace"
                   [title]="('Actuellement en protection Fin le' | translate) + ' ' + (player.peace_disabled_at | date: ('Date_3' | translate))">
                   <i class="fa-solid fa-dove" [style.opacity]="getOpacityForPeaceTime(player.peace_disabled_at)"></i>
-                  <span>&nbsp;{{ 'En protection' | translate }}</span>
+                  <span>&nbsp;{{ player.peace_disabled_at | countdown: langageService.getCurrentLang() }}</span>
                 </span>
               } @else {
                 <span class="badge-ban"
-                  [title]="('Banni jusqu\'au' | translate) + ' ' + (player.peace_disabled_at | date: ('Date_3'))">
+                  [title]="('Banni jusqu\'au' | translate) + ' ' + (player.peace_disabled_at | date: ('Date_3' | translate))">
                   <i class="fa-solid fa-ban"></i>
                   <span>&nbsp;{{ 'Banni' | translate }}</span>
                 </span>
