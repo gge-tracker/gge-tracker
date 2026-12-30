@@ -1,0 +1,145 @@
+{
+  "version": "790.03",
+  "previousVersion": "790.02",
+  "seenAt": "2026-11-20T13:00:12.000Z",
+  "builtAt": "2026-11-19",
+  "official": null,
+  "areNotesChecked": true,
+  "isNotable": true,
+  "counts": {
+    "added": 0,
+    "changed": 22,
+    "removed": 0
+  },
+  "summary": {
+    "source": "rules",
+    "headline": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan",
+    "points": [
+      {
+        "text": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan. Added to the pool: Stalwart Marshal (pull 76); Removed from the pool: Stalwart Champion (pull 76)",
+        "factIds": [
+          "odds:changed:black-friday-gacha-26-pvp-castellan"
+        ],
+        "officialLine": null,
+        "officialStatus": "unchecked"
+      },
+      {
+        "text": "Astrolabe Bronze Set changed. added Get supported by 1000 Valkyrie ranger (level 10) in courtyard attack against NPC targets; removed +1000 to troop capacity for final assault against NPC targets",
+        "factIds": [
+          "equipment_sets:changed:astrolabe-bronze-set"
+        ],
+        "officialLine": null,
+        "officialStatus": "unchecked"
+      },
+      {
+        "text": "Astrolabe Gold Set changed. added Get supported by 1500 Valkyrie ranger (level 10) in courtyard attack against NPC targets; removed +1500 to troop capacity for final assault against NPC targets",
+        "factIds": [
+          "equipment_sets:changed:astrolabe-gold-set"
+        ],
+        "officialLine": null,
+        "officialStatus": "unchecked"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "odds:changed:black-friday-gacha-26-pvp-castellan",
+      "area": "Chests",
+      "kind": "changed",
+      "title": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan",
+      "weight": 98,
+      "lines": [
+        "Added to the pool: Stalwart Marshal (pull 76)",
+        "Removed from the pool: Stalwart Champion (pull 76)"
+      ],
+      "hiddenLines": 0
+    },
+    {
+      "id": "equipment_sets:changed:astrolabe-bronze-set",
+      "area": "Equipment",
+      "kind": "changed",
+      "title": "Astrolabe Bronze Set changed",
+      "weight": 55,
+      "lines": [
+        "added Get supported by 1000 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+        "removed +1000 to troop capacity for final assault against NPC targets"
+      ],
+      "hiddenLines": 0
+    },
+    {
+      "id": "equipment_sets:changed:astrolabe-gold-set",
+      "area": "Equipment",
+      "kind": "changed",
+      "title": "Astrolabe Gold Set changed",
+      "weight": 55,
+      "lines": [
+        "added Get supported by 1500 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+        "removed +1500 to troop capacity for final assault against NPC targets"
+      ],
+      "hiddenLines": 0
+    },
+    {
+      "id": "equipment_sets:changed:astrolabe-silver-set",
+      "area": "Equipment",
+      "kind": "changed",
+      "title": "Astrolabe Silver Set changed",
+      "weight": 55,
+      "lines": [
+        "added Get supported by 1250 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+        "removed +1250 to troop capacity for final assault against NPC targets"
+      ],
+      "hiddenLines": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "Collectable Alliance Layout 20",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Collectables/allianceLayout/Collectable_AllianceLayout_20/Collectable_AllianceLayout_20--1794998033896.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Collectable Alliance Layout 21",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Collectables/allianceLayout/Collectable_AllianceLayout_21/Collectable_AllianceLayout_21--1794998033896.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Collectable Alliance Layout 22",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Collectables/allianceLayout/Collectable_AllianceLayout_22/Collectable_AllianceLayout_22--1794998033896.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Deco Building exalted Kings Crypt",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Building/Deco/EffectDecos/BtHJade/Deco_Building_exaltedKingsCrypt/Deco_Building_exaltedKingsCrypt--1795089203528.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Deco Building exalted Sagaofthe Terror Bird",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Building/Deco/EffectDecos/BtHJade/Deco_Building_exaltedSagaoftheTerrorBird/Deco_Building_exaltedSagaoftheTerrorBird--1795089203528.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Deco Building exalted Scorpion Temple",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Building/Deco/EffectDecos/BtHJade/Deco_Building_exaltedScorpionTemple/Deco_Building_exaltedScorpionTemple--1795089203528.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Deco Building exalted Throneofthe Community",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Building/Deco/EffectDecos/BtHJade/Deco_Building_exaltedThroneoftheCommunity/Deco_Building_exaltedThroneoftheCommunity--1795089203528.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Castle Alliance Battle Ground Pre Build Castle Jade",
+      "kind": "changed",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Dialogs/AllianceBattleGrounds/CastleAllianceBattleGroundPreBuildCastleJade/CastleAllianceBattleGroundPreBuildCastleJade--1795089203528.png",
+      "previousUrl": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Dialogs/AllianceBattleGrounds/CastleAllianceBattleGroundPreBuildCastleJade/CastleAllianceBattleGroundPreBuildCastleJade--1794409756437.png"
+    }
+  ],
+  "credit": "Game names, texts and images belong to Goodgame Studios. This is an unofficial fan report, not affiliated with Goodgame Studios."
+}

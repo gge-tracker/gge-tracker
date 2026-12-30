@@ -1526,6 +1526,8 @@ export const CATALOG: Endpoint[] = [
     cases: [
       { label: 'a ranking page answers its own preview', path: () => '/seo/page' + q({ path: '/players' }), expect: [200] },
       { label: 'the release notes answer the running release', path: () => '/seo/page' + q({ path: '/release-notes' }), expect: [200] },
+      { label: 'a game version answers its own preview', path: () => '/seo/page' + q({ path: '/game-updates/791.04' }), expect: [200] },
+      { label: 'an unknown game version answers the generic preview', path: () => '/seo/page' + q({ path: '/game-updates/1.01' }), expect: [200] },
       { label: 'an unknown path answers the generic preview', path: () => '/seo/page' + q({ path: '/not-a-page' }), expect: [200] },
       { label: 'a missing path answers the generic preview', path: () => '/seo/page', expect: [200] },
       { label: 'an unknown event answers the page preview', path: () => '/seo/page' + q({ path: '/event-thresholds', event: 'unknown' }), expect: [200] },
@@ -1592,6 +1594,31 @@ export const CATALOG: Endpoint[] = [
     shapeKeys: ['releases'],
     cases: [
       { label: 'If-None-Match * is answered 304', path: () => '/release-notes', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'game-updates',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/game-updates',
+    okStatuses: [200],
+    shapeKeys: ['updates'],
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/game-updates', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'game-update',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/game-updates/791.04',
+    okStatuses: [200],
+    shapeKeys: ['version', 'summary', 'facts', 'images', 'credit'],
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/game-updates/791.04', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+      { label: 'a version without a report answers 404', path: () => '/game-updates/1.01', expect: [404] },
+      { label: 'a value that is no version is refused', path: () => '/game-updates/latest', expect: [400] },
+      { label: 'a path escaping the folder is refused', path: () => '/game-updates/..%2F791.04', expect: [400] },
     ],
   },
   {

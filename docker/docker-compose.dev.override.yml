@@ -117,6 +117,7 @@ services:
       # The fixture's servers only, so what the harness judges never moves with the live server list
       - SERVERS_FILE=/app/config/servers.example.xml
       - VIDEOS_DIR=/app/config/videos.example
+      - GAME_UPDATES_DIR=/app/config/game-updates.example
     image: backend-express-rest-api:mocked
     depends_on:
       postgres:

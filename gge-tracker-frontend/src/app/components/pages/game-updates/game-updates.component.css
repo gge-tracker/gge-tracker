@@ -1,0 +1,140 @@
+.updates-page {
+  --accent: #fbbf24;
+  --ink: #e6efe9;
+  --muted: #9aa59d;
+  --line: rgba(255, 255, 255, 0.06);
+  --panel: rgba(14, 16, 18, 0.8);
+  color: var(--ink);
+  margin: 0 auto;
+  max-width: 980px;
+  padding: 20px 20px 40px;
+}
+
+.updates-hero {
+  margin-bottom: 24px;
+}
+
+.updates-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.updates-intro {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 4px 0 0;
+  max-width: 70ch;
+}
+
+.updates-status,
+.updates-credit {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.updates-credit {
+  margin: 24px 0 0;
+}
+
+.updates-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.update-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  display: grid;
+  gap: 2px 20px;
+  grid-template-columns: 170px minmax(0, 1fr);
+  padding: 14px 18px;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.update-card:hover {
+  background: rgba(251, 191, 36, 0.06);
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+.update-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.update-heading {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  grid-row: 1 / span 2;
+}
+
+.update-version {
+  color: var(--muted);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.is-notable .update-version {
+  color: var(--accent);
+}
+
+.update-latest {
+  background: rgba(251, 191, 36, 0.16);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 8px;
+}
+
+.update-date {
+  color: var(--muted);
+  flex-basis: 100%;
+  font-size: 0.82rem;
+}
+
+.update-headline {
+  font-size: 0.98rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.update-counts {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 575px) {
+  .updates-page {
+    padding: 14px 12px 28px;
+  }
+
+  .update-card {
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 14px;
+  }
+
+  .update-heading {
+    grid-row: auto;
+  }
+
+  .update-date {
+    flex-basis: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-card {
+    transition: none;
+  }
+}

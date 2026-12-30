@@ -1,0 +1,47 @@
+<div class="updates-page">
+  <header class="updates-hero">
+    <h1 class="updates-title">Goodgame Empire updates</h1>
+    <p class="updates-intro">
+      What each new version of the game changes, read from its public files: chest odds, costs, rewards, troops,
+      equipment and new content.
+    </p>
+  </header>
+
+  @if (hasFailed()) {
+    <p class="updates-status">The updates could not be loaded. Please try again later.</p>
+  }
+
+  @if (updates(); as entries) {
+    <ol class="updates-list">
+      @for (update of entries; track update.version; let isLatest = $first) {
+        <li>
+          <a class="update-card" [class.is-notable]="update.isNotable" [routerLink]="['/game-updates', update.version]">
+            <span class="update-heading">
+              <span class="update-version">{{ update.version }}</span>
+              @if (isLatest) {
+                <span class="update-latest">Latest</span>
+              }
+              <span class="update-date">{{ update.seenAt | date: 'd MMM y' }}</span>
+            </span>
+            <span class="update-headline">{{ update.headline }}</span>
+            <span class="update-counts">
+              {{ update.factCount }} {{ update.factCount === 1 ? 'change' : 'changes' }}
+              @if (update.imageCount > 0) {
+                · {{ update.imageCount }} {{ update.imageCount === 1 ? 'image' : 'images' }}
+              }
+              @if (update.areNotesChecked && !update.official) {
+                · no official notes found
+              }
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li class="updates-status">No update has been read yet.</li>
+      }
+    </ol>
+  }
+
+  <p class="updates-credit">
+    Unofficial, not affiliated with Goodgame Studios. Game names, texts and images belong to Goodgame Studios.
+  </p>
+</div>

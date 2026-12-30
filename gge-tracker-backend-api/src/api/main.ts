@@ -876,6 +876,232 @@ publicRoutes.get('/release-notes', routingInstance.getReleaseNotes.bind(routingI
 
 /**
  * @openapi
+ * /game-updates:
+ *   get:
+ *     summary: Every Goodgame Empire version seen, newest first
+ *     description: >
+ *       One entry per version of the public Goodgame Empire files, compared with the version before it. Send the
+ *       ETag back as If-None-Match to be answered 304 while nothing changed. Empire (EP) only
+ *     tags:
+ *       - Status
+ *     parameters:
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The versions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [updates]
+ *               properties:
+ *                 updates:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [version, previousVersion, seenAt, official, areNotesChecked, isNotable, counts, headline, factCount, imageCount]
+ *                     properties:
+ *                       version:
+ *                         type: string
+ *                         example: '791.03'
+ *                       previousVersion:
+ *                         type: string
+ *                         example: '790.09'
+ *                       seenAt:
+ *                         type: string
+ *                         format: date-time
+ *                         description: When the new files were first read, not when they were published
+ *                       official:
+ *                         type: object
+ *                         nullable: true
+ *                         description: The official notes of the same period, null when none were found
+ *                         required: [dates, url]
+ *                         properties:
+ *                           dates:
+ *                             type: array
+ *                             items:
+ *                               type: string
+ *                               format: date
+ *                           url:
+ *                             type: string
+ *                       areNotesChecked:
+ *                         type: boolean
+ *                         description: False when the official notes could not be read
+ *                       isNotable:
+ *                         type: boolean
+ *                         description: True when players will notice this version
+ *                       counts:
+ *                         type: object
+ *                         required: [added, changed, removed]
+ *                         description: Rows of the game data
+ *                         properties:
+ *                           added:
+ *                             type: integer
+ *                           changed:
+ *                             type: integer
+ *                           removed:
+ *                             type: integer
+ *                       headline:
+ *                         type: string
+ *                       factCount:
+ *                         type: integer
+ *                       imageCount:
+ *                         type: integer
+ *       '304':
+ *         description: The If-None-Match ETag still matches, so the versions have not changed
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/game-updates', routingInstance.getGameUpdates.bind(routingInstance));
+
+/**
+ * @openapi
+ * /game-updates/{version}:
+ *   get:
+ *     summary: What one Goodgame Empire version changed
+ *     description: >
+ *       The differences read from the public game files, as facts, with a short summary whose points name the
+ *       facts they rely on
+ *     tags:
+ *       - Status
+ *     parameters:
+ *       - name: version
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: string
+ *           example: '791.04'
+ *       - $ref: '#/components/parameters/IfNoneMatch'
+ *     responses:
+ *       '200':
+ *         description: The report
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [version, previousVersion, seenAt, builtAt, official, areNotesChecked, isNotable, counts, summary, facts, images, credit]
+ *               properties:
+ *                 version:
+ *                   type: string
+ *                 previousVersion:
+ *                   type: string
+ *                 seenAt:
+ *                   type: string
+ *                   format: date-time
+ *                 builtAt:
+ *                   type: string
+ *                   format: date
+ *                   nullable: true
+ *                   description: The build date written in the game files
+ *                 official:
+ *                   type: object
+ *                   nullable: true
+ *                   properties:
+ *                     dates:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                         format: date
+ *                     url:
+ *                       type: string
+ *                 areNotesChecked:
+ *                   type: boolean
+ *                 isNotable:
+ *                   type: boolean
+ *                 counts:
+ *                   type: object
+ *                   properties:
+ *                     added:
+ *                       type: integer
+ *                     changed:
+ *                       type: integer
+ *                     removed:
+ *                       type: integer
+ *                 summary:
+ *                   type: object
+ *                   required: [source, headline, points]
+ *                   properties:
+ *                     source:
+ *                       type: string
+ *                       enum: [ai, rules]
+ *                       description: Whether an AI wrote it from the facts, or a program picked the main facts
+ *                     headline:
+ *                       type: string
+ *                     points:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         required: [text, factIds, officialLine, officialStatus]
+ *                         properties:
+ *                           text:
+ *                             type: string
+ *                           factIds:
+ *                             type: array
+ *                             items:
+ *                               type: string
+ *                           officialLine:
+ *                             type: string
+ *                             nullable: true
+ *                           officialStatus:
+ *                             type: string
+ *                             enum: [covered, not-found, no-notes, unchecked]
+ *                 facts:
+ *                   type: array
+ *                   description: Every difference, the most important first
+ *                   items:
+ *                     type: object
+ *                     required: [id, area, kind, title, weight, lines, hiddenLines]
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       area:
+ *                         type: string
+ *                         example: Alliance
+ *                       kind:
+ *                         type: string
+ *                         enum: [new, changed, removed]
+ *                       title:
+ *                         type: string
+ *                       weight:
+ *                         type: integer
+ *                       lines:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                       hiddenLines:
+ *                         type: integer
+ *                         description: Lines left out because the list is too long
+ *                 images:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [name, kind, url, previousUrl]
+ *                     properties:
+ *                       name:
+ *                         type: string
+ *                       kind:
+ *                         type: string
+ *                         enum: [new, changed]
+ *                       url:
+ *                         type: string
+ *                       previousUrl:
+ *                         type: string
+ *                         nullable: true
+ *                 credit:
+ *                   type: string
+ *       '304':
+ *         description: The If-None-Match ETag still matches, so the report has not changed
+ *       '400':
+ *         description: The version does not look like a game version
+ *       '404':
+ *         description: No report exists for this version
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */
+publicRoutes.get('/game-updates/:version', routingInstance.getGameUpdate.bind(routingInstance));
+
+/**
+ * @openapi
  * /videos:
  *   get:
  *     summary: Community YouTube videos shown on the pages of the website
@@ -1205,7 +1431,7 @@ publicRoutes.get('/events/list', routingInstance.getEvents.bind(routingInstance)
  *     summary: The latest starts and results of the cross-server events
  *     description: |
  *       The last 12 announcements of a game, newest first: Outer Realms and tournament starts, tournament results,
- *       and the final rankings of the Outer Realms and Beyond the Horizon. Every server of a game shares one feed.
+ *       the final rankings of the Outer Realms and Beyond the Horizon, and the notable versions of the game. Every server of a game shares one feed.
  *       Tournament dates are precise to the hour.
  *     tags:
  *       - Events
@@ -1232,7 +1458,7 @@ publicRoutes.get('/events/list', routingInstance.getEvents.bind(routingInstance)
  *                   type: array
  *                   items:
  *                     type: object
- *                     required: [id, type, status, at, event_id, last_reading, variant, winner]
+ *                     required: [id, type, status, at, event_id, last_reading, variant, winner, update]
  *                     properties:
  *                       id:
  *                         type: string
@@ -1240,17 +1466,17 @@ publicRoutes.get('/events/list', routingInstance.getEvents.bind(routingInstance)
  *                         example: "grand_tournament:15:finished"
  *                       type:
  *                         type: string
- *                         enum: [outer_realms, beyond_the_horizon, rift_raid, grand_tournament]
+ *                         enum: [outer_realms, beyond_the_horizon, rift_raid, grand_tournament, game_update]
  *                       status:
  *                         type: string
- *                         enum: [started, finished]
+ *                         enum: [started, finished, published]
  *                       at:
  *                         type: string
  *                         format: date-time
  *                       event_id:
  *                         type: integer
  *                         nullable: true
- *                         description: The event number, null for an Outer Realms start
+ *                         description: The event number, null for an Outer Realms start or a game version
  *                       last_reading:
  *                         type: string
  *                         format: date-time
@@ -1276,6 +1502,16 @@ publicRoutes.get('/events/list', routingInstance.getEvents.bind(routingInstance)
  *                             nullable: true
  *                           score:
  *                             type: number
+ *                       update:
+ *                         type: object
+ *                         nullable: true
+ *                         description: The game version of a game_update item, read in full on /game-updates/{version}
+ *                         required: [version, headline]
+ *                         properties:
+ *                           version:
+ *                             type: string
+ *                           headline:
+ *                             type: string
  *       '304':
  *         description: The If-None-Match ETag still matches
  *       '400':

@@ -1,0 +1,197 @@
+{
+  "version": "790.02",
+  "previousVersion": "790.01",
+  "seenAt": "2026-11-17T17:00:05.000Z",
+  "builtAt": "2026-11-17",
+  "official": null,
+  "areNotesChecked": true,
+  "isNotable": false,
+  "counts": {
+    "added": 0,
+    "changed": 300,
+    "removed": 302
+  },
+  "summary": {
+    "source": "ai",
+    "headline": "The new relic build item levels are taken out of the files again",
+    "points": [
+      {
+        "text": "151 relic build item entries are removed. They cover the attack strength and unit limit items.",
+        "factIds": [
+          "constructionItems:removed"
+        ],
+        "officialLine": null,
+        "officialStatus": "no-notes"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "constructionItems:removed",
+      "area": "Build items",
+      "kind": "removed",
+      "title": "151 construction items removed",
+      "weight": 55,
+      "lines": [
+        "Relic unit limit flanks attack build item (levels 31 to 60), other entries remain",
+        "Relic unit limit front attack build item (levels 1 to 30), other entries remain",
+        "Relic courtyard attack strength build item (levels 61 to 91), other entries remain",
+        "Relic melee unit attack strength build item (levels 41 to 70), other entries remain",
+        "Relic ranged unit attack strength build item (levels 31 to 60), other entries remain"
+      ],
+      "hiddenLines": 0
+    },
+    {
+      "id": "constructionItems:changed:relic-courtyard-attack-strength-build-item",
+      "area": "Technical changes",
+      "kind": "changed",
+      "title": "Relic courtyard attack strength build item changed",
+      "weight": 20,
+      "lines": [
+        "Level 1, Gives Timber: 310 → 1,250",
+        "Level 1, Gives Straw: 235 → 940",
+        "Level 1, Gives Nails: 155 → 625",
+        "Level 1, Gives Glue: 75 → 315",
+        "Level 2, Gives Timber: 625 → 2,500",
+        "Level 2, Gives Straw: 470 → 1,880",
+        "Level 2, Gives Nails: 310 → 1,250",
+        "Level 2, Gives Glue: 155 → 630",
+        "Level 3, Gives Timber: 935 → 3,750",
+        "Level 3, Gives Straw: 705 → 2,820",
+        "Level 3, Gives Nails: 465 → 1,875",
+        "Level 3, Gives Glue: 235 → 945",
+        "Level 4, Gives Timber: 1,250 → 5,000",
+        "Level 4, Gives Straw: 940 → 3,760",
+        "Level 4, Gives Nails: 625 → 2,500",
+        "Level 4, Gives Glue: 315 → 1,260",
+        "Level 5, Gives Timber: 1,560 → 6,250",
+        "Level 5, Gives Straw: 1,175 → 4,700",
+        "Level 5, Gives Nails: 780 → 3,125",
+        "Level 5, Gives Glue: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
+      "id": "constructionItems:changed:relic-melee-unit-attack-strength-build-item",
+      "area": "Technical changes",
+      "kind": "changed",
+      "title": "Relic melee unit attack strength build item changed",
+      "weight": 20,
+      "lines": [
+        "Level 1, Gives Timber: 310 → 1,250",
+        "Level 1, Gives Straw: 235 → 940",
+        "Level 1, Gives Nails: 155 → 625",
+        "Level 1, Gives Glue: 75 → 315",
+        "Level 2, Gives Timber: 625 → 2,500",
+        "Level 2, Gives Straw: 470 → 1,880",
+        "Level 2, Gives Nails: 310 → 1,250",
+        "Level 2, Gives Glue: 155 → 630",
+        "Level 3, Gives Timber: 935 → 3,750",
+        "Level 3, Gives Straw: 705 → 2,820",
+        "Level 3, Gives Nails: 465 → 1,875",
+        "Level 3, Gives Glue: 235 → 945",
+        "Level 4, Gives Timber: 1,250 → 5,000",
+        "Level 4, Gives Straw: 940 → 3,760",
+        "Level 4, Gives Nails: 625 → 2,500",
+        "Level 4, Gives Glue: 315 → 1,260",
+        "Level 5, Gives Timber: 1,560 → 6,250",
+        "Level 5, Gives Straw: 1,175 → 4,700",
+        "Level 5, Gives Nails: 780 → 3,125",
+        "Level 5, Gives Glue: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
+      "id": "constructionItems:changed:relic-ranged-unit-attack-strength-build-item",
+      "area": "Technical changes",
+      "kind": "changed",
+      "title": "Relic ranged unit attack strength build item changed",
+      "weight": 20,
+      "lines": [
+        "Level 1, Gives Timber: 310 → 1,250",
+        "Level 1, Gives Straw: 235 → 940",
+        "Level 1, Gives Nails: 155 → 625",
+        "Level 1, Gives Glue: 75 → 315",
+        "Level 2, Gives Timber: 625 → 2,500",
+        "Level 2, Gives Straw: 470 → 1,880",
+        "Level 2, Gives Nails: 310 → 1,250",
+        "Level 2, Gives Glue: 155 → 630",
+        "Level 3, Gives Timber: 935 → 3,750",
+        "Level 3, Gives Straw: 705 → 2,820",
+        "Level 3, Gives Nails: 465 → 1,875",
+        "Level 3, Gives Glue: 235 → 945",
+        "Level 4, Gives Timber: 1,250 → 5,000",
+        "Level 4, Gives Straw: 940 → 3,760",
+        "Level 4, Gives Nails: 625 → 2,500",
+        "Level 4, Gives Glue: 315 → 1,260",
+        "Level 5, Gives Timber: 1,560 → 6,250",
+        "Level 5, Gives Straw: 1,175 → 4,700",
+        "Level 5, Gives Nails: 780 → 3,125",
+        "Level 5, Gives Glue: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
+      "id": "constructionItems:changed:relic-unit-limit-flanks-attack-build-item",
+      "area": "Technical changes",
+      "kind": "changed",
+      "title": "Relic unit limit flanks attack build item changed",
+      "weight": 20,
+      "lines": [
+        "Level 1, Gives Timber: 310 → 1,250",
+        "Level 1, Gives Straw: 235 → 940",
+        "Level 1, Gives Nails: 155 → 625",
+        "Level 1, Gives Glue: 75 → 315",
+        "Level 2, Gives Timber: 625 → 2,500",
+        "Level 2, Gives Straw: 470 → 1,880",
+        "Level 2, Gives Nails: 310 → 1,250",
+        "Level 2, Gives Glue: 155 → 630",
+        "Level 3, Gives Timber: 935 → 3,750",
+        "Level 3, Gives Straw: 705 → 2,820",
+        "Level 3, Gives Nails: 465 → 1,875",
+        "Level 3, Gives Glue: 235 → 945",
+        "Level 4, Gives Timber: 1,250 → 5,000",
+        "Level 4, Gives Straw: 940 → 3,760",
+        "Level 4, Gives Nails: 625 → 2,500",
+        "Level 4, Gives Glue: 315 → 1,260",
+        "Level 5, Gives Timber: 1,560 → 6,250",
+        "Level 5, Gives Straw: 1,175 → 4,700",
+        "Level 5, Gives Nails: 780 → 3,125",
+        "Level 5, Gives Glue: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
+      "id": "constructionItems:changed:relic-unit-limit-front-attack-build-item",
+      "area": "Technical changes",
+      "kind": "changed",
+      "title": "Relic unit limit front attack build item changed",
+      "weight": 20,
+      "lines": [
+        "Level 1, Gives Timber: 310 → 1,250",
+        "Level 1, Gives Straw: 235 → 940",
+        "Level 1, Gives Nails: 155 → 625",
+        "Level 1, Gives Glue: 75 → 315",
+        "Level 2, Gives Timber: 625 → 2,500",
+        "Level 2, Gives Straw: 470 → 1,880",
+        "Level 2, Gives Nails: 310 → 1,250",
+        "Level 2, Gives Glue: 155 → 630",
+        "Level 3, Gives Timber: 935 → 3,750",
+        "Level 3, Gives Straw: 705 → 2,820",
+        "Level 3, Gives Nails: 465 → 1,875",
+        "Level 3, Gives Glue: 235 → 945",
+        "Level 4, Gives Timber: 1,250 → 5,000",
+        "Level 4, Gives Straw: 940 → 3,760",
+        "Level 4, Gives Nails: 625 → 2,500",
+        "Level 4, Gives Glue: 315 → 1,260",
+        "Level 5, Gives Timber: 1,560 → 6,250",
+        "Level 5, Gives Straw: 1,175 → 4,700",
+        "Level 5, Gives Nails: 780 → 3,125",
+        "Level 5, Gives Glue: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    }
+  ],
+  "images": [],
+  "credit": "Game names, texts and images belong to Goodgame Studios. This is an unofficial fan report, not affiliated with Goodgame Studios."
+}

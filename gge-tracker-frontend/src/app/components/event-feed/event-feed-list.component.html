@@ -7,10 +7,16 @@
         <span class="feed-text">
           <span class="feed-title">{{ entry.label | translate }}</span>
           <span class="feed-detail">
-            @if (entry.isStart) {
-              <span class="feed-status feed-status--start">{{ 'event-feed.started' | translate }}</span>
-            } @else {
-              <span class="feed-status">{{ 'event-feed.results' | translate }}</span>
+            @switch (entry.status) {
+              @case ('started') {
+                <span class="feed-status feed-status--start">{{ 'event-feed.started' | translate }}</span>
+              }
+              @case ('finished') {
+                <span class="feed-status">{{ 'event-feed.results' | translate }}</span>
+              }
+            }
+            @if (entry.headline; as headline) {
+              <span class="feed-headline">{{ headline }}</span>
             }
             @if (entry.variantKey; as variant) {
               <span>{{ variant | translate }}</span>

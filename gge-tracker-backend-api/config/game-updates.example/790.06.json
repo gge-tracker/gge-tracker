@@ -1,0 +1,856 @@
+{
+  "version": "790.06",
+  "previousVersion": "790.03",
+  "seenAt": "2026-11-24T13:00:01.000Z",
+  "builtAt": "2026-11-24",
+  "official": null,
+  "areNotesChecked": true,
+  "isNotable": true,
+  "counts": {
+    "added": 0,
+    "changed": 48,
+    "removed": 0
+  },
+  "summary": {
+    "source": "ai",
+    "headline": "Better odds for the gold pieces of the Black Friday chests",
+    "points": [
+      {
+        "text": "PvE Commander chest: Gold Astrolabe Armor and Sword go from 0.14% to 0.23%, and the Artifact from 0.07% to 0.23%, on pulls 51-75 and from 77.",
+        "factIds": [
+          "odds:changed:black-friday-gacha-26-pve-commander"
+        ],
+        "officialLine": null,
+        "officialStatus": "no-notes"
+      },
+      {
+        "text": "PvP Commander chest: Gold Victorious Armor and Mace go from 0.14% to 0.23%, and the Artifact from 0.07% to 0.23%, on the same pulls.",
+        "factIds": [
+          "odds:changed:black-friday-gacha-26-pvp-commander"
+        ],
+        "officialLine": null,
+        "officialStatus": "no-notes"
+      },
+      {
+        "text": "PvP Castellan chest: Gold Stalwart Armor and Mace go from 0.14% to 0.23%, and the Artifact from 0.07% to 0.23%, on the same pulls.",
+        "factIds": [
+          "odds:changed:black-friday-gacha-26-pvp-castellan"
+        ],
+        "officialLine": null,
+        "officialStatus": "no-notes"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "odds:changed:black-friday-gacha-26-pve-commander",
+      "area": "Chests",
+      "kind": "changed",
+      "title": "Chest odds changed: Black Friday Gacha 26 - PvE Commander",
+      "weight": 98,
+      "lines": [
+        "Gold Astrolabe Artifact: 0.07% → 0.23% (pull 51-75, 77+)",
+        "Gold Astrolabe Armor: 0.14% → 0.23% (pull 51-75, 77+)",
+        "Gold Astrolabe Sword: 0.14% → 0.23% (pull 51-75, 77+)"
+      ],
+      "hiddenLines": 0
+    },
+    {
+      "id": "odds:changed:black-friday-gacha-26-pvp-castellan",
+      "area": "Chests",
+      "kind": "changed",
+      "title": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan",
+      "weight": 98,
+      "lines": [
+        "Gold Stalwart Artifact: 0.07% → 0.23% (pull 51-75, 77+)",
+        "Gold Stalwart Armor: 0.14% → 0.23% (pull 51-75, 77+)",
+        "Gold Stalwart Mace: 0.14% → 0.23% (pull 51-75, 77+)"
+      ],
+      "hiddenLines": 0
+    },
+    {
+      "id": "odds:changed:black-friday-gacha-26-pvp-commander",
+      "area": "Chests",
+      "kind": "changed",
+      "title": "Chest odds changed: Black Friday Gacha 26 - PvP Commander",
+      "weight": 98,
+      "lines": [
+        "Gold Victorious Artifact: 0.07% → 0.23% (pull 51-75, 77+)",
+        "Gold Victorious Armor: 0.14% → 0.23% (pull 51-75, 77+)",
+        "Gold Victorious Mace: 0.14% → 0.23% (pull 51-75, 77+)"
+      ],
+      "hiddenLines": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "Item Gem Unique 539",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_539/Item_Gem_Unique_539--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 540",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_540/Item_Gem_Unique_540--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 541",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_541/Item_Gem_Unique_541--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 542",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_542/Item_Gem_Unique_542--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 543",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_543/Item_Gem_Unique_543--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 544",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_544/Item_Gem_Unique_544--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 545",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_545/Item_Gem_Unique_545--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 546",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_546/Item_Gem_Unique_546--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 547",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_547/Item_Gem_Unique_547--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 548",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_548/Item_Gem_Unique_548--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 549",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_549/Item_Gem_Unique_549--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 550",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_550/Item_Gem_Unique_550--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 551",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_551/Item_Gem_Unique_551--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 552",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_552/Item_Gem_Unique_552--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 553",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_553/Item_Gem_Unique_553--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 554",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_554/Item_Gem_Unique_554--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 555",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_555/Item_Gem_Unique_555--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 556",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_556/Item_Gem_Unique_556--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 557",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_557/Item_Gem_Unique_557--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 558",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_558/Item_Gem_Unique_558--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 559",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_559/Item_Gem_Unique_559--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 560",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_560/Item_Gem_Unique_560--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 561",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_561/Item_Gem_Unique_561--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 562",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_562/Item_Gem_Unique_562--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 563",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_563/Item_Gem_Unique_563--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 564",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_564/Item_Gem_Unique_564--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 565",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_565/Item_Gem_Unique_565--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 566",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_566/Item_Gem_Unique_566--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 567",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_567/Item_Gem_Unique_567--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 568",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_568/Item_Gem_Unique_568--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 569",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_569/Item_Gem_Unique_569--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 570",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_570/Item_Gem_Unique_570--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 571",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_571/Item_Gem_Unique_571--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 572",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_572/Item_Gem_Unique_572--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 573",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_573/Item_Gem_Unique_573--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Gem Unique 574",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/UniqueGems/Item_Gem_Unique_574/Item_Gem_Unique_574--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1616",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1616/Item_Unique_1616--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1617",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1617/Item_Unique_1617--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1618",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1618/Item_Unique_1618--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1619",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1619/Item_Unique_1619--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1620",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1620/Item_Unique_1620--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1621",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1621/Item_Unique_1621--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1622",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1622/Item_Unique_1622--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1623",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1623/Item_Unique_1623--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1624",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1624/Item_Unique_1624--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1625",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1625/Item_Unique_1625--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1626",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1626/Item_Unique_1626--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1627",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1627/Item_Unique_1627--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1628",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1628/Item_Unique_1628--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1629",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1629/Item_Unique_1629--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1630",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1630/Item_Unique_1630--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1631",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1631/Item_Unique_1631--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1632",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1632/Item_Unique_1632--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1633",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1633/Item_Unique_1633--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1634",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1634/Item_Unique_1634--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1635",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1635/Item_Unique_1635--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1636",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1636/Item_Unique_1636--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1637",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1637/Item_Unique_1637--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1638",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1638/Item_Unique_1638--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1639",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1639/Item_Unique_1639--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1640",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1640/Item_Unique_1640--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1641",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1641/Item_Unique_1641--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1642",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1642/Item_Unique_1642--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1643",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1643/Item_Unique_1643--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1644",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1644/Item_Unique_1644--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1645",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1645/Item_Unique_1645--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1646",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1646/Item_Unique_1646--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1647",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1647/Item_Unique_1647--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1648",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1648/Item_Unique_1648--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1649",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1649/Item_Unique_1649--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1650",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1650/Item_Unique_1650--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1651",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1651/Item_Unique_1651--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1652",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1652/Item_Unique_1652--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1653",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1653/Item_Unique_1653--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1654",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1654/Item_Unique_1654--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1655",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1655/Item_Unique_1655--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1656",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1656/Item_Unique_1656--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1657",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1657/Item_Unique_1657--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1658",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1658/Item_Unique_1658--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1659",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1659/Item_Unique_1659--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1660",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1660/Item_Unique_1660--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1661",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1661/Item_Unique_1661--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1662",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1662/Item_Unique_1662--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1663",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1663/Item_Unique_1663--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1664",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1664/Item_Unique_1664--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1665",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1665/Item_Unique_1665--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1666",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1666/Item_Unique_1666--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1667",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1667/Item_Unique_1667--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1668",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1668/Item_Unique_1668--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1669",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1669/Item_Unique_1669--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1670",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1670/Item_Unique_1670--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1671",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1671/Item_Unique_1671--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1672",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1672/Item_Unique_1672--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1673",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1673/Item_Unique_1673--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1674",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1674/Item_Unique_1674--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1675",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1675/Item_Unique_1675--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1676",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1676/Item_Unique_1676--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1677",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1677/Item_Unique_1677--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1678",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1678/Item_Unique_1678--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1679",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1679/Item_Unique_1679--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1680",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1680/Item_Unique_1680--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1681",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1681/Item_Unique_1681--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1682",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1682/Item_Unique_1682--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1683",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1683/Item_Unique_1683--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1684",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1684/Item_Unique_1684--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1685",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1685/Item_Unique_1685--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1686",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1686/Item_Unique_1686--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1687",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1687/Item_Unique_1687--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1688",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1688/Item_Unique_1688--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1689",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1689/Item_Unique_1689--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1690",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1690/Item_Unique_1690--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1691",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1691/Item_Unique_1691--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1692",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1692/Item_Unique_1692--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1693",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1693/Item_Unique_1693--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1694",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1694/Item_Unique_1694--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1695",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1695/Item_Unique_1695--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1696",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1696/Item_Unique_1696--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1697",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1697/Item_Unique_1697--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1698",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1698/Item_Unique_1698--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1699",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1699/Item_Unique_1699--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1700",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1700/Item_Unique_1700--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1701",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1701/Item_Unique_1701--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1702",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1702/Item_Unique_1702--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1703",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1703/Item_Unique_1703--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1704",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1704/Item_Unique_1704--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1705",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1705/Item_Unique_1705--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1706",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1706/Item_Unique_1706--1795449845241.png",
+      "previousUrl": null
+    },
+    {
+      "name": "Item Unique 1707",
+      "kind": "new",
+      "url": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Equipment/Uniques/Item_Unique_1707/Item_Unique_1707--1795449845241.png",
+      "previousUrl": null
+    }
+  ],
+  "credit": "Game names, texts and images belong to Goodgame Studios. This is an unofficial fan report, not affiliated with Goodgame Studios."
+}

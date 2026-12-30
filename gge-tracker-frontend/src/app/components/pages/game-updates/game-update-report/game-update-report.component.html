@@ -1,0 +1,127 @@
+<div class="report-page">
+  <a class="report-back" routerLink="/game-updates">
+    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    All updates
+  </a>
+
+  @if (hasFailed()) {
+    <p class="report-muted">There is no report for this version.</p>
+  }
+
+  @if (report(); as update) {
+    <header class="report-hero">
+      <p class="report-meta">
+        <span class="report-version">Version {{ update.version }}</span>
+        <span>seen on {{ update.seenAt | date: 'd MMM y' }}, compared with {{ update.previousVersion }}</span>
+      </p>
+      <h1 class="report-title">{{ update.summary.headline }}</h1>
+    </header>
+
+    <section class="report-summary" aria-label="Summary">
+      <ul class="report-points">
+        @for (point of update.summary.points; track $index) {
+          <li>
+            {{ point.text }}
+            @if (point.officialStatus === 'not-found') {
+              <span class="point-status">Not found in the official notes</span>
+            }
+          </li>
+        }
+      </ul>
+      <p class="report-muted">
+        @if (update.summary.source === 'ai') {
+          Written by AI from the changes listed below.
+        } @else {
+          The main changes, picked automatically.
+        }
+        New content comes from the game files and may not be available in the game yet.
+      </p>
+      <p class="report-links">
+        @if (update.official; as notes) {
+          <a [href]="notes.url" target="_blank" rel="noopener">
+            Official notes of
+            @for (date of notes.dates; track date; let isLast = $last) {
+              {{ date | date: 'd MMM' }}{{ isLast ? '' : ',' }}
+            }
+          </a>
+        } @else if (update.areNotesChecked) {
+          <span class="report-muted">No official notes found for this version.</span>
+        }
+        <a [href]="sourceUrl()" target="_blank" rel="noopener">Full report on GitHub</a>
+      </p>
+    </section>
+
+    @for (section of sections(); track section.anchor) {
+      @if (section.isTechnical) {
+        <details class="report-section">
+          <summary class="section-title">{{ section.area }} ({{ section.facts.length }})</summary>
+          <ng-container
+            [ngTemplateOutlet]="factList"
+            [ngTemplateOutletContext]="{ $implicit: section.facts }"
+          />
+        </details>
+      } @else {
+        <section class="report-section">
+          <h2 class="section-title">{{ section.area }}</h2>
+          <ng-container
+            [ngTemplateOutlet]="factList"
+            [ngTemplateOutletContext]="{ $implicit: section.facts }"
+          />
+        </section>
+      }
+    }
+
+    @if (update.images.length > 0) {
+      <details class="report-section">
+        <summary class="section-title">New and updated images ({{ update.images.length }})</summary>
+        <p class="report-muted">Each link opens the image on the Goodgame Studios servers. © Goodgame Studios.</p>
+        <ul class="image-links">
+          @for (image of update.images; track image.url) {
+            <li>
+              <a [href]="image.url" target="_blank" rel="noopener noreferrer">{{ image.name }}</a>
+              @if (image.previousUrl) {
+                <a class="image-previous" [href]="image.previousUrl" target="_blank" rel="noopener noreferrer"
+                  [attr.aria-label]="image.name + ', previous image'">before</a>
+              }
+            </li>
+          }
+        </ul>
+      </details>
+    }
+
+    <p class="report-muted report-credit">
+      Unofficial, not affiliated with Goodgame Studios. Game names, texts and images belong to Goodgame Studios.
+    </p>
+  }
+</div>
+
+<ng-template #factList let-facts>
+  <ul class="facts">
+    @for (fact of facts; track fact.id) {
+      <li class="fact" [attr.data-kind]="fact.kind">
+        @if (fact.lines.length > 3) {
+          <details>
+            <summary class="fact-title">{{ fact.title }}</summary>
+            <ul class="fact-lines">
+              @for (line of fact.lines; track $index) {
+                <li>{{ line }}</li>
+              }
+              @if (fact.hiddenLines > 0) {
+                <li class="report-muted">and {{ fact.hiddenLines }} more</li>
+              }
+            </ul>
+          </details>
+        } @else {
+          <span class="fact-title">{{ fact.title }}</span>
+          @if (fact.lines.length > 0) {
+            <ul class="fact-lines">
+              @for (line of fact.lines; track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          }
+        }
+      </li>
+    }
+  </ul>
+</ng-template>

@@ -1,0 +1,66 @@
+[
+  {
+    "version": "791.04",
+    "previousVersion": "791.03",
+    "seenAt": "2026-12-15T13:00:16.000Z",
+    "official": null,
+    "areNotesChecked": true,
+    "isNotable": true,
+    "counts": {
+      "added": 0,
+      "changed": 48,
+      "removed": 0
+    },
+    "headline": "Jade Desert ranking rewards corrected: the best ranks now get the best items",
+    "factCount": 2,
+    "imageCount": 0
+  },
+  {
+    "version": "790.06",
+    "previousVersion": "790.03",
+    "seenAt": "2026-11-24T13:00:01.000Z",
+    "official": null,
+    "areNotesChecked": true,
+    "isNotable": true,
+    "counts": {
+      "added": 0,
+      "changed": 48,
+      "removed": 0
+    },
+    "headline": "Better odds for the gold pieces of the Black Friday chests",
+    "factCount": 3,
+    "imageCount": 128
+  },
+  {
+    "version": "790.03",
+    "previousVersion": "790.02",
+    "seenAt": "2026-11-20T13:00:12.000Z",
+    "official": null,
+    "areNotesChecked": true,
+    "isNotable": true,
+    "counts": {
+      "added": 0,
+      "changed": 22,
+      "removed": 0
+    },
+    "headline": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan",
+    "factCount": 4,
+    "imageCount": 8
+  },
+  {
+    "version": "790.02",
+    "previousVersion": "790.01",
+    "seenAt": "2026-11-17T17:00:05.000Z",
+    "official": null,
+    "areNotesChecked": true,
+    "isNotable": false,
+    "counts": {
+      "added": 0,
+      "changed": 300,
+      "removed": 302
+    },
+    "headline": "The new relic build item levels are taken out of the files again",
+    "factCount": 6,
+    "imageCount": 0
+  }
+]

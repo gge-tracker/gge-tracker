@@ -194,6 +194,29 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'game-updates',
+        loadComponent: () =>
+          import('@ggetracker-pages/game-updates/game-updates.component').then((m) => m.GameUpdatesComponent),
+        resolve: { titleResolver },
+        data: {
+          description:
+            'What every Goodgame Empire update changes, read from the game files: chest odds, costs, rewards, troops and new content.',
+          titleKey: 'Nouveautés du jeu',
+        },
+      },
+      {
+        path: 'game-updates/:version',
+        loadComponent: () =>
+          import('@ggetracker-pages/game-updates/game-update-report/game-update-report.component').then(
+            (m) => m.GameUpdateReportComponent,
+          ),
+        resolve: { titleResolver },
+        data: {
+          description: 'Everything this Goodgame Empire update changes, read from the game files.',
+          titleKey: 'Nouveautés du jeu',
+        },
+      },
+      {
         path: 'legal',
         loadComponent: () =>
           import('@ggetracker-pages/legal/legal-document.component').then((m) => m.LegalDocumentComponent),

@@ -1,4 +1,5 @@
 import { ApiEventFeed } from '@ggetracker-interfaces/event-feed';
+import { ApiGameUpdates, GameUpdateReport } from '@ggetracker-interfaces/game-update';
 import { inject, Injectable } from '@angular/core';
 
 import { PageTemplateService } from './page-template.service';
@@ -407,6 +408,14 @@ export class ApiRestService {
 
   public async getEventFeed(game: EventGame): Promise<ApiResponse<ApiEventFeed>> {
     return this.apiFetch<ApiEventFeed>(`${ApiRestService.apiUrl}events/feed${this.eventGameQuery(game, '?')}`);
+  }
+
+  public async getGameUpdates(): Promise<ApiResponse<ApiGameUpdates>> {
+    return this.apiFetch<ApiGameUpdates>(`${ApiRestService.apiUrl}game-updates`);
+  }
+
+  public async getGameUpdate(version: string): Promise<ApiResponse<GameUpdateReport>> {
+    return this.apiFetch<GameUpdateReport>(`${ApiRestService.apiUrl}game-updates/${encodeURIComponent(version)}`);
   }
 
   public async getReleaseNotes(): Promise<ApiResponse<ApiReleaseNotesResponse>> {

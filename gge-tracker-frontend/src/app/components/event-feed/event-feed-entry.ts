@@ -9,9 +9,10 @@ export interface EventFeedEntry {
   at: string;
   label: string;
   icon: string;
-  isStart: boolean;
+  status: EventFeedItem['status'];
   variantKey: string | null;
   winner: EventFeedWinner | null;
+  headline: string | null;
   link: string[];
   queryParams: Record<string, string>;
 }
@@ -21,6 +22,7 @@ const LABELS: Record<EventFeedType, string> = {
   beyond_the_horizon: 'Lacis',
   rift_raid: 'Tournoi de la Faille',
   grand_tournament: 'Le Grand Tournoi',
+  game_update: 'Nouveautés du jeu',
 };
 
 const ICONS: Record<EventFeedType, string> = {
@@ -28,6 +30,7 @@ const ICONS: Record<EventFeedType, string> = {
   beyond_the_horizon: '/assets/tools/events.webp',
   rift_raid: '/assets/tools/rift.webp',
   grand_tournament: '/assets/tools/gt.webp',
+  game_update: '/assets/icon_analyze.png',
 };
 
 const TOURNAMENT_ROUTES: Partial<Record<EventFeedType, string>> = {
@@ -42,9 +45,10 @@ export function toFeedEntry(item: EventFeedItem, game: EventGame): EventFeedEntr
     at: item.at,
     label: LABELS[item.type],
     icon: ICONS[item.type],
-    isStart: item.status === 'started',
+    status: item.status,
     variantKey: eventVariantKey(rankingType, item.variant),
     winner: item.winner,
+    headline: item.update?.headline ?? null,
     link: linkOf(item, game, rankingType),
     queryParams: {
       ...eventGameQueryParameters(game),
@@ -54,6 +58,7 @@ export function toFeedEntry(item: EventFeedItem, game: EventGame): EventFeedEntr
 }
 
 function linkOf(item: EventFeedItem, game: EventGame, rankingType: EventType): string[] {
+  if (item.update) return ['/game-updates', item.update.version];
   const tournamentRoute = TOURNAMENT_ROUTES[item.type];
   if (tournamentRoute) return [tournamentRoute];
   if (item.event_id === null) return ['/live/outer-realms'];

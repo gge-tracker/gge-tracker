@@ -30,6 +30,7 @@ import { ApiSeoReleaseNotes } from '../routes/api-seo-release-notes';
 import { ApiReleaseNotes } from '../routes/api-release-notes';
 import { ApiVideos } from '../routes/api-videos';
 import { ApiEventFeed } from '../routes/api-event-feed';
+import { ApiGameUpdates } from '../routes/api-game-updates';
 import { ApiEventPodium } from '../routes/api-event-podium';
 import { ApiEventThresholds } from '../routes/api-event-thresholds';
 import { ApiRealtimeEvents } from '../routes/api-realtime-events';
@@ -527,7 +528,7 @@ export class ApiRoutingController {
   }
 
   public getPageSeoHead(request: express.Request, response: express.Response): void {
-    ApiSeoPages.getPageHead(request, response);
+    void ApiSeoPages.getPageHead(request, response);
   }
 
   public getPlayerShareCard(request: express.Request, response: express.Response): void {
@@ -560,6 +561,14 @@ export class ApiRoutingController {
 
   public getReleaseNotes(request: express.Request, response: express.Response): void {
     ApiReleaseNotes.getReleaseNotes(request, response);
+  }
+
+  public getGameUpdates(request: express.Request, response: express.Response): void {
+    void ApiGameUpdates.getUpdates(request, response);
+  }
+
+  public getGameUpdate(request: express.Request, response: express.Response): void {
+    void ApiGameUpdates.getUpdate(request, response);
   }
 
   public getVideos(request: express.Request, response: express.Response): void {

@@ -56,6 +56,7 @@ export enum RouteErrorMessagesEnum {
   InvalidIncludeSection = 'Unknown include section requested',
   InvalidInput = 'Invalid input',
   InvalidKingdomId = 'Invalid kingdom ID',
+  InvalidGameVersion = 'Invalid game version. It must look like 791.04',
   InvalidLanguage = 'Invalid language parameter',
   InvalidLastDaysParameter = 'Invalid lastDays parameter. It must be between 1 and 365',
   InvalidLeagueTitle = 'Invalid title. min_title and max_title must be integers between 1 and 21',
@@ -96,6 +97,7 @@ export enum RouteErrorMessagesEnum {
   RealtimeQuotaExceeded = 'Too many live ranking requests. Wait a second before asking again',
   RouteMustBeNonEmpty = 'Route must be a non-empty string',
   TooManyIds = 'Too many IDs in a single request',
+  GameVersionNotFound = 'No report exists for this game version',
   VideoNotFound = 'No community video has this ID',
   UnavailableForSpecialServers = 'This feature is unavailable for this server',
 }

@@ -11,6 +11,7 @@
 #                                                                                        #
 # The application services. Environments extend them and add what they need.             #
 # SERVERS_CONFIG_DIR and EMPIRE_API_CONFIG_DIR (absolute paths) move the private config. #
+# GAME_UPDATES_REPORTS_DIR: the reports folder of the gge-source-code-versions repo.     #
 #                                                                                        #
 ##########################################################################################
 name: gge-tracker
@@ -114,6 +115,7 @@ services:
       - backend-assets:/app/dist/assets
       - backend-datasets:/app/datasets
       - ${SERVERS_CONFIG_DIR:-./../gge-tracker-backend-api/config}:/app/config:ro
+      - ${GAME_UPDATES_REPORTS_DIR:-./../gge-tracker-backend-api/config/game-updates.example}:/srv/game-updates:ro
     environment:
       - POSTGRES_HOST=${PG_HOST}
       - POSTGRES_DATABASE=${SQL_DATABASE}

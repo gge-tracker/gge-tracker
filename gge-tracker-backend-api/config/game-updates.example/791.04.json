@@ -1,0 +1,96 @@
+{
+  "version": "791.04",
+  "previousVersion": "791.03",
+  "seenAt": "2026-12-15T13:00:16.000Z",
+  "builtAt": "2026-12-14",
+  "official": null,
+  "areNotesChecked": true,
+  "isNotable": true,
+  "counts": {
+    "added": 0,
+    "changed": 48,
+    "removed": 0
+  },
+  "summary": {
+    "source": "ai",
+    "headline": "Jade Desert ranking rewards corrected: the best ranks now get the best items",
+    "points": [
+      {
+        "text": "Alliance ranking: the Fortress Raider for ranks 1 to 3 goes from a 5% to a 25% mead consumption reduction. Before this version, the lower ranks were given the stronger one.",
+        "factIds": [
+          "ranking-reward:changed:113-6"
+        ],
+        "officialLine": null,
+        "officialStatus": "no-notes"
+      },
+      {
+        "text": "Player ranking: rank 1 now gets a Jade Harvest Hall with 4500 mead per hour instead of 3500, and a Jade Drillmaster with a 5% beef reduction instead of 1%.",
+        "factIds": [
+          "ranking-reward:changed:113-7"
+        ],
+        "officialLine": null,
+        "officialStatus": "no-notes"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "ranking-reward:changed:113-6",
+      "area": "Rewards",
+      "kind": "changed",
+      "title": "Ranking rewards changed: Beyond the Horizon (alliance ranking)",
+      "weight": 92,
+      "lines": [
+        "Rank 1: Fortress Raider (Mead consumption reduction 5%) → Fortress Raider (Mead consumption reduction 25%)",
+        "Rank 2: Fortress Raider (Mead consumption reduction 5%) → Fortress Raider (Mead consumption reduction 25%)",
+        "Rank 3: Fortress Raider (Mead consumption reduction 5%) → Fortress Raider (Mead consumption reduction 25%)",
+        "Ranks 4 to 5: Fortress Raider (Mead consumption reduction 10%) → Fortress Raider (Mead consumption reduction 25%)",
+        "Ranks 6 to 10: Fortress Raider (Mead consumption reduction 10%) → Fortress Raider (Mead consumption reduction 25%)",
+        "Ranks 11 to 20: Fortress Raider (Mead consumption reduction 10%) → Fortress Raider (Mead consumption reduction 20%)",
+        "Ranks 21 to 30: Fortress Raider (Mead consumption reduction 10%) → Fortress Raider (Mead consumption reduction 20%)",
+        "Ranks 31 to 50: Fortress Raider (Mead consumption reduction 15%) → Fortress Raider (Mead consumption reduction 20%)",
+        "Ranks 51 to 100: Fortress Raider (Mead consumption reduction 15%) → Fortress Raider (Mead consumption reduction 20%)",
+        "Ranks 101 to 200: Fortress Raider (Mead consumption reduction 20%) → Fortress Raider (Mead consumption reduction 15%)",
+        "Ranks 201 to 300: Fortress Raider (Mead consumption reduction 20%) → Fortress Raider (Mead consumption reduction 15%)",
+        "Ranks 301 to 400: Fortress Raider (Mead consumption reduction 20%) → Fortress Raider (Mead consumption reduction 10%)",
+        "Ranks 401 to 500: Fortress Raider (Mead consumption reduction 20%) → Fortress Raider (Mead consumption reduction 10%)",
+        "Ranks 501 to 600: Fortress Raider (Mead consumption reduction 25%) → Fortress Raider (Mead consumption reduction 10%)",
+        "Ranks 601 to 700: Fortress Raider (Mead consumption reduction 25%) → Fortress Raider (Mead consumption reduction 10%)",
+        "Ranks 701 to 800: Fortress Raider (Mead consumption reduction 25%) → Fortress Raider (Mead consumption reduction 5%)",
+        "Ranks 801 to 900: Fortress Raider (Mead consumption reduction 25%) → Fortress Raider (Mead consumption reduction 5%)",
+        "Ranks 901 to 1,000: Fortress Raider (Mead consumption reduction 25%) → Fortress Raider (Mead consumption reduction 5%)"
+      ],
+      "hiddenLines": 0
+    },
+    {
+      "id": "ranking-reward:changed:113-7",
+      "area": "Rewards",
+      "kind": "changed",
+      "title": "Ranking rewards changed: Beyond the Horizon (player ranking)",
+      "weight": 92,
+      "lines": [
+        "Rank 1: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 1%) → Jade Harvest Hall (+4500 mead production per hour), Jade Drillmaster (Beef consumption reduction 5%)",
+        "Rank 2: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4500 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
+        "Rank 3: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4250 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
+        "Ranks 4 to 5: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4250 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
+        "Ranks 6 to 10: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%) → Jade Harvest Hall (+4250 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%)",
+        "Ranks 11 to 20: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%) → Jade Harvest Hall (+4000 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%)",
+        "Ranks 21 to 30: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%) → Jade Harvest Hall (+4000 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%)",
+        "Ranks 31 to 50: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 5%) → Jade Harvest Hall (+4000 mead production per hour), Jade Drillmaster (Beef consumption reduction 1%)",
+        "Ranks 51 to 100: Jade Harvest Hall (+3500 mead production per hour) → Jade Harvest Hall (+3750 mead production per hour)",
+        "Ranks 301 to 400: Jade Harvest Hall (+3750 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
+        "Ranks 401 to 500: Jade Harvest Hall (+4000 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
+        "Ranks 501 to 600: Jade Harvest Hall (+4000 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
+        "Ranks 601 to 700: Jade Harvest Hall (+4000 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
+        "Ranks 701 to 800: Jade Harvest Hall (+4250 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
+        "Ranks 801 to 900: Jade Harvest Hall (+4250 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
+        "Ranks 901 to 1,000: Jade Harvest Hall (+4250 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
+        "Ranks 1,001 to 2,500: Jade Harvest Hall (+4500 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
+        "Ranks 2,501 to 5,000: Jade Harvest Hall (+4500 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)"
+      ],
+      "hiddenLines": 0
+    }
+  ],
+  "images": [],
+  "credit": "Game names, texts and images belong to Goodgame Studios. This is an unofficial fan report, not affiliated with Goodgame Studios."
+}

@@ -8,9 +8,10 @@ import { OuterRealmsEditions } from '../helper/outer-realms-editions';
 import { RunningEvents } from '../helper/running-events';
 import { TemporaryServerSettings } from '../helper/temporary-server-settings';
 import { TournamentEdition, TournamentEditions, TournamentType } from '../helper/tournament-editions';
+import { GameUpdateReports } from '../services/game-update-reports';
 import { ApiEvents } from './api-events';
 
-type FeedEventType = TournamentType | 'outer_realms' | 'beyond_the_horizon';
+type FeedEventType = TournamentType | 'outer_realms' | 'beyond_the_horizon' | 'game_update';
 
 interface FeedWinner {
   id: string | null;
@@ -22,12 +23,13 @@ interface FeedWinner {
 interface FeedItem {
   id: string;
   type: FeedEventType;
-  status: 'started' | 'finished';
+  status: 'started' | 'finished' | 'published';
   at: string;
   event_id: number | null;
   last_reading: string | null;
   variant: string | null;
   winner: FeedWinner | null;
+  update: { version: string; headline: string } | null;
 }
 
 const HOUR_MS = 3600 * 1000;
@@ -38,6 +40,7 @@ const TOURNAMENTS: readonly TournamentType[] = ['rift_raid', 'grand_tournament']
  */
 export abstract class ApiEventFeed implements ApiHelper {
   private static readonly MAX_ITEMS = 12;
+  private static readonly MAX_GAME_UPDATES = 4;
   private static readonly CACHE_TTL_SECONDS = 120;
   private static readonly SHORTEST_EDITION_MS = 12 * HOUR_MS;
 
@@ -61,10 +64,11 @@ export abstract class ApiEventFeed implements ApiHelper {
 
   private static async build(game: EventGame): Promise<FeedItem[]> {
     const eventPool = EventGames.pool(game);
-    const [catalog, startedAt, tournaments] = await Promise.all([
+    const [catalog, startedAt, tournaments, gameUpdates] = await Promise.all([
       eventPool ? EventsCatalogCache.of(game).current(eventPool) : null,
       OuterRealmsEditions.startedAt(game),
       Promise.all(TOURNAMENTS.map(async (type) => ({ type, editions: await TournamentEditions.latest(type, game) }))),
+      game === 'ep' ? ApiEventFeed.gameUpdates() : [],
     ]);
     const finals = (catalog ?? []).filter((entry) => entry.player_count !== '0').slice(0, ApiEventFeed.MAX_ITEMS);
     const items = [
@@ -73,10 +77,29 @@ export abstract class ApiEventFeed implements ApiHelper {
       ...tournaments.flatMap(({ type, editions }) =>
         editions.flatMap((edition) => ApiEventFeed.tournamentItems(type, edition)),
       ),
+      ...gameUpdates,
     ]
       .sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id))
       .slice(0, ApiEventFeed.MAX_ITEMS);
     return ApiEventFeed.withWinners(game, items);
+  }
+
+  private static async gameUpdates(): Promise<FeedItem[]> {
+    const updates = await GameUpdateReports.shared.list();
+    return updates
+      .filter((update) => update.isNotable)
+      .slice(0, ApiEventFeed.MAX_GAME_UPDATES)
+      .map(({ version, headline, seenAt }) => ({
+        id: `game_update:${version}`,
+        type: 'game_update',
+        status: 'published',
+        at: seenAt,
+        event_id: null,
+        last_reading: null,
+        variant: null,
+        winner: null,
+        update: { version, headline },
+      }));
   }
 
   private static finalRanking(entry: EventCatalogEntry): FeedItem {
@@ -89,6 +112,7 @@ export abstract class ApiEventFeed implements ApiHelper {
       last_reading: null,
       variant: entry.variant,
       winner: null,
+      update: null,
     };
   }
 
@@ -111,6 +135,7 @@ export abstract class ApiEventFeed implements ApiHelper {
         last_reading: null,
         variant: final ? final.variant : index === 0 ? current : null,
         winner: null,
+        update: null,
       };
     });
   }
@@ -122,7 +147,7 @@ export abstract class ApiEventFeed implements ApiHelper {
   }
 
   private static tournamentItems(type: TournamentType, edition: TournamentEdition): FeedItem[] {
-    const common = { type, event_id: edition.event_id, variant: null, winner: null };
+    const common = { type, event_id: edition.event_id, variant: null, winner: null, update: null };
     const started: FeedItem = {
       ...common,
       id: `${type}:${edition.event_id}:started`,
@@ -150,7 +175,7 @@ export abstract class ApiEventFeed implements ApiHelper {
     const winners = pool ? await ApiEvents.readEventWinners(pool, rankings, game) : new Map();
     return Promise.all(
       items.map(async (item) => {
-        if (item.status === 'started') return item;
+        if (item.status !== 'finished') return item;
         if (item.last_reading !== null) {
           const type = item.type as TournamentType;
           return { ...item, winner: await TournamentEditions.leader(type, game, item.last_reading) };

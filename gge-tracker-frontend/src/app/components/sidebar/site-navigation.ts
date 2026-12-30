@@ -66,6 +66,7 @@ export const SITE_NAVIGATION: readonly SiteNavigationSection[] = [
     items: [
       { label: 'Statistiques', id: 'statistics', iconUrl: '/assets/tools/stats.webp' },
       { label: 'Offres', id: 'offers', iconUrl: '/assets/tools/shop.webp' },
+      { label: 'Nouveautés du jeu', id: 'game-updates', iconUrl: '/assets/icon_analyze.png' },
       { label: 'Qui est-ce ?', id: 'guess', iconUrl: '/assets/tools/guess.webp' },
     ],
   },
