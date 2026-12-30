@@ -19,22 +19,16 @@
       [topics]="['kingdoms-league']"
     />
 
-    <nav class="scope-switch mb-3" role="tablist">
-      <button type="button" class="scope-tab" role="tab" [attr.aria-selected]="scope === 'server'"
-        [class.scope-tab--on]="scope === 'server'" [disabled]="isDataLoading" (click)="switchScope('server')">
-        @if (serverService.currentServer; as server) {
-          <img [src]="serverService.getFlagUrl(server.name)" alt="" height="18">
-          <span>{{ server.name }}</span>
-        }
-      </button>
-      <button type="button" class="scope-tab" role="tab" [attr.aria-selected]="scope === 'global'"
-        [class.scope-tab--on]="scope === 'global'" [disabled]="isDataLoading" (click)="switchScope('global')">
-        <img src="/assets/map.webp" alt="" height="22">
-        <span>{{ 'Classement mondial' | translate }}</span>
-      </button>
-    </nav>
+    <app-scope-switch
+      class="mb-3"
+      [scopes]="scopes"
+      [scope]="scope"
+      panelId="league-scope-panel"
+      (scopeChange)="switchScope($event)"
+    />
 
-    <div class="league-panel p-3 rounded-4">
+    <div class="league-panel p-3 rounded-4" role="tabpanel" id="league-scope-panel"
+      [attr.aria-labelledby]="'league-scope-panel-tab-' + scope">
       @if (isLeagueMissing && !isInLoading) {
         <p class="empty-state text-center my-5">{{ 'kingdoms-league-empty' | translate }}</p>
       } @else {

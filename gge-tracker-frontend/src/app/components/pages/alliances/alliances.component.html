@@ -1,19 +1,13 @@
 
 <div class="container alliances my-3">
-  <nav class="scope-switch mb-2" role="tablist">
-    <button type="button" class="scope-tab" role="tab" [attr.aria-selected]="scope === 'server'"
-      [class.scope-tab--on]="scope === 'server'" (click)="switchScope('server')">
-      @if (serverService.currentServer; as server) {
-        <img [src]="serverService.getFlagUrl(server.name)" alt="" height="18">
-        <span>{{ server.name }}</span>
-      }
-    </button>
-    <button type="button" class="scope-tab" role="tab" [attr.aria-selected]="scope === 'global'"
-      [class.scope-tab--on]="scope === 'global'" (click)="switchScope('global')">
-      <img src="/assets/map.webp" alt="" height="22">
-      <span>{{ 'Classement mondial' | translate }}</span>
-    </button>
-  </nav>
+  <app-scope-switch
+    class="mb-2"
+    [scopes]="scopes"
+    [scope]="scope"
+    panelId="alliances-scope-panel"
+    (scopeChange)="switchScope($event)"
+  />
+  <div role="tabpanel" id="alliances-scope-panel" [attr.aria-labelledby]="'alliances-scope-panel-tab-' + scope">
   @if (scope === 'global') {
   <app-global-alliances></app-global-alliances>
   } @else {
@@ -165,7 +159,7 @@
     </div>
   </div>
   }
-
+  </div>
 
   <div class="modal fade" id="filtersModal" tabindex="-1" aria-labelledby="filtersModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl">

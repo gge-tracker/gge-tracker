@@ -1,3 +1,4 @@
+import { ScopeSwitchComponent } from '@ggetracker-components/scope-switch/scope-switch.component';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -156,6 +157,7 @@ function emptyFilterForm(): LeagueFilterForm {
   selector: 'app-kingdoms-league',
   standalone: true,
   imports: [
+    ScopeSwitchComponent,
     GuideVideosComponent,
     CommonModule,
     PeriodPickerComponent,
@@ -186,6 +188,7 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
     { value: 'e4k', label: 'E4K', icon: 'fa-solid fa-mobile-screen-button' },
   ];
   public readonly maxPageSize = MAX_PAGE_SIZE;
+  public readonly scopes: readonly KingdomsLeagueScope[] = ['server', 'global'];
   public scope: KingdomsLeagueScope = 'server';
   public game: KingdomsLeagueGame = 'all';
   public globalDays: string[] = [];
@@ -213,6 +216,7 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
   public readonly serverService = inject(ServerService);
   private readonly localStorage = inject(LocalStorageService);
   private readonly follow = inject(FollowService);
+  private rankingRequest = 0;
   private seasonOptionsCache: { seasons: ApiKingdomsLeagueSeason[]; language: string; options: PeriodOption[] } | null =
     null;
   private dayOptionsCache: { days: string[]; options: PeriodOption[] } | null = null;
@@ -300,11 +304,14 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
   }
 
   public async switchScope(scope: KingdomsLeagueScope): Promise<void> {
-    if (scope === this.scope || this.isDataLoading) return;
+    if (scope === this.scope) return;
     this.scope = scope;
+    this.rankingRequest++;
+    this.isDataLoading = true;
     this.memberOf = null;
     if (scope === 'global') await this.loadGlobalDays();
     else this.day = this.season?.last_day ?? '';
+    if (scope !== this.scope) return;
     this.syncSearchFormFilters();
     await this.refresh(1);
   }
@@ -521,6 +528,7 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
 
   private async loadGlobalDays(requestedDay?: string): Promise<void> {
     const response = await this.apiRestService.getKingdomsLeagueGlobalDays(this.game);
+    if (!this.isGlobal) return;
     if (!response.success) this.toastService.add(ErrorType.ERROR_OCCURRED, 5000, 'error');
     this.globalDays = response.success ? response.data.days : [];
     this.day = requestedDay && this.globalDays.includes(requestedDay) ? requestedDay : (this.globalDays.at(0) ?? '');
@@ -587,8 +595,10 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
   }
 
   private async refresh(page: number): Promise<void> {
+    const request = ++this.rankingRequest;
     this.updateUrl(page);
     if (!this.day) {
+      this.isDataLoading = false;
       this.players = [];
       this.alliances = [];
       this.pagination = { ...EMPTY_PAGINATION };
@@ -596,6 +606,7 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
     }
     this.isDataLoading = true;
     const response = await this.fetchRanking(page);
+    if (request !== this.rankingRequest) return;
     this.isDataLoading = false;
     if (!response.success) {
       this.toastService.add(ErrorType.ERROR_OCCURRED, 5000, 'error');

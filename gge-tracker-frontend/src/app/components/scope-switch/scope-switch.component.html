@@ -1,0 +1,25 @@
+<div class="scope-switch" [class.scope-switch--crowded]="scopes().length > 2" role="tablist"
+  [attr.aria-label]="'Classement' | translate">
+  @for (option of scopes(); track option; let index = $index) {
+    <button #tab type="button" class="scope-tab" role="tab" [class.scope-tab--on]="option === scope()"
+      [id]="panelId() + '-tab-' + option" [attr.aria-controls]="panelId()" [attr.aria-selected]="option === scope()"
+      [tabindex]="option === scope() ? 0 : -1" (click)="select(option)" (keydown)="moveFocus($event, index)">
+      @switch (option) {
+        @case ('server') {
+          @if (serverService.currentServer; as server) {
+            <img class="scope-icon scope-icon--flag" [src]="serverService.getFlagUrl(server.name)" alt="">
+            <span class="scope-label">{{ server.name }}</span>
+          }
+        }
+        @case ('global') {
+          <img class="scope-icon" src="/assets/tools/cartography.webp" alt="">
+          <span class="scope-label">{{ 'Classement mondial' | translate }}</span>
+        }
+        @case ('viewed') {
+          <img class="scope-icon" src="/assets/detection.webp" alt="">
+          <span class="scope-label">{{ 'popularity.most-viewed' | translate }}</span>
+        }
+      }
+    </button>
+  }
+</div>

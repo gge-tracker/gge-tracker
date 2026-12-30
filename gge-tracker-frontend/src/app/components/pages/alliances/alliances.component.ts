@@ -1,3 +1,4 @@
+import { ScopeSwitchComponent } from '@ggetracker-components/scope-switch/scope-switch.component';
 import { DecimalPipe, NgClass } from '@angular/common';
 import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -36,6 +37,7 @@ interface FormFilters {
   selector: 'app-alliances',
   providers: [FormatNumberPipe],
   imports: [
+    ScopeSwitchComponent,
     LucideDynamicIcon,
     NgClass,
     RouterLink,
@@ -54,6 +56,7 @@ interface FormFilters {
   styleUrl: './alliances.component.css',
 })
 export class AlliancesComponent extends GenericComponent implements OnInit {
+  public readonly scopes: readonly AlliancesScope[] = ['server', 'global'];
   public scope: AlliancesScope = 'server';
   public alliances: Alliance[] = [];
   public page = 1;
@@ -103,6 +106,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
   };
 
   private readonly localStorage = inject(LocalStorageService);
+  private scopeVisit = 0;
   private readonly formatNumberPipe = inject(FormatNumberPipe);
 
   constructor() {
@@ -123,18 +127,17 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
   }
 
   public async switchScope(scope: AlliancesScope): Promise<void> {
-    if (this.scope === scope || this.isInLoading) return;
+    if (this.scope === scope) return;
+    const visit = ++this.scopeVisit;
     this.scope = scope;
+    this.isInLoading = scope === 'server';
     this.search = '';
     this.page = 1;
     await this.router.navigate([], {
       relativeTo: this.route,
       queryParams: scope === 'global' ? { scope } : {},
     });
-    if (scope === 'server') {
-      this.isInLoading = true;
-      await this.init();
-    }
+    if (visit === this.scopeVisit && scope === 'server') await this.init();
   }
 
   public exportData(): void {
@@ -183,7 +186,9 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
       return;
     }
     this.isInLoading = true;
+    const visit = this.scopeVisit;
     const alliance = await this.apiRestService.getAllianceByName(this.search);
+    if (visit !== this.scopeVisit) return;
     if (!alliance.success) {
       this.toastService.add(ErrorType.NO_ALLIANCE_FOUND, 5000);
       this.isInLoading = false;
@@ -216,6 +221,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
     }
     this.localStorage.setItem('alliances_sort', this.sort);
     this.localStorage.setItem('alliances_reverse', this.reverse ? 'true' : 'false');
+    const visit = this.scopeVisit;
     try {
       const data = await this.apiRestService.getGenericData(
         this.apiRestService.getAlliances.bind(this.apiRestService),
@@ -225,6 +231,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
         this.constructFilters(),
         this.pageSize,
       );
+      if (visit !== this.scopeVisit) return;
       this.responseTime = data.response;
       this.alliances = this.mapAlliancesFromApi(
         data.data,
@@ -232,6 +239,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
       );
       this.isInLoading = false;
     } catch {
+      if (visit !== this.scopeVisit) return;
       this.isInLoading = false;
       this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
     }
@@ -241,6 +249,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
     if (this.isInLoading) return;
     this.isInLoading = true;
     this.page = page;
+    const visit = this.scopeVisit;
     const data = await this.apiRestService.getGenericData(
       this.apiRestService.getAlliances.bind(this.apiRestService),
       this.page,
@@ -249,6 +258,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
       this.constructFilters(),
       this.pageSize,
     );
+    if (visit !== this.scopeVisit) return;
     this.responseTime = data.response;
     const alliances = data.data;
     this.alliances = this.mapAlliancesFromApi(
@@ -261,6 +271,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
   public async applyFilters(): Promise<void> {
     this.isInLoading = true;
     this.page = 1;
+    const visit = this.scopeVisit;
     const data = await this.apiRestService.getGenericData(
       this.apiRestService.getAlliances.bind(this.apiRestService),
       this.page,
@@ -269,6 +280,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
       this.constructFilters(),
       this.pageSize,
     );
+    if (visit !== this.scopeVisit) return;
     this.responseTime = data.response;
     const alliances = data.data;
     this.alliances = this.mapAlliancesFromApi(
@@ -353,6 +365,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
     if (reverse === 'true') {
       this.reverse = true;
     }
+    const visit = this.scopeVisit;
     try {
       const data = await this.apiRestService.getGenericData(
         this.apiRestService.getAlliances.bind(this.apiRestService),
@@ -362,6 +375,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
         undefined,
         this.pageSize,
       );
+      if (visit !== this.scopeVisit) return;
       this.responseTime = data.response;
       this.maxPage = data.data.pagination.total_pages;
       this.alliances = this.mapAlliancesFromApi(
@@ -371,6 +385,7 @@ export class AlliancesComponent extends GenericComponent implements OnInit {
       this.structureAlliancesData(this.alliances);
       this.isInLoading = false;
     } catch {
+      if (visit !== this.scopeVisit) return;
       this.isInLoading = false;
       this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
     }
