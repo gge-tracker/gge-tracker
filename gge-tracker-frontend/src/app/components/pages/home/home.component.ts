@@ -177,6 +177,8 @@ export class HomeComponent extends GenericComponent implements OnInit, OnDestroy
   public readonly chronicle = inject(ChronicleDiscoveryService);
   public readonly chronicleYear = CHRONICLE_PROMOTED_YEAR;
   public readonly shortcuts = SHORTCUTS;
+  // picked in index.html
+  public readonly tavernScene = `tavern-${document.documentElement.dataset['season'] ?? 'winter'}`;
   public readonly kpiSkeletons = [0, 1, 2];
   public readonly panelSkeletons = [0, 1];
 
