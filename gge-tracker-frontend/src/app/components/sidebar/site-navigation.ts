@@ -92,6 +92,6 @@ export const EXTERNAL_LINKS: readonly SiteNavigationItem[] = [
   {
     label: 'Generals Forum',
     url: 'https://generalsforum.com/?utm_source=ggetracker',
-    iconClass: 'fa-solid fa-comments',
+    iconClass: 'fa-solid fa-graduation-cap',
   },
 ];
