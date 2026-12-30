@@ -1,0 +1,66 @@
+<ul class="cards" [class.is-alone]="groups().length === 1">
+  @for (card of shown(); track $index) {
+    <li class="change-card" [class.is-shared]="card.group.subjects.length > 1">
+      <div class="subjects">
+        @for (subject of card.group.subjects; track subject.name) {
+          <span class="subject">
+            <app-game-art
+              [art]="subject.art"
+              [name]="subject.name"
+            />
+            <span>
+              {{ subject.name }}
+              <small>{{ card.group.area | gameLabel }}</small>
+            </span>
+          </span>
+        }
+      </div>
+      @if (card.group.subjects.length > 1) {
+        <p class="each">{{ 'gameUpdates.sameChange' | translate }}</p>
+      }
+      <ul class="change-rows">
+        @for (row of card.rows; track $index) {
+          <li class="change" [attr.data-trend]="row.trend">
+            @if (row.art) {
+              <app-game-art [art]="row.art" />
+            }
+            <span class="row-label">
+              {{ row.label }}
+              @if (row.note) {
+                <small>{{ row.note | gameLabel }}</small>
+              }
+            </span>
+            <span class="values">
+              @if (row.before === null) {
+                <span class="tag">{{ 'Nouveau' | translate }}</span>
+              } @else {
+                <s>{{ readable(row.before) }}</s>
+                <i class="fa-solid fa-arrow-right" [attr.aria-label]="'gameUpdates.now' | translate"></i>
+              }
+              <strong>{{ row.after === null ? ('gameUpdates.removed' | translate) : readable(row.after) }}</strong>
+            </span>
+          </li>
+        }
+      </ul>
+      @if (card.hiddenRows > 0) {
+        <button type="button" class="card-more" (click)="openCard(card.group)">
+          {{ 'gameUpdates.showMore' | translate: { count: card.hiddenRows } }}
+          <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+        </button>
+      }
+    </li>
+  }
+  @if (hidden().length > 0) {
+    <li>
+      <button type="button" class="change-card more-card" (click)="isOpen.set(true)">
+        <span class="more-pictures">
+          @for (group of hidden().slice(0, 4); track $index) {
+            <app-game-art [art]="group.subjects[0].art" />
+          }
+        </span>
+        <strong>+{{ hidden().length }}</strong>
+        {{ 'Tout afficher' | translate }}
+      </button>
+    </li>
+  }
+</ul>

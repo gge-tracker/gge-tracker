@@ -16,7 +16,8 @@
     "headline": "Better odds for the gold pieces of the Black Friday chests",
     "points": [
       {
-        "text": "PvE Commander chest: Gold Astrolabe Armor and Sword go from 0.14% to 0.23%, and the Artifact from 0.07% to 0.23%, on pulls 51-75 and from 77.",
+        "title": "PvE Commander chest: gold pieces come more often",
+        "text": "On late pulls, the gold armor and sword are more likely, and the artifact has the largest increase.",
         "factIds": [
           "odds:changed:black-friday-gacha-26-pve-commander"
         ],
@@ -24,7 +25,8 @@
         "officialStatus": "no-notes"
       },
       {
-        "text": "PvP Commander chest: Gold Victorious Armor and Mace go from 0.14% to 0.23%, and the Artifact from 0.07% to 0.23%, on the same pulls.",
+        "title": "PvP Commander chest: the same increase",
+        "text": "The gold Victorious pieces get the same better odds.",
         "factIds": [
           "odds:changed:black-friday-gacha-26-pvp-commander"
         ],
@@ -32,7 +34,8 @@
         "officialStatus": "no-notes"
       },
       {
-        "text": "PvP Castellan chest: Gold Stalwart Armor and Mace go from 0.14% to 0.23%, and the Artifact from 0.07% to 0.23%, on the same pulls.",
+        "title": "PvP Castellan chest: the same increase",
+        "text": "The gold Stalwart pieces get the same better odds.",
         "factIds": [
           "odds:changed:black-friday-gacha-26-pvp-castellan"
         ],
@@ -46,8 +49,48 @@
       "id": "odds:changed:black-friday-gacha-26-pve-commander",
       "area": "Chests",
       "kind": "changed",
-      "title": "Chest odds changed: Black Friday Gacha 26 - PvE Commander",
+      "title": "Chest odds changed: Black Friday chest: PvE Commander",
+      "name": "Black Friday chest: PvE Commander",
       "weight": 98,
+      "isMinor": false,
+      "art": "gachaeventmainanimationidleblackfridaygacha",
+      "view": {
+        "type": "odds",
+        "pulls": [
+          {
+            "range": "51-75, 77+",
+            "moves": [
+              {
+                "name": "Gold Astrolabe Artifact",
+                "art": "itemunique1608",
+                "detail": null,
+                "before": "0.07%",
+                "after": "0.23%",
+                "trend": "up"
+              },
+              {
+                "name": "Gold Astrolabe Armor",
+                "art": "itemunique1606",
+                "detail": null,
+                "before": "0.14%",
+                "after": "0.23%",
+                "trend": "up"
+              },
+              {
+                "name": "Gold Astrolabe Sword",
+                "art": "itemunique1607",
+                "detail": null,
+                "before": "0.14%",
+                "after": "0.23%",
+                "trend": "up"
+              }
+            ],
+            "added": [],
+            "removed": []
+          }
+        ]
+      },
+      "about": null,
       "lines": [
         "Gold Astrolabe Artifact: 0.07% → 0.23% (pull 51-75, 77+)",
         "Gold Astrolabe Armor: 0.14% → 0.23% (pull 51-75, 77+)",
@@ -59,8 +102,48 @@
       "id": "odds:changed:black-friday-gacha-26-pvp-castellan",
       "area": "Chests",
       "kind": "changed",
-      "title": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan",
+      "title": "Chest odds changed: Black Friday chest: PvP Castellan",
+      "name": "Black Friday chest: PvP Castellan",
       "weight": 98,
+      "isMinor": false,
+      "art": "gachaeventmainanimationidleblackfridaygacha",
+      "view": {
+        "type": "odds",
+        "pulls": [
+          {
+            "range": "51-75, 77+",
+            "moves": [
+              {
+                "name": "Gold Stalwart Artifact",
+                "art": "itemunique1541",
+                "detail": null,
+                "before": "0.07%",
+                "after": "0.23%",
+                "trend": "up"
+              },
+              {
+                "name": "Gold Stalwart Armor",
+                "art": "itemunique1539",
+                "detail": null,
+                "before": "0.14%",
+                "after": "0.23%",
+                "trend": "up"
+              },
+              {
+                "name": "Gold Stalwart Mace",
+                "art": "itemunique1540",
+                "detail": null,
+                "before": "0.14%",
+                "after": "0.23%",
+                "trend": "up"
+              }
+            ],
+            "added": [],
+            "removed": []
+          }
+        ]
+      },
+      "about": null,
       "lines": [
         "Gold Stalwart Artifact: 0.07% → 0.23% (pull 51-75, 77+)",
         "Gold Stalwart Armor: 0.14% → 0.23% (pull 51-75, 77+)",
@@ -72,8 +155,48 @@
       "id": "odds:changed:black-friday-gacha-26-pvp-commander",
       "area": "Chests",
       "kind": "changed",
-      "title": "Chest odds changed: Black Friday Gacha 26 - PvP Commander",
+      "title": "Chest odds changed: Black Friday chest: PvP Commander",
+      "name": "Black Friday chest: PvP Commander",
       "weight": 98,
+      "isMinor": false,
+      "art": "gachaeventmainanimationidleblackfridaygacha",
+      "view": {
+        "type": "odds",
+        "pulls": [
+          {
+            "range": "51-75, 77+",
+            "moves": [
+              {
+                "name": "Gold Victorious Artifact",
+                "art": "itemunique1474",
+                "detail": null,
+                "before": "0.07%",
+                "after": "0.23%",
+                "trend": "up"
+              },
+              {
+                "name": "Gold Victorious Armor",
+                "art": "itemunique1472",
+                "detail": null,
+                "before": "0.14%",
+                "after": "0.23%",
+                "trend": "up"
+              },
+              {
+                "name": "Gold Victorious Mace",
+                "art": "itemunique1473",
+                "detail": null,
+                "before": "0.14%",
+                "after": "0.23%",
+                "trend": "up"
+              }
+            ],
+            "added": [],
+            "removed": []
+          }
+        ]
+      },
+      "about": null,
       "lines": [
         "Gold Victorious Artifact: 0.07% → 0.23% (pull 51-75, 77+)",
         "Gold Victorious Armor: 0.14% → 0.23% (pull 51-75, 77+)",
@@ -852,5 +975,10 @@
       "previousUrl": null
     }
   ],
+  "cover": {
+    "background": null,
+    "figure": "gachaeventmainanimationidleblackfridaygacha"
+  },
+  "showcase": [],
   "credit": "Game names, texts and images belong to Goodgame Studios. This is an unofficial fan report, not affiliated with Goodgame Studios."
 }

@@ -16,7 +16,8 @@
     "headline": "The new relic build item levels are taken out of the files again",
     "points": [
       {
-        "text": "151 relic build item entries are removed. They cover the attack strength and unit limit items.",
+        "title": "Relic build item levels removed",
+        "text": "The attack strength and unit limit levels added earlier the same day are gone from the files.",
         "factIds": [
           "constructionItems:removed"
         ],
@@ -27,11 +28,371 @@
   },
   "facts": [
     {
+      "id": "constructionItems:changed:relic-courtyard-attack-strength-build-item",
+      "area": "Build items",
+      "kind": "changed",
+      "title": "Relic courtyard attack strength build item changed",
+      "name": "Relic courtyard attack strength build item",
+      "weight": 70,
+      "isMinor": false,
+      "art": "constructionitemattackboostyard",
+      "view": {
+        "type": "changes",
+        "rows": [
+          {
+            "label": "Timber when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommontimber",
+            "before": "310 to 9,375",
+            "after": "1,250 to 37,500",
+            "trend": "better"
+          },
+          {
+            "label": "Straw when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommonstraw",
+            "before": "235 to 7,050",
+            "after": "940 to 28,200",
+            "trend": "better"
+          },
+          {
+            "label": "Nails when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrarenails",
+            "before": "155 to 4,685",
+            "after": "625 to 18,750",
+            "trend": "better"
+          },
+          {
+            "label": "Glue when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrareglue",
+            "before": "75 to 2,360",
+            "after": "315 to 9,450",
+            "trend": "better"
+          }
+        ]
+      },
+      "about": null,
+      "lines": [
+        "Level 1, Timber when disassembled: 310 → 1,250",
+        "Level 1, Straw when disassembled: 235 → 940",
+        "Level 1, Nails when disassembled: 155 → 625",
+        "Level 1, Glue when disassembled: 75 → 315",
+        "Level 2, Timber when disassembled: 625 → 2,500",
+        "Level 2, Straw when disassembled: 470 → 1,880",
+        "Level 2, Nails when disassembled: 310 → 1,250",
+        "Level 2, Glue when disassembled: 155 → 630",
+        "Level 3, Timber when disassembled: 935 → 3,750",
+        "Level 3, Straw when disassembled: 705 → 2,820",
+        "Level 3, Nails when disassembled: 465 → 1,875",
+        "Level 3, Glue when disassembled: 235 → 945",
+        "Level 4, Timber when disassembled: 1,250 → 5,000",
+        "Level 4, Straw when disassembled: 940 → 3,760",
+        "Level 4, Nails when disassembled: 625 → 2,500",
+        "Level 4, Glue when disassembled: 315 → 1,260",
+        "Level 5, Timber when disassembled: 1,560 → 6,250",
+        "Level 5, Straw when disassembled: 1,175 → 4,700",
+        "Level 5, Nails when disassembled: 780 → 3,125",
+        "Level 5, Glue when disassembled: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
+      "id": "constructionItems:changed:relic-melee-unit-attack-strength-build-item",
+      "area": "Build items",
+      "kind": "changed",
+      "title": "Relic melee unit attack strength build item changed",
+      "name": "Relic melee unit attack strength build item",
+      "weight": 70,
+      "isMinor": false,
+      "art": "constructionitemoffensivemeleebonus",
+      "view": {
+        "type": "changes",
+        "rows": [
+          {
+            "label": "Timber when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommontimber",
+            "before": "310 to 9,375",
+            "after": "1,250 to 37,500",
+            "trend": "better"
+          },
+          {
+            "label": "Straw when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommonstraw",
+            "before": "235 to 7,050",
+            "after": "940 to 28,200",
+            "trend": "better"
+          },
+          {
+            "label": "Nails when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrarenails",
+            "before": "155 to 4,685",
+            "after": "625 to 18,750",
+            "trend": "better"
+          },
+          {
+            "label": "Glue when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrareglue",
+            "before": "75 to 2,360",
+            "after": "315 to 9,450",
+            "trend": "better"
+          }
+        ]
+      },
+      "about": null,
+      "lines": [
+        "Level 1, Timber when disassembled: 310 → 1,250",
+        "Level 1, Straw when disassembled: 235 → 940",
+        "Level 1, Nails when disassembled: 155 → 625",
+        "Level 1, Glue when disassembled: 75 → 315",
+        "Level 2, Timber when disassembled: 625 → 2,500",
+        "Level 2, Straw when disassembled: 470 → 1,880",
+        "Level 2, Nails when disassembled: 310 → 1,250",
+        "Level 2, Glue when disassembled: 155 → 630",
+        "Level 3, Timber when disassembled: 935 → 3,750",
+        "Level 3, Straw when disassembled: 705 → 2,820",
+        "Level 3, Nails when disassembled: 465 → 1,875",
+        "Level 3, Glue when disassembled: 235 → 945",
+        "Level 4, Timber when disassembled: 1,250 → 5,000",
+        "Level 4, Straw when disassembled: 940 → 3,760",
+        "Level 4, Nails when disassembled: 625 → 2,500",
+        "Level 4, Glue when disassembled: 315 → 1,260",
+        "Level 5, Timber when disassembled: 1,560 → 6,250",
+        "Level 5, Straw when disassembled: 1,175 → 4,700",
+        "Level 5, Nails when disassembled: 780 → 3,125",
+        "Level 5, Glue when disassembled: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
+      "id": "constructionItems:changed:relic-ranged-unit-attack-strength-build-item",
+      "area": "Build items",
+      "kind": "changed",
+      "title": "Relic ranged unit attack strength build item changed",
+      "name": "Relic ranged unit attack strength build item",
+      "weight": 70,
+      "isMinor": false,
+      "art": "constructionitemoffensiverangebonus",
+      "view": {
+        "type": "changes",
+        "rows": [
+          {
+            "label": "Timber when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommontimber",
+            "before": "310 to 9,375",
+            "after": "1,250 to 37,500",
+            "trend": "better"
+          },
+          {
+            "label": "Straw when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommonstraw",
+            "before": "235 to 7,050",
+            "after": "940 to 28,200",
+            "trend": "better"
+          },
+          {
+            "label": "Nails when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrarenails",
+            "before": "155 to 4,685",
+            "after": "625 to 18,750",
+            "trend": "better"
+          },
+          {
+            "label": "Glue when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrareglue",
+            "before": "75 to 2,360",
+            "after": "315 to 9,450",
+            "trend": "better"
+          }
+        ]
+      },
+      "about": null,
+      "lines": [
+        "Level 1, Timber when disassembled: 310 → 1,250",
+        "Level 1, Straw when disassembled: 235 → 940",
+        "Level 1, Nails when disassembled: 155 → 625",
+        "Level 1, Glue when disassembled: 75 → 315",
+        "Level 2, Timber when disassembled: 625 → 2,500",
+        "Level 2, Straw when disassembled: 470 → 1,880",
+        "Level 2, Nails when disassembled: 310 → 1,250",
+        "Level 2, Glue when disassembled: 155 → 630",
+        "Level 3, Timber when disassembled: 935 → 3,750",
+        "Level 3, Straw when disassembled: 705 → 2,820",
+        "Level 3, Nails when disassembled: 465 → 1,875",
+        "Level 3, Glue when disassembled: 235 → 945",
+        "Level 4, Timber when disassembled: 1,250 → 5,000",
+        "Level 4, Straw when disassembled: 940 → 3,760",
+        "Level 4, Nails when disassembled: 625 → 2,500",
+        "Level 4, Glue when disassembled: 315 → 1,260",
+        "Level 5, Timber when disassembled: 1,560 → 6,250",
+        "Level 5, Straw when disassembled: 1,175 → 4,700",
+        "Level 5, Nails when disassembled: 780 → 3,125",
+        "Level 5, Glue when disassembled: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
+      "id": "constructionItems:changed:relic-unit-limit-flanks-attack-build-item",
+      "area": "Build items",
+      "kind": "changed",
+      "title": "Relic unit limit flanks attack build item changed",
+      "name": "Relic unit limit flanks attack build item",
+      "weight": 70,
+      "isMinor": false,
+      "art": "constructionitemattackunitamountflank",
+      "view": {
+        "type": "changes",
+        "rows": [
+          {
+            "label": "Timber when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommontimber",
+            "before": "310 to 9,375",
+            "after": "1,250 to 37,500",
+            "trend": "better"
+          },
+          {
+            "label": "Straw when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommonstraw",
+            "before": "235 to 7,050",
+            "after": "940 to 28,200",
+            "trend": "better"
+          },
+          {
+            "label": "Nails when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrarenails",
+            "before": "155 to 4,685",
+            "after": "625 to 18,750",
+            "trend": "better"
+          },
+          {
+            "label": "Glue when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrareglue",
+            "before": "75 to 2,360",
+            "after": "315 to 9,450",
+            "trend": "better"
+          }
+        ]
+      },
+      "about": null,
+      "lines": [
+        "Level 1, Timber when disassembled: 310 → 1,250",
+        "Level 1, Straw when disassembled: 235 → 940",
+        "Level 1, Nails when disassembled: 155 → 625",
+        "Level 1, Glue when disassembled: 75 → 315",
+        "Level 2, Timber when disassembled: 625 → 2,500",
+        "Level 2, Straw when disassembled: 470 → 1,880",
+        "Level 2, Nails when disassembled: 310 → 1,250",
+        "Level 2, Glue when disassembled: 155 → 630",
+        "Level 3, Timber when disassembled: 935 → 3,750",
+        "Level 3, Straw when disassembled: 705 → 2,820",
+        "Level 3, Nails when disassembled: 465 → 1,875",
+        "Level 3, Glue when disassembled: 235 → 945",
+        "Level 4, Timber when disassembled: 1,250 → 5,000",
+        "Level 4, Straw when disassembled: 940 → 3,760",
+        "Level 4, Nails when disassembled: 625 → 2,500",
+        "Level 4, Glue when disassembled: 315 → 1,260",
+        "Level 5, Timber when disassembled: 1,560 → 6,250",
+        "Level 5, Straw when disassembled: 1,175 → 4,700",
+        "Level 5, Nails when disassembled: 780 → 3,125",
+        "Level 5, Glue when disassembled: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
+      "id": "constructionItems:changed:relic-unit-limit-front-attack-build-item",
+      "area": "Build items",
+      "kind": "changed",
+      "title": "Relic unit limit front attack build item changed",
+      "name": "Relic unit limit front attack build item",
+      "weight": 70,
+      "isMinor": false,
+      "art": "constructionitemattackunitamountfront",
+      "view": {
+        "type": "changes",
+        "rows": [
+          {
+            "label": "Timber when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommontimber",
+            "before": "310 to 9,375",
+            "after": "1,250 to 37,500",
+            "trend": "better"
+          },
+          {
+            "label": "Straw when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencycommonstraw",
+            "before": "235 to 7,050",
+            "after": "940 to 28,200",
+            "trend": "better"
+          },
+          {
+            "label": "Nails when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrarenails",
+            "before": "155 to 4,685",
+            "after": "625 to 18,750",
+            "trend": "better"
+          },
+          {
+            "label": "Glue when disassembled",
+            "note": "Levels 1 to 30",
+            "art": "collectablecurrencyrareglue",
+            "before": "75 to 2,360",
+            "after": "315 to 9,450",
+            "trend": "better"
+          }
+        ]
+      },
+      "about": null,
+      "lines": [
+        "Level 1, Timber when disassembled: 310 → 1,250",
+        "Level 1, Straw when disassembled: 235 → 940",
+        "Level 1, Nails when disassembled: 155 → 625",
+        "Level 1, Glue when disassembled: 75 → 315",
+        "Level 2, Timber when disassembled: 625 → 2,500",
+        "Level 2, Straw when disassembled: 470 → 1,880",
+        "Level 2, Nails when disassembled: 310 → 1,250",
+        "Level 2, Glue when disassembled: 155 → 630",
+        "Level 3, Timber when disassembled: 935 → 3,750",
+        "Level 3, Straw when disassembled: 705 → 2,820",
+        "Level 3, Nails when disassembled: 465 → 1,875",
+        "Level 3, Glue when disassembled: 235 → 945",
+        "Level 4, Timber when disassembled: 1,250 → 5,000",
+        "Level 4, Straw when disassembled: 940 → 3,760",
+        "Level 4, Nails when disassembled: 625 → 2,500",
+        "Level 4, Glue when disassembled: 315 → 1,260",
+        "Level 5, Timber when disassembled: 1,560 → 6,250",
+        "Level 5, Straw when disassembled: 1,175 → 4,700",
+        "Level 5, Nails when disassembled: 780 → 3,125",
+        "Level 5, Glue when disassembled: 390 → 1,575"
+      ],
+      "hiddenLines": 100
+    },
+    {
       "id": "constructionItems:removed",
       "area": "Build items",
       "kind": "removed",
       "title": "151 construction items removed",
+      "name": "151 construction items removed",
       "weight": 55,
+      "isMinor": true,
+      "art": null,
+      "view": null,
+      "about": null,
       "lines": [
         "Relic unit limit flanks attack build item (levels 31 to 60), other entries remain",
         "Relic unit limit front attack build item (levels 1 to 30), other entries remain",
@@ -40,158 +401,13 @@
         "Relic ranged unit attack strength build item (levels 31 to 60), other entries remain"
       ],
       "hiddenLines": 0
-    },
-    {
-      "id": "constructionItems:changed:relic-courtyard-attack-strength-build-item",
-      "area": "Technical changes",
-      "kind": "changed",
-      "title": "Relic courtyard attack strength build item changed",
-      "weight": 20,
-      "lines": [
-        "Level 1, Gives Timber: 310 → 1,250",
-        "Level 1, Gives Straw: 235 → 940",
-        "Level 1, Gives Nails: 155 → 625",
-        "Level 1, Gives Glue: 75 → 315",
-        "Level 2, Gives Timber: 625 → 2,500",
-        "Level 2, Gives Straw: 470 → 1,880",
-        "Level 2, Gives Nails: 310 → 1,250",
-        "Level 2, Gives Glue: 155 → 630",
-        "Level 3, Gives Timber: 935 → 3,750",
-        "Level 3, Gives Straw: 705 → 2,820",
-        "Level 3, Gives Nails: 465 → 1,875",
-        "Level 3, Gives Glue: 235 → 945",
-        "Level 4, Gives Timber: 1,250 → 5,000",
-        "Level 4, Gives Straw: 940 → 3,760",
-        "Level 4, Gives Nails: 625 → 2,500",
-        "Level 4, Gives Glue: 315 → 1,260",
-        "Level 5, Gives Timber: 1,560 → 6,250",
-        "Level 5, Gives Straw: 1,175 → 4,700",
-        "Level 5, Gives Nails: 780 → 3,125",
-        "Level 5, Gives Glue: 390 → 1,575"
-      ],
-      "hiddenLines": 100
-    },
-    {
-      "id": "constructionItems:changed:relic-melee-unit-attack-strength-build-item",
-      "area": "Technical changes",
-      "kind": "changed",
-      "title": "Relic melee unit attack strength build item changed",
-      "weight": 20,
-      "lines": [
-        "Level 1, Gives Timber: 310 → 1,250",
-        "Level 1, Gives Straw: 235 → 940",
-        "Level 1, Gives Nails: 155 → 625",
-        "Level 1, Gives Glue: 75 → 315",
-        "Level 2, Gives Timber: 625 → 2,500",
-        "Level 2, Gives Straw: 470 → 1,880",
-        "Level 2, Gives Nails: 310 → 1,250",
-        "Level 2, Gives Glue: 155 → 630",
-        "Level 3, Gives Timber: 935 → 3,750",
-        "Level 3, Gives Straw: 705 → 2,820",
-        "Level 3, Gives Nails: 465 → 1,875",
-        "Level 3, Gives Glue: 235 → 945",
-        "Level 4, Gives Timber: 1,250 → 5,000",
-        "Level 4, Gives Straw: 940 → 3,760",
-        "Level 4, Gives Nails: 625 → 2,500",
-        "Level 4, Gives Glue: 315 → 1,260",
-        "Level 5, Gives Timber: 1,560 → 6,250",
-        "Level 5, Gives Straw: 1,175 → 4,700",
-        "Level 5, Gives Nails: 780 → 3,125",
-        "Level 5, Gives Glue: 390 → 1,575"
-      ],
-      "hiddenLines": 100
-    },
-    {
-      "id": "constructionItems:changed:relic-ranged-unit-attack-strength-build-item",
-      "area": "Technical changes",
-      "kind": "changed",
-      "title": "Relic ranged unit attack strength build item changed",
-      "weight": 20,
-      "lines": [
-        "Level 1, Gives Timber: 310 → 1,250",
-        "Level 1, Gives Straw: 235 → 940",
-        "Level 1, Gives Nails: 155 → 625",
-        "Level 1, Gives Glue: 75 → 315",
-        "Level 2, Gives Timber: 625 → 2,500",
-        "Level 2, Gives Straw: 470 → 1,880",
-        "Level 2, Gives Nails: 310 → 1,250",
-        "Level 2, Gives Glue: 155 → 630",
-        "Level 3, Gives Timber: 935 → 3,750",
-        "Level 3, Gives Straw: 705 → 2,820",
-        "Level 3, Gives Nails: 465 → 1,875",
-        "Level 3, Gives Glue: 235 → 945",
-        "Level 4, Gives Timber: 1,250 → 5,000",
-        "Level 4, Gives Straw: 940 → 3,760",
-        "Level 4, Gives Nails: 625 → 2,500",
-        "Level 4, Gives Glue: 315 → 1,260",
-        "Level 5, Gives Timber: 1,560 → 6,250",
-        "Level 5, Gives Straw: 1,175 → 4,700",
-        "Level 5, Gives Nails: 780 → 3,125",
-        "Level 5, Gives Glue: 390 → 1,575"
-      ],
-      "hiddenLines": 100
-    },
-    {
-      "id": "constructionItems:changed:relic-unit-limit-flanks-attack-build-item",
-      "area": "Technical changes",
-      "kind": "changed",
-      "title": "Relic unit limit flanks attack build item changed",
-      "weight": 20,
-      "lines": [
-        "Level 1, Gives Timber: 310 → 1,250",
-        "Level 1, Gives Straw: 235 → 940",
-        "Level 1, Gives Nails: 155 → 625",
-        "Level 1, Gives Glue: 75 → 315",
-        "Level 2, Gives Timber: 625 → 2,500",
-        "Level 2, Gives Straw: 470 → 1,880",
-        "Level 2, Gives Nails: 310 → 1,250",
-        "Level 2, Gives Glue: 155 → 630",
-        "Level 3, Gives Timber: 935 → 3,750",
-        "Level 3, Gives Straw: 705 → 2,820",
-        "Level 3, Gives Nails: 465 → 1,875",
-        "Level 3, Gives Glue: 235 → 945",
-        "Level 4, Gives Timber: 1,250 → 5,000",
-        "Level 4, Gives Straw: 940 → 3,760",
-        "Level 4, Gives Nails: 625 → 2,500",
-        "Level 4, Gives Glue: 315 → 1,260",
-        "Level 5, Gives Timber: 1,560 → 6,250",
-        "Level 5, Gives Straw: 1,175 → 4,700",
-        "Level 5, Gives Nails: 780 → 3,125",
-        "Level 5, Gives Glue: 390 → 1,575"
-      ],
-      "hiddenLines": 100
-    },
-    {
-      "id": "constructionItems:changed:relic-unit-limit-front-attack-build-item",
-      "area": "Technical changes",
-      "kind": "changed",
-      "title": "Relic unit limit front attack build item changed",
-      "weight": 20,
-      "lines": [
-        "Level 1, Gives Timber: 310 → 1,250",
-        "Level 1, Gives Straw: 235 → 940",
-        "Level 1, Gives Nails: 155 → 625",
-        "Level 1, Gives Glue: 75 → 315",
-        "Level 2, Gives Timber: 625 → 2,500",
-        "Level 2, Gives Straw: 470 → 1,880",
-        "Level 2, Gives Nails: 310 → 1,250",
-        "Level 2, Gives Glue: 155 → 630",
-        "Level 3, Gives Timber: 935 → 3,750",
-        "Level 3, Gives Straw: 705 → 2,820",
-        "Level 3, Gives Nails: 465 → 1,875",
-        "Level 3, Gives Glue: 235 → 945",
-        "Level 4, Gives Timber: 1,250 → 5,000",
-        "Level 4, Gives Straw: 940 → 3,760",
-        "Level 4, Gives Nails: 625 → 2,500",
-        "Level 4, Gives Glue: 315 → 1,260",
-        "Level 5, Gives Timber: 1,560 → 6,250",
-        "Level 5, Gives Straw: 1,175 → 4,700",
-        "Level 5, Gives Nails: 780 → 3,125",
-        "Level 5, Gives Glue: 390 → 1,575"
-      ],
-      "hiddenLines": 100
     }
   ],
   "images": [],
+  "cover": {
+    "background": null,
+    "figure": "constructionitemattackboostyard"
+  },
+  "showcase": [],
   "credit": "Game names, texts and images belong to Goodgame Studios. This is an unofficial fan report, not affiliated with Goodgame Studios."
 }

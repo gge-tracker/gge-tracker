@@ -21,7 +21,16 @@ export abstract class AssetSymbolResolver {
       const loose = symbols.byLowerName.get(candidate.toLowerCase());
       if (loose) return loose;
     }
-    return null;
+    const isPlainRequest = Object.keys(variant).length === 0;
+    return isPlainRequest ? this.onlySymbolOfFamily(symbols) : null;
+  }
+
+  private static onlySymbolOfFamily({ library, names }: AssetSymbols): string | null {
+    const family = library.slice(0, library.lastIndexOf('_') + 1);
+    // The game sometimes ships a file whose drawing kept the name of another skin of the same building
+    if (!family) return null;
+    const relatives = [...names].filter((name) => name.startsWith(family));
+    return relatives.length === 1 ? relatives[0] : null;
   }
 
   private static variantNames(library: string, variant: AssetImageVariant): string[] {

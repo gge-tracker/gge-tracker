@@ -1,0 +1,233 @@
+:host {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 14px;
+  display: block;
+  overflow: hidden;
+}
+
+.chest-head {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.055);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 16px;
+}
+
+.chest-head app-game-art {
+  --art-size: 60px;
+}
+
+.chest-name {
+  flex: 1 1 220px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.only-pull {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  padding: 5px 12px;
+}
+
+.part {
+  background: rgba(11, 15, 18, 0.45);
+  border-radius: 12px;
+  margin: 14px 16px 16px;
+  padding: 14px;
+}
+
+.part.is-added {
+  background: rgba(74, 222, 128, 0.07);
+}
+
+.part.is-removed {
+  background: rgba(251, 113, 133, 0.06);
+}
+
+.part-title {
+  align-items: center;
+  display: flex;
+  font-size: 0.92rem;
+  font-weight: 700;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.is-added .part-title i {
+  color: var(--better);
+}
+
+.is-removed .part-title i {
+  color: var(--worse);
+}
+
+.part-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.more {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.more:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.moves {
+  display: grid;
+  gap: 10px 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.move {
+  --trend: var(--better);
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto 44px;
+}
+
+.move[data-trend="down"] {
+  --trend: var(--worse);
+}
+
+.move-body {
+  display: grid;
+  gap: 4px;
+}
+
+.move-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.move-name small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.bar {
+  border-radius: 3px;
+  height: 5px;
+}
+
+.is-before {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.is-after {
+  background: var(--trend);
+}
+
+.move-values {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.move-values strong {
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.move-times {
+  color: var(--trend);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: right;
+}
+
+.more {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  height: 100%;
+  padding: 6px 12px;
+  width: 100%;
+}
+
+.more app-game-art {
+  --art-size: 34px;
+}
+
+.more strong {
+  color: var(--ink);
+  font-size: 1.05rem;
+  margin-left: 6px;
+}
+
+.pools {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  margin: 0 16px 16px;
+}
+
+.pools:empty {
+  display: none;
+}
+
+.pools .part {
+  margin: 0;
+}
+
+.chest-head + .pools {
+  margin-top: 16px;
+}
+
+.pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pool small {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  max-width: 92px;
+  text-align: center;
+}
+
+.pool li {
+  align-content: start;
+  color: var(--muted);
+  display: grid;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  gap: 3px;
+  justify-items: center;
+}
+
+.is-gone app-game-art {
+  filter: grayscale(0.9);
+  opacity: 0.55;
+}

@@ -1,0 +1,62 @@
+<header class="set-head">
+  <h4 class="set-name">{{ 'gameUpdates.setName' | translate: { name: set().family } }}</h4>
+  @if (tabs().length > 1) {
+    <app-option-tabs
+      [label]="'gameUpdates.selectTier' | translate"
+      [options]="tabs()"
+      [selected]="tierIndex()"
+      (picked)="tierIndex.set($event)"
+    />
+  }
+</header>
+
+<div class="set-body">
+  <section>
+    <h5 class="part-title">
+      {{ 'gameUpdates.pieces' | translate }}
+      @if (hasOwnBonuses()) {
+        <small>{{ 'gameUpdates.piecesHint' | translate }}</small>
+      }
+    </h5>
+    <ul class="pieces">
+      @for (piece of tier().pieces; track $index; let index = $index) {
+        <li>
+          <button
+            type="button"
+            class="piece"
+            [title]="piece.name"
+            [disabled]="!hasDetails(piece)"
+            [attr.aria-label]="piece.name"
+            [attr.aria-expanded]="hasDetails(piece) ? index === pieceIndex() : null"
+            (click)="toggle(index)">
+            <app-game-art
+              [art]="piece.art"
+              [name]="tier().tier ?? ''"
+            />
+          </button>
+        </li>
+      }
+    </ul>
+    @if (piece(); as open) {
+      <app-item-details
+        class="piece-details"
+        [item]="open"
+        (closed)="pieceIndex.set(null)"
+      />
+    }
+  </section>
+  <section>
+    <h5 class="part-title">
+      {{ 'gameUpdates.setBonuses' | translate }}
+      <small>{{ 'gameUpdates.setBonusesHint' | translate }}</small>
+    </h5>
+    <ol class="bonuses">
+      @for (bonus of tier().bonuses; track $index) {
+        <li>
+          <span class="bonus-pieces">{{ bonus.pieces }}</span>
+          {{ readable(bonus.text) }}
+        </li>
+      }
+    </ol>
+  </section>
+</div>

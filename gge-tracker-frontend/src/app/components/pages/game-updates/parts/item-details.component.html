@@ -1,0 +1,58 @@
+<div class="pictures">
+  <app-zoom-art
+    [art]="item().look ?? item().art"
+    [name]="item().name"
+  />
+  @if (item().look && item().frame; as frame) {
+    <app-build-item-box
+      [art]="item().art"
+      [frame]="frame"
+    />
+  }
+</div>
+<div class="body">
+  <h4 class="name">
+    {{ item().name }}
+    @if (item().note && !item().look) {
+      <small>{{ item().note! | gameLabel }}</small>
+    }
+  </h4>
+  @if (item().effects?.length) {
+    <ul class="effects">
+      @for (effect of item().effects; track $index) {
+        <li>{{ effect }}</li>
+      }
+    </ul>
+  }
+  @if (item().stats?.length) {
+    <dl class="stats">
+      @for (stat of item().stats; track stat.label) {
+        <div>
+          <dt>{{ stat.label | gameLabel }}</dt>
+          <dd>{{ stat.value | gameLabel }}</dd>
+        </div>
+      }
+    </dl>
+  }
+  @if (item().items; as rewards) {
+    <p class="rewards-title">{{ rewards.title }}</p>
+    <ul class="rewards">
+      @for (reward of rewards.list; track $index) {
+        <li>
+          <app-game-art
+            [art]="reward.art"
+            [name]="reward.name"
+          />
+          <span>{{ reward.name }}</span>
+          <strong>{{ reward.detail }}</strong>
+        </li>
+      }
+    </ul>
+  }
+  @if (item().text) {
+    <p class="text">{{ item().text }}</p>
+  }
+</div>
+<button type="button" class="close" [attr.aria-label]="'Fermer' | translate" (click)="closed.emit()">
+  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+</button>

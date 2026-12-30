@@ -1,127 +1,298 @@
 <div class="report-page">
   <a class="report-back" routerLink="/game-updates">
     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-    All updates
+    {{ 'gameUpdates.allUpdates' | translate }}
   </a>
 
+  <app-english-notice />
+
   @if (hasFailed()) {
-    <p class="report-muted">There is no report for this version.</p>
+    <p class="report-muted">{{ 'gameUpdates.noReport' | translate }}</p>
   }
 
   @if (report(); as update) {
-    <header class="report-hero">
-      <p class="report-meta">
-        <span class="report-version">Version {{ update.version }}</span>
-        <span>seen on {{ update.seenAt | date: 'd MMM y' }}, compared with {{ update.previousVersion }}</span>
-      </p>
-      <h1 class="report-title">{{ update.summary.headline }}</h1>
+    <header class="cover" [style.--backdrop]="backdrop()">
+      <div class="cover-text">
+        <p class="cover-meta">
+          <span class="cover-version">{{ update.version }}</span>
+          <bdi>{{ update.seenAt | date: 'longDate' : undefined : locale }}</bdi>
+        </p>
+        <h1 class="cover-title">{{ update.summary.headline }}</h1>
+        <nav class="chips" [attr.aria-label]="'gameUpdates.sections' | translate">
+          @for (section of sections(); track section.anchor) {
+            <button type="button" class="chip" (click)="scrollTo(section.anchor)">
+              <i [class]="section.icon" aria-hidden="true"></i>
+              {{ section.label | translate }}
+              <span class="chip-count">{{ section.count }}</span>
+            </button>
+          }
+        </nav>
+      </div>
+      @if (update.cover.figure) {
+        <app-game-art
+          class="cover-figure"
+          [art]="update.cover.figure"
+          [isEager]="true"
+        />
+      }
     </header>
 
-    <section class="report-summary" aria-label="Summary">
-      <ul class="report-points">
-        @for (point of update.summary.points; track $index) {
-          <li>
-            {{ point.text }}
-            @if (point.officialStatus === 'not-found') {
-              <span class="point-status">Not found in the official notes</span>
+    @if (view(); as content) {
+      @if (content.highlights.length > 0) {
+        <section class="highlights-panel" aria-labelledby="highlights-title">
+          <h2 id="highlights-title" class="highlights-title">
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
+            {{ 'gameUpdates.highlights' | translate }}
+          </h2>
+          <ul class="highlights">
+            @for (highlight of content.highlights; track $index) {
+              <li>
+                <button type="button" class="highlight" (click)="scrollTo(highlight.target)">
+                  <app-game-art
+                    class="highlight-art"
+                    [art]="highlight.item.art ?? update.cover.figure"
+                    [isEager]="true"
+                  />
+                  <span class="highlight-body">
+                    @if (highlight.kicker) {
+                      <span class="highlight-kicker">{{ highlight.kicker }}</span>
+                    }
+                    <span class="highlight-title">{{ highlight.title }}</span>
+                    @if (highlight.text) {
+                      <span class="highlight-text">{{ highlight.text }}</span>
+                    }
+                    @if (highlight.stat; as stat) {
+                      <span class="highlight-foot">
+                        <span class="highlight-stat" [attr.data-trend]="stat.trend">
+                          <s>{{ stat.before }}</s>
+                          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                          <strong>{{ stat.after }}</strong>
+                        </span>
+                        <span class="highlight-label">{{ stat.label }}</span>
+                      </span>
+                    } @else if (highlight.thumbnails.length > 0) {
+                      <span class="highlight-foot highlight-thumbnails">
+                        @for (item of highlight.thumbnails; track $index) {
+                          <app-game-art
+                            [art]="item.art"
+                            [name]="item.name"
+                            [alt]="item.name"
+                          />
+                        }
+                      </span>
+                    }
+                    @if (highlight.isUnannounced) {
+                      <span class="highlight-flag">{{ 'gameUpdates.notInNotes' | translate }}</span>
+                    }
+                  </span>
+                </button>
+              </li>
             }
-          </li>
-        }
-      </ul>
-      <p class="report-muted">
-        @if (update.summary.source === 'ai') {
-          Written by AI from the changes listed below.
-        } @else {
-          The main changes, picked automatically.
-        }
-        New content comes from the game files and may not be available in the game yet.
-      </p>
-      <p class="report-links">
-        @if (update.official; as notes) {
-          <a [href]="notes.url" target="_blank" rel="noopener">
-            Official notes of
-            @for (date of notes.dates; track date; let isLast = $last) {
-              {{ date | date: 'd MMM' }}{{ isLast ? '' : ',' }}
-            }
-          </a>
-        } @else if (update.areNotesChecked) {
-          <span class="report-muted">No official notes found for this version.</span>
-        }
-        <a [href]="sourceUrl()" target="_blank" rel="noopener">Full report on GitHub</a>
-      </p>
-    </section>
+          </ul>
+        </section>
+      }
 
-    @for (section of sections(); track section.anchor) {
-      @if (section.isTechnical) {
-        <details class="report-section">
-          <summary class="section-title">{{ section.area }} ({{ section.facts.length }})</summary>
-          <ng-container
-            [ngTemplateOutlet]="factList"
-            [ngTemplateOutletContext]="{ $implicit: section.facts }"
-          />
-        </details>
-      } @else {
-        <section class="report-section">
-          <h2 class="section-title">{{ section.area }}</h2>
-          <ng-container
-            [ngTemplateOutlet]="factList"
-            [ngTemplateOutletContext]="{ $implicit: section.facts }"
+      @if (content.odds.length > 0) {
+        <section id="chests" class="report-section">
+          <h2 class="section-title">{{ 'gameUpdates.chestOdds' | translate }}</h2>
+          <p class="report-muted">{{ 'gameUpdates.chestOddsHint' | translate }}</p>
+          @for (chest of content.odds; track chest.name) {
+            <app-chest-odds
+              class="boxed"
+              [chest]="chest"
+            />
+          }
+        </section>
+      }
+
+      @if (content.rewards.length > 0) {
+        <section id="rewards" class="report-section">
+          <h2 class="section-title">{{ 'gameUpdates.eventRewards' | translate }}</h2>
+          @for (ranking of content.rewards; track ranking.name) {
+            <div class="block">
+              <h3 class="block-title">{{ ranking.name }}</h3>
+              <app-reward-ranks [rows]="ranking.content" />
+            </div>
+          }
+        </section>
+      }
+
+      @if (content.changes.length > 0) {
+        <section id="balance" class="report-section">
+          <h2 class="section-title">{{ 'gameUpdates.balance' | translate }}</h2>
+          <app-change-list
+            class="block"
+            [groups]="content.changes"
           />
         </section>
       }
-    }
 
-    @if (update.images.length > 0) {
-      <details class="report-section">
-        <summary class="section-title">New and updated images ({{ update.images.length }})</summary>
-        <p class="report-muted">Each link opens the image on the Goodgame Studios servers. © Goodgame Studios.</p>
-        <ul class="image-links">
-          @for (image of update.images; track image.url) {
-            <li>
-              <a [href]="image.url" target="_blank" rel="noopener noreferrer">{{ image.name }}</a>
-              @if (image.previousUrl) {
-                <a class="image-previous" [href]="image.previousUrl" target="_blank" rel="noopener noreferrer"
-                  [attr.aria-label]="image.name + ', previous image'">before</a>
-              }
-            </li>
+      @if (content.events.length > 0) {
+        <section id="events" class="report-section">
+          <h2 class="section-title">{{ 'Événements' | translate }}</h2>
+          @for (event of content.events; track event.name) {
+            <div class="event block">
+              <app-zoom-art
+                [art]="event.art"
+                [name]="event.name"
+              />
+              <div>
+                <h3 class="event-name">
+                  {{ event.name }}
+                  <span class="event-tag" [class.is-removed]="event.isRemoved">
+                    {{ (event.isRemoved ? 'gameUpdates.removed' : 'Nouveau') | translate }}
+                  </span>
+                </h3>
+                @for (stat of event.content.stats; track stat.label) {
+                  <p class="report-muted">{{ 'gameUpdates.openFrom' | translate: { level: stat.value } }}</p>
+                }
+                @if (event.content.text) {
+                  <p class="event-text">{{ event.content.text }}</p>
+                }
+              </div>
+            </div>
           }
-        </ul>
-      </details>
-    }
+        </section>
+      }
 
-    <p class="report-muted report-credit">
-      Unofficial, not affiliated with Goodgame Studios. Game names, texts and images belong to Goodgame Studios.
-    </p>
-  }
-</div>
+      @if (content.generals.length > 0) {
+        <section id="generals" class="report-section">
+          <h2 class="section-title">{{ 'gameUpdates.newGenerals' | translate }}</h2>
+          @for (general of content.generals; track general.name) {
+            <app-general-card
+              class="block"
+              [general]="general"
+            />
+          }
+        </section>
+      }
 
-<ng-template #factList let-facts>
-  <ul class="facts">
-    @for (fact of facts; track fact.id) {
-      <li class="fact" [attr.data-kind]="fact.kind">
-        @if (fact.lines.length > 3) {
-          <details>
-            <summary class="fact-title">{{ fact.title }}</summary>
-            <ul class="fact-lines">
-              @for (line of fact.lines; track $index) {
-                <li>{{ line }}</li>
-              }
-              @if (fact.hiddenLines > 0) {
-                <li class="report-muted">and {{ fact.hiddenLines }} more</li>
+      @if (content.sets.length + content.units.length + content.galleries.length > 0) {
+        <section id="new" class="report-section">
+          <h2 class="section-title">{{ 'gameUpdates.newItems' | translate }}</h2>
+          <p class="report-muted">{{ 'gameUpdates.newItemsHint' | translate }}</p>
+          @if (content.units.length > 0) {
+            <div class="block">
+            <app-block-title
+              [title]="'gameUpdates.troops' | translate"
+              [count]="content.units.length"
+            />
+            <ul class="units">
+              @for (unit of shownUnits(); track unit.name) {
+                <li>
+                  <app-unit-card [unit]="unit" />
+                </li>
               }
             </ul>
-          </details>
-        } @else {
-          <span class="fact-title">{{ fact.title }}</span>
-          @if (fact.lines.length > 0) {
-            <ul class="fact-lines">
-              @for (line of fact.lines; track $index) {
-                <li>{{ line }}</li>
-              }
-            </ul>
+            <app-show-more
+              [total]="content.units.length"
+              [limit]="unitLimit"
+              [(isOpen)]="areAllUnitsShown"
+            />
+            </div>
           }
+          @if (content.sets.length > 0) {
+            <div class="block">
+              <app-block-title
+                [title]="'gameUpdates.sets' | translate"
+                [count]="content.sets.length"
+              />
+              @for (set of shownSets(); track set.family) {
+                <app-equipment-set
+                  class="boxed"
+                  [set]="set"
+                />
+              }
+              <app-show-more
+                [total]="content.sets.length"
+                [limit]="setLimit"
+                [(isOpen)]="areAllSetsShown"
+              />
+            </div>
+          }
+          @for (gallery of content.galleries; track gallery.title) {
+            <app-item-gallery
+              class="block"
+              [gallery]="gallery"
+            />
+          }
+        </section>
+      }
+
+      @if (update.showcase.length > 0) {
+        <section class="report-section">
+          <app-item-gallery [gallery]="{ title: 'A first look at the new artwork', entries: update.showcase }" />
+        </section>
+      }
+
+      @if (update.images.length > 0) {
+        <details id="images" class="report-section">
+          <summary class="section-title">
+            {{ 'gameUpdates.artwork' | translate }}
+            <span class="count">{{ update.images.length }}</span>
+          </summary>
+          <app-artwork-list [images]="update.images" />
+        </details>
+      }
+
+      @if (content.smallPrint.length > 0) {
+        <details id="small-print" class="report-section">
+          <summary class="section-title">
+            {{ 'gameUpdates.otherChanges' | translate }}
+            <span class="count">{{ content.smallPrint.length }}</span>
+          </summary>
+          <p class="report-muted">{{ 'gameUpdates.otherChangesHint' | translate }}</p>
+          <ul class="facts">
+            @for (fact of shownSmallPrint(); track fact.id) {
+              <li class="fact">
+                @if (fact.art) {
+                  <app-game-art [art]="fact.art" />
+                }
+                <div>
+                  <h3 class="fact-title">{{ fact.title }}</h3>
+                  @if (fact.about) {
+                    <p class="report-muted">{{ fact.about }}</p>
+                  }
+                  @if (fact.lines.length > 0) {
+                    <app-fact-lines
+                      [lines]="fact.lines"
+                      [hiddenLines]="fact.hiddenLines"
+                      [detailsUrl]="detailsUrlOf(fact)"
+                    />
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+          <app-show-more
+            [total]="content.smallPrint.length"
+            [limit]="smallPrintLimit"
+            [(isOpen)]="isAllSmallPrintShown"
+          />
+        </details>
+      }
+    }
+
+    <footer class="report-footer">
+      <p class="report-links">
+        @if (update.official; as notes) {
+          <a [href]="notes.url" target="_blank" rel="noopener">{{ 'gameUpdates.officialNotes' | translate }}</a>
         }
-      </li>
-    }
-  </ul>
-</ng-template>
+        <a [href]="sourceUrl()" target="_blank" rel="noopener">{{ 'gameUpdates.github' | translate }}</a>
+      </p>
+      <p class="report-muted">
+        {{ 'gameUpdates.comparedWith' | translate: { version: update.previousVersion } }}
+        @if (update.summary.source === 'ai') {
+          {{ 'gameUpdates.byAi' | translate }}
+        }
+        @if (!update.official && update.areNotesChecked) {
+          {{ 'gameUpdates.noNotes' | translate }}.
+        }
+      </p>
+      <p class="report-muted">
+        {{ 'gameUpdates.credit' | translate }}
+      </p>
+    </footer>
+  }
+  <app-picture-preview />
+</div>

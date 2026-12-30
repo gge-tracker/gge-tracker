@@ -1613,7 +1613,7 @@ export const CATALOG: Endpoint[] = [
     scope: 'public',
     path: () => '/game-updates/791.04',
     okStatuses: [200],
-    shapeKeys: ['version', 'summary', 'facts', 'images', 'credit'],
+    shapeKeys: ['version', 'summary', 'facts', 'images', 'cover', 'showcase', 'credit'],
     cases: [
       { label: 'If-None-Match * is answered 304', path: () => '/game-updates/791.04', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
       { label: 'a version without a report answers 404', path: () => '/game-updates/1.01', expect: [404] },

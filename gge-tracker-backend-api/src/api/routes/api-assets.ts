@@ -14,6 +14,7 @@ import { DivisionRounds } from '../helper/division-rounds';
 import { AssetFileCache } from '../services/asset-file-cache';
 import { AssetImageVariant, AssetImageRenderer } from '../services/asset-image-renderer';
 import { AssetSymbolResolver } from '../services/asset-symbol-resolver';
+import { GameUpdateReports } from '../services/game-update-reports';
 
 const IMAGE_CACHE_CONTROL = 'public, max-age=2592000, immutable';
 const ASSET_CATALOGUE_MAX_AGE_SECONDS = 7200;
@@ -590,7 +591,9 @@ export abstract class ApiAssets implements ApiHelper {
     let rendered = 0;
     let failed = 0;
     try {
-      const variants = await this.enumerateImageVariants();
+      const pictures = await GameUpdateReports.shared.pictures();
+      const reportImages = pictures.map((asset) => ({ asset, variant: {} }));
+      const variants = [...(await this.enumerateImageVariants()), ...reportImages];
       ApiHelper.logInfo('warmGeneratedImages', `rendering ${variants.length} images for build ${version}`);
       const queue = [...variants];
       const workers = Array.from({ length: WARM_CONCURRENCY }, async () => {

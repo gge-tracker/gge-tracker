@@ -6,7 +6,7 @@
   --panel: rgba(14, 16, 18, 0.8);
   color: var(--ink);
   margin: 0 auto;
-  max-width: 980px;
+  max-width: 1080px;
   padding: 20px 20px 40px;
 }
 
@@ -25,19 +25,70 @@
   font-size: 0.92rem;
   margin: 4px 0 0;
   max-width: 70ch;
+  text-align: left;
+  unicode-bidi: plaintext;
 }
 
 .updates-status,
 .updates-credit {
   color: var(--muted);
   font-size: 0.85rem;
+  text-align: left;
+  unicode-bidi: plaintext;
 }
 
 .updates-credit {
   margin: 24px 0 0;
 }
 
+.updates-toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.updates-toolbar app-search-bar {
+  flex: 1 1 260px;
+}
+
+.updates-total {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.updates-pages {
+  margin-top: 18px;
+}
+
+.updates-empty {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink-soft, var(--muted));
+  padding: 32px 18px;
+  text-align: center;
+}
+
+.update-matches {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  gap: 6px;
+}
+
+.update-matches span {
+  background: rgba(251, 191, 36, 0.14);
+  border-radius: 7px;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 2px 9px;
+}
+
 .updates-list {
+  scroll-margin-top: 80px;
   display: grid;
   gap: 8px;
   list-style: none;
@@ -48,14 +99,43 @@
 .update-card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   color: var(--ink);
+  column-gap: 18px;
   display: grid;
-  gap: 2px 20px;
-  grid-template-columns: 170px minmax(0, 1fr);
-  padding: 14px 18px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: repeat(4, auto) 1fr;
+  padding: 14px;
+  row-gap: 4px;
   text-decoration: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.update-figure {
+  --art-size: 84px;
+  grid-row: 1 / -1;
+}
+
+.is-notable .update-figure {
+  --art-size: 128px;
+}
+
+.is-notable .update-headline {
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.update-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 2px;
+}
+
+.update-previews app-game-art {
+  --art-size: 40px;
 }
 
 .update-card:hover {
@@ -73,7 +153,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;
-  grid-row: 1 / span 2;
 }
 
 .update-version {
@@ -98,7 +177,6 @@
 
 .update-date {
   color: var(--muted);
-  flex-basis: 100%;
   font-size: 0.82rem;
 }
 
@@ -119,17 +197,21 @@
   }
 
   .update-card {
-    gap: 6px;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 12px 14px;
+    column-gap: 12px;
+    padding: 12px;
   }
 
-  .update-heading {
-    grid-row: auto;
+  .update-figure,
+  .is-notable .update-figure {
+    --art-size: 68px;
   }
 
-  .update-date {
-    flex-basis: auto;
+  .is-notable .update-headline {
+    font-size: 1rem;
+  }
+
+  .update-previews app-game-art {
+    --art-size: 32px;
   }
 }
 

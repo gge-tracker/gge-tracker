@@ -13,10 +13,11 @@
   },
   "summary": {
     "source": "rules",
-    "headline": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan",
+    "headline": "Chest odds changed: Black Friday chest: PvP Castellan",
     "points": [
       {
-        "text": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan. Added to the pool: Stalwart Marshal (pull 76); Removed from the pool: Stalwart Champion (pull 76)",
+        "title": "Black Friday chest: PvP Castellan",
+        "text": "",
         "factIds": [
           "odds:changed:black-friday-gacha-26-pvp-castellan"
         ],
@@ -24,7 +25,8 @@
         "officialStatus": "unchecked"
       },
       {
-        "text": "Astrolabe Bronze Set changed. added Get supported by 1000 Valkyrie ranger (level 10) in courtyard attack against NPC targets; removed +1000 to troop capacity for final assault against NPC targets",
+        "title": "Astrolabe Bronze Set",
+        "text": "",
         "factIds": [
           "equipment_sets:changed:astrolabe-bronze-set"
         ],
@@ -32,7 +34,8 @@
         "officialStatus": "unchecked"
       },
       {
-        "text": "Astrolabe Gold Set changed. added Get supported by 1500 Valkyrie ranger (level 10) in courtyard attack against NPC targets; removed +1500 to troop capacity for final assault against NPC targets",
+        "title": "Astrolabe Gold Set",
+        "text": "",
         "factIds": [
           "equipment_sets:changed:astrolabe-gold-set"
         ],
@@ -46,8 +49,37 @@
       "id": "odds:changed:black-friday-gacha-26-pvp-castellan",
       "area": "Chests",
       "kind": "changed",
-      "title": "Chest odds changed: Black Friday Gacha 26 - PvP Castellan",
+      "title": "Chest odds changed: Black Friday chest: PvP Castellan",
+      "name": "Black Friday chest: PvP Castellan",
       "weight": 98,
+      "isMinor": false,
+      "art": "gachaeventmainanimationidleblackfridaygacha",
+      "view": {
+        "type": "odds",
+        "pulls": [
+          {
+            "range": "76",
+            "moves": [],
+            "added": [
+              {
+                "name": "Stalwart Marshal",
+                "art": "itemunique1542",
+                "detail": null,
+                "after": "1.30%"
+              }
+            ],
+            "removed": [
+              {
+                "name": "Stalwart Champion",
+                "art": "itemunique1537",
+                "detail": null,
+                "before": "1.30%"
+              }
+            ]
+          }
+        ]
+      },
+      "about": null,
       "lines": [
         "Added to the pool: Stalwart Marshal (pull 76)",
         "Removed from the pool: Stalwart Champion (pull 76)"
@@ -59,10 +91,35 @@
       "area": "Equipment",
       "kind": "changed",
       "title": "Astrolabe Bronze Set changed",
+      "name": "Astrolabe Bronze Set",
       "weight": 55,
+      "isMinor": false,
+      "art": "itemunique1595",
+      "view": {
+        "type": "changes",
+        "rows": [
+          {
+            "label": "Get supported by Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+            "note": null,
+            "art": null,
+            "before": null,
+            "after": "1,000",
+            "trend": "better"
+          },
+          {
+            "label": "To troop capacity for final assault against NPC targets",
+            "note": null,
+            "art": null,
+            "before": "+1,000",
+            "after": null,
+            "trend": "worse"
+          }
+        ]
+      },
+      "about": null,
       "lines": [
-        "added Get supported by 1000 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
-        "removed +1000 to troop capacity for final assault against NPC targets"
+        "added Get supported by 1,000 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+        "removed +1,000 to troop capacity for final assault against NPC targets"
       ],
       "hiddenLines": 0
     },
@@ -71,10 +128,35 @@
       "area": "Equipment",
       "kind": "changed",
       "title": "Astrolabe Gold Set changed",
+      "name": "Astrolabe Gold Set",
       "weight": 55,
+      "isMinor": false,
+      "art": "itemunique1605",
+      "view": {
+        "type": "changes",
+        "rows": [
+          {
+            "label": "Get supported by Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+            "note": null,
+            "art": null,
+            "before": null,
+            "after": "1,500",
+            "trend": "better"
+          },
+          {
+            "label": "To troop capacity for final assault against NPC targets",
+            "note": null,
+            "art": null,
+            "before": "+1,500",
+            "after": null,
+            "trend": "worse"
+          }
+        ]
+      },
+      "about": null,
       "lines": [
-        "added Get supported by 1500 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
-        "removed +1500 to troop capacity for final assault against NPC targets"
+        "added Get supported by 1,500 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+        "removed +1,500 to troop capacity for final assault against NPC targets"
       ],
       "hiddenLines": 0
     },
@@ -83,10 +165,35 @@
       "area": "Equipment",
       "kind": "changed",
       "title": "Astrolabe Silver Set changed",
+      "name": "Astrolabe Silver Set",
       "weight": 55,
+      "isMinor": false,
+      "art": "itemunique1600",
+      "view": {
+        "type": "changes",
+        "rows": [
+          {
+            "label": "Get supported by Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+            "note": null,
+            "art": null,
+            "before": null,
+            "after": "1,250",
+            "trend": "better"
+          },
+          {
+            "label": "To troop capacity for final assault against NPC targets",
+            "note": null,
+            "art": null,
+            "before": "+1,250",
+            "after": null,
+            "trend": "worse"
+          }
+        ]
+      },
+      "about": null,
       "lines": [
-        "added Get supported by 1250 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
-        "removed +1250 to troop capacity for final assault against NPC targets"
+        "added Get supported by 1,250 Valkyrie ranger (level 10) in courtyard attack against NPC targets",
+        "removed +1,250 to troop capacity for final assault against NPC targets"
       ],
       "hiddenLines": 0
     }
@@ -141,5 +248,10 @@
       "previousUrl": "https://empire-html5.goodgamestudios.com/default/assets/itemassets/Dialogs/AllianceBattleGrounds/CastleAllianceBattleGroundPreBuildCastleJade/CastleAllianceBattleGroundPreBuildCastleJade--1794409756437.png"
     }
   ],
+  "cover": {
+    "background": null,
+    "figure": "gachaeventmainanimationidleblackfridaygacha"
+  },
+  "showcase": [],
   "credit": "Game names, texts and images belong to Goodgame Studios. This is an unofficial fan report, not affiliated with Goodgame Studios."
 }

@@ -1,7 +1,7 @@
 {
   "fixture": "f1398fb6a0354e1f",
   "server": "FR1",
-  "recordedAt": "2026-12-30T16:35:17.006Z",
+  "recordedAt": "2026-12-30T20:20:44.063Z",
   "entries": {
     "GET alliance-activity": {
       "status": 200,
@@ -518,7 +518,7 @@
     "GET docs": {
       "status": 200,
       "contentType": "application/json",
-      "bytes": 568898,
+      "bytes": 573711,
       "kind": "object",
       "count": 1,
       "keys": [
@@ -533,7 +533,7 @@
         "description",
         "url"
       ],
-      "hash": "a686e5f0c4a8c41d"
+      "hash": "63829a535abe9823"
     },
     "GET dungeons": {
       "status": 200,
@@ -918,13 +918,14 @@
     "GET game-update": {
       "status": 200,
       "contentType": "application/json",
-      "bytes": 6504,
+      "bytes": 37602,
       "kind": "object",
       "count": 2,
       "keys": [
         "areNotesChecked",
         "builtAt",
         "counts",
+        "cover",
         "credit",
         "facts",
         "images",
@@ -932,24 +933,30 @@
         "official",
         "previousVersion",
         "seenAt",
+        "showcase",
         "summary",
         "version"
       ],
       "rowKeys": [
+        "about",
         "area",
+        "art",
         "hiddenLines",
         "id",
+        "isMinor",
         "kind",
         "lines",
+        "name",
         "title",
+        "view",
         "weight"
       ],
-      "hash": "1460ea37fdf0801e"
+      "hash": "04515e70797e1c16"
     },
     "GET game-updates": {
       "status": 200,
       "contentType": "application/json",
-      "bytes": 1190,
+      "bytes": 2511,
       "kind": "object",
       "count": 4,
       "keys": [
@@ -958,16 +965,19 @@
       "rowKeys": [
         "areNotesChecked",
         "counts",
+        "cover",
         "factCount",
         "headline",
         "imageCount",
         "isNotable",
+        "keywords",
         "official",
+        "previews",
         "previousVersion",
         "seenAt",
         "version"
       ],
-      "hash": "88b30f32543b80a5"
+      "hash": "4dfc3fb4be6b7b2c"
     },
     "GET global-ranking-alliances": {
       "status": 200,

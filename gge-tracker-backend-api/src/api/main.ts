@@ -899,7 +899,7 @@ publicRoutes.get('/release-notes', routingInstance.getReleaseNotes.bind(routingI
  *                   type: array
  *                   items:
  *                     type: object
- *                     required: [version, previousVersion, seenAt, official, areNotesChecked, isNotable, counts, headline, factCount, imageCount]
+ *                     required: [version, previousVersion, seenAt, official, areNotesChecked, isNotable, counts, headline, factCount, imageCount, cover, previews, keywords]
  *                     properties:
  *                       version:
  *                         type: string
@@ -947,6 +947,26 @@ publicRoutes.get('/release-notes', routingInstance.getReleaseNotes.bind(routingI
  *                         type: integer
  *                       imageCount:
  *                         type: integer
+ *                       cover:
+ *                         type: object
+ *                         description: The game pictures at the top of the report, as GET /assets/images/{name}.png
+ *                         properties:
+ *                           background:
+ *                             type: string
+ *                             nullable: true
+ *                           figure:
+ *                             type: string
+ *                             nullable: true
+ *                       previews:
+ *                         type: array
+ *                         description: Game pictures of the main changes
+ *                         items:
+ *                           type: string
+ *                       keywords:
+ *                         type: array
+ *                         description: Names of the main items, events and generals of the version, to search in
+ *                         items:
+ *                           type: string
  *       '304':
  *         description: The If-None-Match ETag still matches, so the versions have not changed
  *       '500':
@@ -979,7 +999,7 @@ publicRoutes.get('/game-updates', routingInstance.getGameUpdates.bind(routingIns
  *           application/json:
  *             schema:
  *               type: object
- *               required: [version, previousVersion, seenAt, builtAt, official, areNotesChecked, isNotable, counts, summary, facts, images, credit]
+ *               required: [version, previousVersion, seenAt, builtAt, official, areNotesChecked, isNotable, counts, summary, facts, images, cover, showcase, credit]
  *               properties:
  *                 version:
  *                   type: string
@@ -1031,8 +1051,10 @@ publicRoutes.get('/game-updates', routingInstance.getGameUpdates.bind(routingIns
  *                       type: array
  *                       items:
  *                         type: object
- *                         required: [text, factIds, officialLine, officialStatus]
+ *                         required: [title, text, factIds, officialLine, officialStatus]
  *                         properties:
+ *                           title:
+ *                             type: string
  *                           text:
  *                             type: string
  *                           factIds:
@@ -1050,7 +1072,7 @@ publicRoutes.get('/game-updates', routingInstance.getGameUpdates.bind(routingIns
  *                   description: Every difference, the most important first
  *                   items:
  *                     type: object
- *                     required: [id, area, kind, title, weight, lines, hiddenLines]
+ *                     required: [id, area, kind, title, name, weight, isMinor, art, view, about, lines, hiddenLines]
  *                     properties:
  *                       id:
  *                         type: string
@@ -1062,6 +1084,29 @@ publicRoutes.get('/game-updates', routingInstance.getGameUpdates.bind(routingIns
  *                         enum: [new, changed, removed]
  *                       title:
  *                         type: string
+ *                       name:
+ *                         type: string
+ *                         description: What changed, without the kind of change
+ *                       isMinor:
+ *                         type: boolean
+ *                         description: Technical or small, shown at the end of the report
+ *                       art:
+ *                         type: string
+ *                         nullable: true
+ *                         description: Name of the game picture, as GET /assets/images/{name}.png
+ *                       view:
+ *                         type: object
+ *                         nullable: true
+ *                         description: The same change as data, shaped by its type
+ *                         required: [type]
+ *                         properties:
+ *                           type:
+ *                             type: string
+ *                             enum: [gallery, changes, odds, rewards, set, unit, event, general]
+ *                       about:
+ *                         type: string
+ *                         nullable: true
+ *                         description: What a technical change means, when the values alone do not say it
  *                       weight:
  *                         type: integer
  *                       lines:
@@ -1071,6 +1116,17 @@ publicRoutes.get('/game-updates', routingInstance.getGameUpdates.bind(routingIns
  *                       hiddenLines:
  *                         type: integer
  *                         description: Lines left out because the list is too long
+ *                 showcase:
+ *                   type: array
+ *                   description: A first look at the new pictures, for a version that changes nothing else
+ *                   items:
+ *                     type: object
+ *                     required: [name, art]
+ *                     properties:
+ *                       name:
+ *                         type: string
+ *                       art:
+ *                         type: string
  *                 images:
  *                   type: array
  *                   items:
@@ -1087,6 +1143,16 @@ publicRoutes.get('/game-updates', routingInstance.getGameUpdates.bind(routingIns
  *                       previousUrl:
  *                         type: string
  *                         nullable: true
+ *                 cover:
+ *                   type: object
+ *                   description: The game pictures at the top of the report, as GET /assets/images/{name}.png
+ *                   properties:
+ *                     background:
+ *                       type: string
+ *                       nullable: true
+ *                     figure:
+ *                       type: string
+ *                       nullable: true
  *                 credit:
  *                   type: string
  *       '304':

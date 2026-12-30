@@ -23,6 +23,7 @@ export class GameUpdateReports {
   public static readonly shared = new GameUpdateReports();
 
   private static readonly RECHECK_MS = 30_000;
+  private static readonly PICTURE = /"(?:art|background|figure|look)": ?"([\da-z]+)"/g;
   private static readonly VERSION = /^\d{1,5}\.\d{1,4}$/;
 
   private entries: GameUpdateEntry[] = [];
@@ -68,6 +69,15 @@ export class GameUpdateReports {
     if (!entry) return null;
     const raw = await this.readIfPresent(`${entry.version}.json`);
     return raw === null ? null : (JSON.parse(raw) as GameUpdateReport);
+  }
+
+  public async pictures(): Promise<string[]> {
+    const pictures = new Set<string>();
+    for (const { version } of await this.list()) {
+      const raw = (await this.readIfPresent(`${version}.json`)) ?? '';
+      for (const [, picture] of raw.matchAll(GameUpdateReports.PICTURE)) pictures.add(picture);
+    }
+    return [...pictures];
   }
 
   private async refresh(): Promise<void> {

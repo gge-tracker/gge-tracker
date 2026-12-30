@@ -1,0 +1,59 @@
+@if (updated().length > 0) {
+  <app-block-title
+    [title]="'gameUpdates.redrawn' | translate"
+    [hint]="'gameUpdates.redrawnHint' | translate"
+    [count]="updated().length"
+  />
+  <ul class="pairs">
+    @for (image of shownUpdated(); track image.url) {
+      <li>
+        <button type="button" class="artwork" (click)="open(image)">
+          <span class="pair">
+            <span class="frame">
+              <span class="moment">{{ 'gameUpdates.before' | translate }}</span>
+              <img [src]="image.previousUrl" alt="" loading="lazy" />
+            </span>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            <span class="frame is-now">
+              <span class="moment">{{ 'gameUpdates.now' | translate }}</span>
+              <img [src]="image.url" alt="" loading="lazy" />
+            </span>
+          </span>
+          <span class="artwork-foot">
+            <span class="artwork-name">{{ image.name }}</span>
+            <span class="compare">{{ 'Comparer' | translate }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+  <app-show-more
+    [total]="updated().length"
+    [limit]="updatedLimit"
+    [(isOpen)]="areAllUpdatedShown"
+  />
+}
+@if (added().length > 0) {
+  <app-block-title
+    class="added-title"
+    [title]="'Nouveau' | translate"
+    [count]="added().length"
+  />
+  <ul class="singles">
+    @for (image of shownAdded(); track image.url) {
+      <li>
+        <button type="button" class="artwork" (click)="open(image)">
+          <span class="frame">
+            <img [src]="image.url" alt="" loading="lazy" />
+          </span>
+          <span class="artwork-name">{{ image.name }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  <app-show-more
+    [total]="added().length"
+    [limit]="addedLimit"
+    [(isOpen)]="areAllNewShown"
+  />
+}

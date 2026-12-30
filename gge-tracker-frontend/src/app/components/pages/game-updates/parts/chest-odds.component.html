@@ -1,0 +1,111 @@
+<header class="chest-head">
+  <app-game-art [art]="chest().art" />
+  <h3 class="chest-name">{{ chest().name }}</h3>
+  @if (tabs().length > 1) {
+    <app-option-tabs
+      [label]="'gameUpdates.selectPull' | translate"
+      [options]="tabs()"
+      [selected]="selectedIndex()"
+      (picked)="selected.set(chest().content[$event])"
+    />
+  } @else if (tabs().length === 1) {
+    <span class="only-pull">{{ 'gameUpdates.pull' | translate: { range: tabs()[0].label } }}</span>
+  }
+</header>
+
+@if (selected(); as pull) {
+  @if (moves().length > 0) {
+    <section class="part">
+    <h4 class="part-title">
+      {{ 'gameUpdates.changedOdds' | translate }}
+      <span class="part-count">{{ pull.moves.length }}</span>
+    </h4>
+    <ul class="moves">
+      @for (move of moves(); track $index) {
+        <li class="move" [attr.data-trend]="move.trend">
+          <app-game-art
+            [art]="move.art"
+            [name]="move.name"
+          />
+          <div class="move-body">
+            <span class="move-name">
+              {{ move.name }}
+              @if (move.detail) {
+                <small>{{ move.detail }}</small>
+              }
+            </span>
+            <span class="bar is-before" [style.width.%]="widthOf(move.before)"></span>
+            <span class="bar is-after" [style.width.%]="widthOf(move.after)"></span>
+          </div>
+          <span class="move-values">
+            <strong>{{ move.after }}</strong>
+            <span>{{ 'gameUpdates.before' | translate }} <bdi dir="ltr">{{ move.before }}</bdi></span>
+          </span>
+          <span class="move-times">{{ timesOf(move) }}</span>
+        </li>
+      }
+      @if (hiddenMoves().length > 0) {
+        <li>
+          <button type="button" class="more" (click)="areAllShown.set(true)">
+            @for (move of hiddenMoves().slice(0, 4); track $index) {
+              <app-game-art
+                [art]="move.art"
+                [name]="move.name"
+              />
+            }
+            <strong>+{{ hiddenMoves().length }}</strong>
+            {{ 'Tout afficher' | translate }}
+          </button>
+        </li>
+      }
+    </ul>
+    </section>
+  }
+
+  <div class="pools">
+    @if (pull.added.length > 0) {
+      <section class="part is-added">
+        <h4 class="part-title">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          {{ 'gameUpdates.nowInPull' | translate }}
+          <span class="part-count">{{ pull.added.length }}</span>
+        </h4>
+        <ul class="pool">
+          @for (item of pull.added; track $index) {
+            <li [title]="item.name">
+              <app-game-art
+                [art]="item.art"
+                [name]="item.name"
+                [alt]="item.name"
+              />
+              <small>{{ item.name }}</small>
+              <span>{{ item.after }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (pull.removed.length > 0) {
+      <section class="part is-removed">
+        <h4 class="part-title">
+          <i class="fa-solid fa-minus" aria-hidden="true"></i>
+          {{ 'gameUpdates.goneFromPull' | translate }}
+          <span class="part-count">{{ pull.removed.length }}</span>
+        </h4>
+        <ul class="pool is-gone">
+          @for (item of pull.removed; track $index) {
+            <li [title]="item.name">
+              <app-game-art
+                [art]="item.art"
+                [name]="item.name"
+                [alt]="item.name"
+              />
+              <small>{{ item.name }}</small>
+              <span>{{ item.before }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+}

@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.title {
+  align-items: center;
+  display: flex;
+  font-size: 1.02rem;
+  font-weight: 700;
+  gap: 10px;
+  margin: 0;
+}
+
+.count {
+  background: rgba(251, 191, 36, 0.14);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 26px;
+  padding: 5px 8px;
+  text-align: center;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.84rem;
+  margin: 4px 0 0;
+  max-width: 70ch;
+  text-align: left;
+  unicode-bidi: plaintext;
+}

@@ -13,10 +13,11 @@
   },
   "summary": {
     "source": "ai",
-    "headline": "Jade Desert ranking rewards corrected: the best ranks now get the best items",
+    "headline": "Jade Desert ranking rewards fixed: the best ranks get the best items",
     "points": [
       {
-        "text": "Alliance ranking: the Fortress Raider for ranks 1 to 3 goes from a 5% to a 25% mead consumption reduction. Before this version, the lower ranks were given the stronger one.",
+        "title": "Top alliances get the stronger build item",
+        "text": "Ranks 1 to 3 were given the weakest Fortress Raider. They now get the strongest one.",
         "factIds": [
           "ranking-reward:changed:113-6"
         ],
@@ -24,7 +25,8 @@
         "officialStatus": "no-notes"
       },
       {
-        "text": "Player ranking: rank 1 now gets a Jade Harvest Hall with 4500 mead per hour instead of 3500, and a Jade Drillmaster with a 5% beef reduction instead of 1%.",
+        "title": "The best player gets better rewards too",
+        "text": "Rank 1 of the player ranking now gets a Jade Harvest Hall and a Jade Drillmaster of a higher tier.",
         "factIds": [
           "ranking-reward:changed:113-7"
         ],
@@ -39,7 +41,1402 @@
       "area": "Rewards",
       "kind": "changed",
       "title": "Ranking rewards changed: Beyond the Horizon (alliance ranking)",
+      "name": "Beyond the Horizon, alliance ranking",
       "weight": 92,
+      "isMinor": false,
+      "art": "relicbrewerybuildingfortressraider",
+      "view": {
+        "type": "rewards",
+        "rows": [
+          {
+            "label": "Rank 1",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 5%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×180,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×140,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×91,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×6,000"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×2,600"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×130"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×180,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×140,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×91,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×6,000"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×2,600"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×130"
+              }
+            ]
+          },
+          {
+            "label": "Rank 2",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 5%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×162,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×130,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×86,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×5,400"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×2,350"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×115"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×162,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×130,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×86,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×5,400"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×2,350"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×115"
+              }
+            ]
+          },
+          {
+            "label": "Rank 3",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 5%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×144,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×120,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×82,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×4,800"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×2,100"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×100"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×144,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×120,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×82,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×4,800"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×2,100"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×100"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 4 to 5",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 10%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×126,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×110,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×77,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×4,200"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×1,850"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×85"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×126,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×110,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×77,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×4,200"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×1,850"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×85"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 6 to 10",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 10%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×108,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×100,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×73,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×3,600"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×1,600"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×75"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×108,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×100,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×73,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×3,600"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×1,600"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×75"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 11 to 20",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 10%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×90,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×90,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×68,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×3,000"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×1,350"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×65"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 20%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×90,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×90,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×68,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×3,000"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×1,350"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×65"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 21 to 30",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 10%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×72,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×80,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×64,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×2,400"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×1,100"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×55"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 20%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×72,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×80,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×64,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×2,400"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×1,100"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×55"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 31 to 50",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 15%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×55,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×70,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×59,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,900"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×850"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×50"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 20%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×55,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×70,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×59,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,900"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×850"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×50"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 51 to 100",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 15%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×38,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×60,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×55,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,400"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×625"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×45"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 20%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×38,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×60,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×55,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,400"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×625"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×45"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 101 to 200",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 20%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×35,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×50,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×42,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,300"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×550"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×40"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 15%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×35,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×50,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×42,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,300"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×550"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×40"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 201 to 300",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 20%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×32,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×40,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×32,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,200"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×475"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×35"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 15%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×32,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×40,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×32,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,200"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×475"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×35"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 301 to 400",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 20%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×29,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×30,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×22,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,100"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×625"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×30"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 10%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×29,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×30,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×22,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,100"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×625"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×30"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 401 to 500",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 20%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×26,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×20,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×12,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,000"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×625"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×25"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 10%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×26,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×20,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×12,500"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×1,000"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×625"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×25"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 501 to 600",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×23,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×18,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×10,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×900"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×550"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 10%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×23,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×18,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×10,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×900"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×550"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 601 to 700",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×22,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×16,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×10,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×800"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×475"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 10%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×22,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×16,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×10,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×800"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×475"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 701 to 800",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×21,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×15,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×9,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×700"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×400"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 5%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×21,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×15,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×9,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×700"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×400"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 801 to 900",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×20,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×15,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×9,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×700"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×325"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 5%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×20,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×15,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×9,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×700"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×325"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 901 to 1,000",
+            "before": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 25%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×19,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×15,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×9,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×650"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×250"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ],
+            "after": [
+              {
+                "name": "Fortress Raider",
+                "art": "relicbrewerybuildingfortressraider",
+                "detail": "Mead consumption reduction 5%"
+              },
+              {
+                "name": "Timber",
+                "art": "collectablecurrencycommontimber",
+                "detail": "×19,000"
+              },
+              {
+                "name": "Straw",
+                "art": "collectablecurrencycommonstraw",
+                "detail": "×15,000"
+              },
+              {
+                "name": "Nails",
+                "art": "collectablecurrencyrarenails",
+                "detail": "×9,000"
+              },
+              {
+                "name": "Glue",
+                "art": "collectablecurrencyrareglue",
+                "detail": "×650"
+              },
+              {
+                "name": "Cobblestone",
+                "art": "collectablecurrencyepiccobblestone",
+                "detail": "×250"
+              },
+              {
+                "name": "Fabric",
+                "art": "collectablecurrencylegendaryfabric",
+                "detail": "×20"
+              }
+            ]
+          }
+        ]
+      },
+      "about": null,
       "lines": [
         "Rank 1: Fortress Raider (Mead consumption reduction 5%) → Fortress Raider (Mead consumption reduction 25%)",
         "Rank 2: Fortress Raider (Mead consumption reduction 5%) → Fortress Raider (Mead consumption reduction 25%)",
@@ -67,30 +1464,610 @@
       "area": "Rewards",
       "kind": "changed",
       "title": "Ranking rewards changed: Beyond the Horizon (player ranking)",
+      "name": "Beyond the Horizon, player ranking",
       "weight": 92,
+      "isMinor": false,
+      "art": "legendfarmbuildingjadeharvesthall",
+      "view": {
+        "type": "rewards",
+        "rows": [
+          {
+            "label": "Rank 1",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 1%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×2,000"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 5%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×2,000"
+              }
+            ]
+          },
+          {
+            "label": "Rank 2",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 2%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×1,750"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 4%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×1,750"
+              }
+            ]
+          },
+          {
+            "label": "Rank 3",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 2%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×1,500"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,250 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 4%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×1,500"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 4 to 5",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 2%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×1,250"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,250 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 4%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×1,250"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 6 to 10",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 3%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×1,000"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,250 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 3%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×1,000"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 11 to 20",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 3%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×750"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,000 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 3%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×750"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 21 to 30",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 4%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×600"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,000 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 2%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×600"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 31 to 50",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 5%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×550"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,000 mead production per hour"
+              },
+              {
+                "name": "Jade Drillmaster",
+                "art": "cattlefarmbuildingjadedrillmaster",
+                "detail": "Beef consumption reduction 1%"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×550"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 51 to 100",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×500"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,750 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×500"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 301 to 400",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,750 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×350"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×350"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 401 to 500",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,000 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×300"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×300"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 501 to 600",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,000 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×250"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×250"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 601 to 700",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,000 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×200"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×200"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 701 to 800",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,250 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×180"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×180"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 801 to 900",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,250 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×160"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×160"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 901 to 1,000",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,250 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×140"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×140"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 1,001 to 2,500",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×120"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×120"
+              }
+            ]
+          },
+          {
+            "label": "Ranks 2,501 to 5,000",
+            "before": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+4,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×100"
+              }
+            ],
+            "after": [
+              {
+                "name": "Jade Harvest Hall",
+                "art": "legendfarmbuildingjadeharvesthall",
+                "detail": "+3,500 mead production per hour"
+              },
+              {
+                "name": "Jade Stones",
+                "art": "collectablecurrencyjadestone",
+                "detail": "×100"
+              }
+            ]
+          }
+        ]
+      },
+      "about": null,
       "lines": [
-        "Rank 1: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 1%) → Jade Harvest Hall (+4500 mead production per hour), Jade Drillmaster (Beef consumption reduction 5%)",
-        "Rank 2: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4500 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
-        "Rank 3: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4250 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
-        "Ranks 4 to 5: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4250 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
-        "Ranks 6 to 10: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%) → Jade Harvest Hall (+4250 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%)",
-        "Ranks 11 to 20: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%) → Jade Harvest Hall (+4000 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%)",
-        "Ranks 21 to 30: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%) → Jade Harvest Hall (+4000 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%)",
-        "Ranks 31 to 50: Jade Harvest Hall (+3500 mead production per hour), Jade Drillmaster (Beef consumption reduction 5%) → Jade Harvest Hall (+4000 mead production per hour), Jade Drillmaster (Beef consumption reduction 1%)",
-        "Ranks 51 to 100: Jade Harvest Hall (+3500 mead production per hour) → Jade Harvest Hall (+3750 mead production per hour)",
-        "Ranks 301 to 400: Jade Harvest Hall (+3750 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
-        "Ranks 401 to 500: Jade Harvest Hall (+4000 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
-        "Ranks 501 to 600: Jade Harvest Hall (+4000 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
-        "Ranks 601 to 700: Jade Harvest Hall (+4000 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
-        "Ranks 701 to 800: Jade Harvest Hall (+4250 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
-        "Ranks 801 to 900: Jade Harvest Hall (+4250 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
-        "Ranks 901 to 1,000: Jade Harvest Hall (+4250 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
-        "Ranks 1,001 to 2,500: Jade Harvest Hall (+4500 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)",
-        "Ranks 2,501 to 5,000: Jade Harvest Hall (+4500 mead production per hour) → Jade Harvest Hall (+3500 mead production per hour)"
+        "Rank 1: Jade Harvest Hall (+3,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 1%) → Jade Harvest Hall (+4,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 5%)",
+        "Rank 2: Jade Harvest Hall (+3,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
+        "Rank 3: Jade Harvest Hall (+3,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4,250 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
+        "Ranks 4 to 5: Jade Harvest Hall (+3,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%) → Jade Harvest Hall (+4,250 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%)",
+        "Ranks 6 to 10: Jade Harvest Hall (+3,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%) → Jade Harvest Hall (+4,250 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%)",
+        "Ranks 11 to 20: Jade Harvest Hall (+3,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%) → Jade Harvest Hall (+4,000 mead production per hour), Jade Drillmaster (Beef consumption reduction 3%)",
+        "Ranks 21 to 30: Jade Harvest Hall (+3,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 4%) → Jade Harvest Hall (+4,000 mead production per hour), Jade Drillmaster (Beef consumption reduction 2%)",
+        "Ranks 31 to 50: Jade Harvest Hall (+3,500 mead production per hour), Jade Drillmaster (Beef consumption reduction 5%) → Jade Harvest Hall (+4,000 mead production per hour), Jade Drillmaster (Beef consumption reduction 1%)",
+        "Ranks 51 to 100: Jade Harvest Hall (+3,500 mead production per hour) → Jade Harvest Hall (+3,750 mead production per hour)",
+        "Ranks 301 to 400: Jade Harvest Hall (+3,750 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)",
+        "Ranks 401 to 500: Jade Harvest Hall (+4,000 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)",
+        "Ranks 501 to 600: Jade Harvest Hall (+4,000 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)",
+        "Ranks 601 to 700: Jade Harvest Hall (+4,000 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)",
+        "Ranks 701 to 800: Jade Harvest Hall (+4,250 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)",
+        "Ranks 801 to 900: Jade Harvest Hall (+4,250 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)",
+        "Ranks 901 to 1,000: Jade Harvest Hall (+4,250 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)",
+        "Ranks 1,001 to 2,500: Jade Harvest Hall (+4,500 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)",
+        "Ranks 2,501 to 5,000: Jade Harvest Hall (+4,500 mead production per hour) → Jade Harvest Hall (+3,500 mead production per hour)"
       ],
       "hiddenLines": 0
     }
   ],
   "images": [],
+  "cover": {
+    "background": null,
+    "figure": "relicbrewerybuildingfortressraider"
+  },
+  "showcase": [],
   "credit": "Game names, texts and images belong to Goodgame Studios. This is an unofficial fan report, not affiliated with Goodgame Studios."
 }

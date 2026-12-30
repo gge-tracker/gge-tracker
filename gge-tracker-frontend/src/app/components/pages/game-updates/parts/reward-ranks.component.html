@@ -1,0 +1,50 @@
+<div class="columns" aria-hidden="true">
+  <span>{{ 'Rang' | translate }}</span>
+  <span>{{ 'gameUpdates.whatChanged' | translate }}</span>
+  <span>{{ 'gameUpdates.unchanged' | translate }}</span>
+</div>
+<ul class="ranks">
+  @for (row of shown(); track row.rank) {
+    <li class="rank">
+      <strong class="place">{{ row.rank | gameLabel }}</strong>
+      <ul class="moves">
+        @for (move of row.moves; track $index) {
+          <li class="move" [attr.data-trend]="move.trend">
+            <app-game-art [art]="move.art" />
+            <span class="move-text">
+              <span class="move-name">{{ move.name }}</span>
+              <span class="values">
+                @if (move.before === null) {
+                  <span class="tag">{{ 'Nouveau' | translate }}</span>
+                } @else {
+                  <s>{{ move.before }}</s>
+                  <i class="fa-solid fa-arrow-right" [attr.aria-label]="'gameUpdates.now' | translate"></i>
+                }
+                <strong>{{ move.after ?? ('gameUpdates.removed' | translate) }}</strong>
+              </span>
+              @if (move.label) {
+                <small>{{ move.label }}</small>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      <ul class="same" [attr.aria-label]="'gameUpdates.unchanged' | translate">
+        @for (item of row.same; track $index) {
+          <li [title]="item.name">
+            <app-game-art
+              [art]="item.art"
+              [alt]="item.name"
+            />
+            {{ item.detail }}
+          </li>
+        }
+      </ul>
+    </li>
+  }
+</ul>
+<app-show-more
+  [total]="rows().length"
+  [limit]="limit"
+  [(isOpen)]="isOpen"
+/>

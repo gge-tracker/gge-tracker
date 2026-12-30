@@ -1,0 +1,33 @@
+:host {
+  display: block;
+}
+
+.more {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  color: var(--ink);
+  display: flex;
+  font-size: 0.9rem;
+  font-weight: 600;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 12px;
+  min-height: 44px;
+  width: 100%;
+}
+
+.more:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.more i {
+  color: var(--accent);
+  font-size: 0.8rem;
+}
