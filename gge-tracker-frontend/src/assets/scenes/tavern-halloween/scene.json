@@ -71,27 +71,53 @@
       "depth": 0.55
     },
     {
-      "kind": "flame",
-      "x": 1840,
-      "y": 394,
-      "scale": 0.34,
-      "alpha": 0.8,
+      "kind": "light",
+      "id": "candleglow-gourd-1",
+      "x": 525,
+      "y": 84,
+      "width": 200,
+      "height": 200,
+      "scale": 4,
       "depth": 0.55
     },
     {
-      "kind": "flame",
-      "x": 1880,
-      "y": 409,
-      "scale": 0.3,
-      "alpha": 0.8,
+      "kind": "light",
+      "id": "candleglow-gourd-2",
+      "x": 850,
+      "y": 70,
+      "width": 200,
+      "height": 200,
+      "scale": 4,
       "depth": 0.55
     },
     {
-      "kind": "flame",
-      "x": 1657,
-      "y": 432,
-      "scale": 0.22,
-      "alpha": 0.8,
+      "kind": "light",
+      "id": "candleglow-gourd-3",
+      "x": 1513,
+      "y": 76,
+      "width": 200,
+      "height": 200,
+      "scale": 4,
+      "depth": 0.55
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-pumpkin-1",
+      "x": 1510,
+      "y": 310,
+      "width": 260,
+      "height": 260,
+      "scale": 4,
+      "depth": 0.55
+    },
+    {
+      "kind": "light",
+      "id": "candleglow-pumpkin-2",
+      "x": 1690,
+      "y": 270,
+      "width": 280,
+      "height": 280,
+      "scale": 4,
       "depth": 0.55
     },
     {
@@ -107,10 +133,70 @@
       "kind": "image",
       "id": "table",
       "x": 604,
-      "y": 630,
+      "y": 620,
       "width": 871,
-      "height": 382,
+      "height": 392,
       "depth": 0.55
+    },
+    {
+      "kind": "prop",
+      "id": "leaf-1",
+      "x": 702,
+      "y": 165,
+      "width": 27,
+      "height": 26,
+      "depth": 0.8,
+      "poster": false
+    },
+    {
+      "kind": "prop",
+      "id": "leaf-2",
+      "x": 1276,
+      "y": 165,
+      "width": 29,
+      "height": 30,
+      "depth": 0.8,
+      "poster": false
+    },
+    {
+      "kind": "prop",
+      "id": "leaf-3",
+      "x": 856,
+      "y": 165,
+      "width": 28,
+      "height": 26,
+      "depth": 0.8,
+      "poster": false
+    },
+    {
+      "kind": "prop",
+      "id": "leaf-4",
+      "x": 1169,
+      "y": 165,
+      "width": 32,
+      "height": 30,
+      "depth": 0.8,
+      "poster": false
+    },
+    {
+      "kind": "prop",
+      "id": "leaf-5",
+      "x": 978,
+      "y": 165,
+      "width": 25,
+      "height": 26,
+      "depth": 0.8,
+      "poster": false
+    },
+    {
+      "kind": "prop",
+      "id": "leaf-6",
+      "x": 604,
+      "y": 165,
+      "width": 33,
+      "height": 30,
+      "depth": 0.8,
+      "poster": false
     },
     {
       "kind": "prop",
@@ -203,15 +289,6 @@
       "y": 505,
       "width": 300,
       "height": 300,
-      "scale": 4
-    },
-    {
-      "kind": "light",
-      "id": "candleglow-mantel",
-      "x": 1690,
-      "y": 225,
-      "width": 340,
-      "height": 340,
       "scale": 4
     }
   ]
