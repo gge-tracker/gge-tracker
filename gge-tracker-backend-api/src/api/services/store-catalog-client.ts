@@ -249,6 +249,14 @@ export abstract class StoreCatalogClient {
     }
   }
 
+  public static withCurrencyCodes(catalog: unknown): unknown {
+    const coded = structuredClone(catalog);
+    this.forEachOffer(coded, (_category, offer) => {
+      offer.currencyCode ??= this.readOfferCurrency(offer);
+    });
+    return coded;
+  }
+
   public static stripPrivateFields(value: unknown): unknown {
     if (Array.isArray(value)) return value.map((entry) => this.stripPrivateFields(entry));
     if (value === null || typeof value !== 'object') return value;

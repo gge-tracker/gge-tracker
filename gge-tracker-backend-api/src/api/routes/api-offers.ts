@@ -13,6 +13,7 @@ interface StoredReference {
   catalog: unknown;
   hash?: string;
   storePriced?: boolean;
+  incomplete?: boolean;
 }
 
 export interface PricedCatalogOptions {
@@ -40,8 +41,9 @@ export abstract class ApiOffers implements ApiHelper {
   public static readonly LEGENDARY_RANGE_BOUNDS = [0, 9, 29, 149, 199, 349, 399, 549, 659, 949, 950];
   public static readonly CURRENCY_REGIONS = StoreCatalogClient.CURRENCY_REGIONS;
 
-  private static readonly REFERENCE_KEY_PREFIX = 'offers:reference:v1:';
+  private static readonly REFERENCE_KEY_PREFIX = 'offers:reference:v2:';
   private static readonly REFERENCE_FRESH_MS = 1800 * 1000;
+  private static readonly INCOMPLETE_FRESH_MS = 60 * 1000;
   private static readonly REFERENCE_KEEP_SECONDS = 2 * 24 * 3600;
   private static readonly DEGRADED_KEEP_PREVIOUS_MS = 6 * 3600 * 1000;
   private static readonly DEGRADED_OFFER_RATIO = 0.5;
@@ -189,16 +191,26 @@ export abstract class ApiOffers implements ApiHelper {
     const gamePrefix = game === 'ep' ? '' : `${game}:`;
     const key = `${this.REFERENCE_KEY_PREFIX}${gamePrefix}${profile.locale}:${profile.level}:${profile.legendaryLevel}`;
     const stored = await this.readStoredReference(key);
-    if (stored && this.isFresh(stored)) return stored;
+    if (stored && this.isFresh(stored) && !(requireFresh && stored.incomplete)) return stored;
     const refreshing = this.refreshReference(key, profile, game);
     if (stored && !requireFresh) return stored;
     if (!requireFresh) return refreshing;
     const refreshed = await refreshing;
-    return refreshed && this.isFresh(refreshed) ? refreshed : null;
+    return refreshed && !refreshed.incomplete && this.isFresh(refreshed) ? refreshed : null;
   }
 
   private static isFresh(reference: StoredReference): boolean {
-    return Date.now() - reference.fetchedAt < this.REFERENCE_FRESH_MS;
+    const freshFor = reference.incomplete ? this.INCOMPLETE_FRESH_MS : this.REFERENCE_FRESH_MS;
+    return Date.now() - reference.fetchedAt < freshFor;
+  }
+
+  private static lacksCashOffers(catalog: unknown, profile: CatalogProfile, game: RankingGame): boolean {
+    if (game === 'e4k' && profile.level < this.MAX_LEVEL) return false;
+    let hasCashOffers = false;
+    StoreCatalogClient.forEachOffer(catalog, (category) => {
+      if (category === 'cashoffers') hasCashOffers = true;
+    });
+    return !hasCashOffers;
   }
 
   private static async readStoredReference(key: string): Promise<StoredReference | null> {
@@ -239,12 +251,13 @@ export abstract class ApiOffers implements ApiHelper {
         }
         if (!reference.storePriced)
           console.warn('[offers] %s read without a browser shop session, prices estimated', key);
-        const stripped = StoreCatalogClient.stripPrivateFields(reference.catalog);
+        const stripped = StoreCatalogClient.withCurrencyCodes(StoreCatalogClient.stripPrivateFields(reference.catalog));
         const stored: StoredReference = {
           fetchedAt: Date.now(),
           catalog: stripped,
           hash: HttpCache.etagFromPayload(stripped),
           storePriced: reference.storePriced,
+          incomplete: this.lacksCashOffers(stripped, profile, game),
         };
         await ApiHelper.updateCache(key, stored, this.REFERENCE_KEEP_SECONDS);
         if (game === 'ep') await OfferPackagePrices.learn(stripped);

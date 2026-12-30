@@ -9403,7 +9403,10 @@ publicRoutes.get('/dungeons/player/:playerId', routingInstance.getDungeonsByPlay
  *       Returns the cash offers the official Goodgame Empire store would show to a player of the given
  *       keep level and legendary level. The catalog is read from the store at most every 30 minutes, and
  *       prices outside EUR come from tiers learned once a day; the X-Offers-* headers say when. Send the ETag
- *       back as If-None-Match to be answered 304 while the catalog and its prices have not changed
+ *       back as If-None-Match to be answered 304 while the catalog and its prices have not changed.
+ *       Prices are in cents, in the currencyCode of each offer: ruby packs keep their store currency whatever
+ *       the currency asked for. approximatePrice marks an estimate, and priceUnknown an offer whose price is
+ *       only a placeholder and must not be shown
  *     tags:
  *       - Offers
  *     parameters:

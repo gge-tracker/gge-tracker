@@ -320,8 +320,8 @@ export abstract class OfferPriceTables {
 
   private static setPrice(offer: StoreOffer, price: number, currency: string): void {
     offer.price = price;
-    if (offer.currencyCode === undefined) offer.currency = currency;
-    else offer.currencyCode = currency;
+    offer.currencyCode = currency;
+    if (offer.currency !== undefined) offer.currency = currency;
   }
 
   private static tierKey(category: string, basePrice: number): string {
