@@ -20,6 +20,23 @@
   background: rgba(255, 255, 255, 0.2);
 }
 
+.btn-modern {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+  justify-content: center;
+  line-height: 1.2;
+  min-height: 42px;
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+}
+
+.btn-modern .lucide {
+  flex-shrink: 0;
+  height: 18px;
+  width: 18px;
+}
+
 .btn-player {
   background: rgba(80, 180, 255, 0.2);
   color: #fff;
@@ -92,6 +109,11 @@
   display: none;
 }
 
+.search-action,
+.search-tool {
+  padding-inline: 0.3rem;
+}
+
 @media (max-width: 575.98px) {
   .search-container {
     display: flex;
@@ -128,7 +150,7 @@
   .search-tool ::ng-deep .btn-modern {
     align-items: center;
     display: inline-flex;
-    gap: 4px;
+    gap: 6px;
     justify-content: center;
     min-height: 44px;
     min-width: 44px;
