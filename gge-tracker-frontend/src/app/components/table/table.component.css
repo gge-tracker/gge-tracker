@@ -604,6 +604,25 @@
   letter-spacing: 0.02em;
 }
 
+@container tracker-table (min-width: 900px) and (max-width: 1019.98px) {
+  .table-custom:not(.is-dense) thead th {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .table-custom:not(.is-dense) thead th:has(.sort .lucide-icon) {
+    padding-right: 22px;
+  }
+
+  ::ng-deep #table-component .table-custom:not(.is-dense) .metric-header {
+    gap: 6px;
+  }
+
+  ::ng-deep #table-component .table-custom:not(.is-dense) .col-rank {
+    width: 40px;
+  }
+}
+
 @container tracker-table (min-width: 900px) and (max-width: 1139.98px) {
   .table-custom.is-dense thead th {
     padding: 10px 4px;
