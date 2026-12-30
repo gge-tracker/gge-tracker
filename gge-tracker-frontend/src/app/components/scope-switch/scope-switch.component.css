@@ -8,15 +8,12 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   display: flex;
-  gap: 4px;
-  padding: 4px;
 }
 
 .scope-tab {
   align-items: center;
   background: transparent;
   border: none;
-  border-radius: 9px;
   color: rgba(255, 255, 255, 0.72);
   display: flex;
   flex: 1 1 0;
@@ -25,13 +22,27 @@
   gap: 0.5rem;
   justify-content: center;
   line-height: 1.2;
-  min-height: 44px;
+  min-height: 48px;
   min-width: 0;
-  padding: 0.4rem 0.9rem;
+  padding: 0.5rem 1rem;
   position: relative;
   transition:
     background 150ms ease,
     color 150ms ease;
+}
+
+.scope-tab:first-child {
+  border-end-start-radius: 11px;
+  border-start-start-radius: 11px;
+}
+
+.scope-tab:last-child {
+  border-end-end-radius: 11px;
+  border-start-end-radius: 11px;
+}
+
+.scope-tab + .scope-tab {
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.03);
 }
 
 .scope-tab::after {
@@ -81,7 +92,7 @@
 }
 
 .scope-tab:focus-visible {
-  box-shadow: 0 0 0 3px rgba(90, 120, 255, 0.45);
+  box-shadow: inset 0 0 0 3px rgba(90, 120, 255, 0.6);
   outline: none;
 }
 
@@ -91,7 +102,7 @@
     font-size: 0.8rem;
     gap: 0.2rem;
     justify-content: flex-start;
-    padding: 0.4rem 0.3rem;
+    padding: 0.5rem 0.4rem;
   }
 }
 
@@ -101,7 +112,7 @@
     font-size: 0.8rem;
     gap: 0.2rem;
     justify-content: flex-start;
-    padding: 0.4rem 0.3rem;
+    padding: 0.5rem 0.4rem;
   }
 }
 
