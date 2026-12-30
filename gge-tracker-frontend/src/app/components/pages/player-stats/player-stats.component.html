@@ -267,16 +267,13 @@
           </div>
         </div>
       </div>
-      <div class="tabs-container" #tabsContainer>
-        @for (tab of tabs; track tab) {
-        <button class="tab-button" (click)="updateTab(tab.key)" [ngClass]="{'active': currentTab === tab.key}">
-          @if (tab.assetIcon) {
-          <img [src]="'/assets/' + tab.assetIcon" width="24" height="24" [alt]="tab.label | translate">
-          }
-          <span class="d-none d-lg-inline">&nbsp;{{ tab.label | translate }}</span>
-        </button>
-        }
-      </div>
+      <app-player-tabs
+        #tabsContainer
+        [tabs]="tabs"
+        [current]="currentTab"
+        [label]="'Joueur' | translate"
+        (currentChange)="updateTab($event)"
+      />
       @if (currentTab === 'overview') {
       <div class="tab-content">
         <div class="row">

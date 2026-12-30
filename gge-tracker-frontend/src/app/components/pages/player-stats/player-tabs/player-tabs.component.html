@@ -1,0 +1,11 @@
+<div class="player-tabs" role="tablist" [attr.aria-label]="label()">
+  @for (tab of tabs(); track tab.key; let index = $index) {
+    <button #button type="button" class="player-tab" role="tab" [class.player-tab--on]="tab.key === current()"
+      [attr.aria-selected]="tab.key === current()" [tabindex]="tab.key === current() ? 0 : -1"
+      [title]="tab.title ?? tab.label | translate" (click)="select(tab.key)" (keydown)="moveFocus($event, index)">
+      <img class="player-tab-icon" [src]="'/assets/' + tab.assetIcon" width="26" height="26" alt=""
+        [style.--icon-scale]="tab.iconScale">
+      <span class="player-tab-label">{{ tab.label | translate }}</span>
+    </button>
+  }
+</div>

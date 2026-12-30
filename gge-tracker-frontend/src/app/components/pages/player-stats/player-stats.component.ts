@@ -71,6 +71,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import type { ApexFormatterOpts } from 'apexcharts';
 import { ApexAxisChartSeries, XAxisAnnotations } from 'ng-apexcharts';
 import { ModalTableColumn, ModalTableComponent } from '@ggetracker-components/modal-table/modal-table.component';
+import { PlayerTab, PlayerTabsComponent } from './player-tabs/player-tabs.component';
 import { PlayerStatsCardComponent } from './player-stats-card/player-stats-card.component';
 import { StatsPanelComponent } from './stats-panel/stats-panel.component';
 import { AllianceHistoryComponent } from './alliance-history/alliance-history.component';
@@ -113,6 +114,7 @@ type FillDataState = 'idle' | 'loading' | 'loaded' | 'error';
     NgStyle,
     EventCardComponent,
     ModalTableComponent,
+    PlayerTabsComponent,
     StatsPanelComponent,
     AllianceHistoryComponent,
     WoaHistoryComponent,
@@ -227,14 +229,20 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   public woaLoadState: FillDataState = 'idle';
   public gloryLoadState: FillDataState = 'idle';
   public readonly currentI18nTitleKey = 'titles.playerTitle_';
-  public tabs: { key: PlayerStatsTabs; label: string; assetIcon?: string }[] = [
+  public readonly tabs: readonly PlayerTab<PlayerStatsTabs>[] = [
     { key: 'overview', label: "Vue d'ensemble", assetIcon: 'players.png' },
-    { key: 'loot', label: 'Points de pillage hebdomadaire', assetIcon: 'loot.png' },
-    { key: 'alliances', label: 'Alliances', assetIcon: 'alliance.png' },
+    { key: 'loot', label: 'Pillage', title: 'Pillage hebdomadaire', assetIcon: 'loot.png' },
+    { key: 'alliances', label: 'Alliances', assetIcon: 'tools/alliances.webp', iconScale: 1.16 },
     { key: 'castles', label: 'Châteaux', assetIcon: 'tools/castles.webp' },
-    { key: 'glory', label: 'Points de gloire', assetIcon: 'glory.png' },
-    { key: 'events', label: 'Événements', assetIcon: 'tools/events.webp' },
-    { key: 'woa', label: 'Roue des richesses inimaginables', assetIcon: 'tools/woa.webp' },
+    { key: 'glory', label: 'Points de gloire', assetIcon: 'glory.png', iconScale: 1.12 },
+    { key: 'events', label: 'Événements', assetIcon: 'tools/events.webp', iconScale: 0.94 },
+    {
+      key: 'woa',
+      label: 'player-tab-wheel',
+      title: 'Roue des richesses inimaginables',
+      assetIcon: 'tools/woa.webp',
+      iconScale: 0.92,
+    },
     { key: 'aquamarine', label: 'Îles orageuses', assetIcon: 'tools/aquamarine.webp' },
   ];
   public chartVisibles = {
@@ -309,7 +317,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   ];
   private observer!: IntersectionObserver;
   @ViewChildren('chartContainer', { read: ElementRef }) private readonly chartContainers!: QueryList<ElementRef>;
-  private readonly tabsContainer = viewChild<ElementRef<HTMLElement>>('tabsContainer');
+  private readonly tabsContainer = viewChild<string, ElementRef<HTMLElement>>('tabsContainer', { read: ElementRef });
 
   constructor() {
     super();
@@ -562,6 +570,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
           this.top100Glory = data.glory_points_100;
         }
         const formattedFragment = this.formatFragment(fragment);
+        this.currentTab = formattedFragment;
+        this.cdr.markForCheck();
         if (formattedFragment !== 'overview') {
           this.clearChartsObservers();
         }

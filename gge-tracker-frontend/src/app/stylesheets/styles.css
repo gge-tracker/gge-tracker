@@ -1209,3 +1209,9 @@ output {
   vertical-align: middle;
   width: 9px;
 }
+
+@media (min-width: 768px) {
+  body:has(.player-dock) .site-footer {
+    padding-bottom: 92px;
+  }
+}
