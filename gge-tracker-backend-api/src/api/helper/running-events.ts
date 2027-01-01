@@ -1,7 +1,8 @@
 import { GgeTrackerServersEnum } from '../enums/gge-tracker-servers.enums';
 import { ApiHelper } from './api-helper';
 import { CachedValue } from './cache/cached-value';
-import { EventGame, EventGames } from './event-game';
+import { EventGame } from './event-game';
+import { OUTER_REALMS_SNAPSHOTS_TABLE } from './outer-realms-tables';
 
 export interface RunningEventsState {
   outer_realms: boolean | null;
@@ -31,10 +32,10 @@ export abstract class RunningEvents {
 
   private static async isOuterRealmsRunning(game: EventGame): Promise<boolean> {
     return RunningEvents.hasClickHouseRow(
-      `SELECT 1 FROM ${EventGames.liveRankingTable(game)}
-        WHERE fetch_date >= now() - INTERVAL {window:UInt32} MINUTE
+      `SELECT 1 FROM ${OUTER_REALMS_SNAPSHOTS_TABLE}
+        WHERE game = {game:String} AND fetch_date >= now() - INTERVAL {window:UInt32} MINUTE
         LIMIT 1`,
-      { window: RunningEvents.OUTER_REALMS_WINDOW_MINUTES },
+      { game, window: RunningEvents.OUTER_REALMS_WINDOW_MINUTES },
     );
   }
 

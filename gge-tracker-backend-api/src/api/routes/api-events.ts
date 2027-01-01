@@ -10,6 +10,7 @@ import { EventsCatalogCache } from '../helper/cache/events-catalog';
 import { EventGame, EventGames } from '../helper/event-game';
 import { EventVariants, VariantEventType } from '../helper/event-variants';
 import { OuterRealmsBoard, OuterRealmsBoardCache } from '../helper/cache/outer-realms-board';
+import { OUTER_REALMS_HISTORY_TABLE } from '../helper/outer-realms-tables';
 import { WoaEventsCatalogCache } from '../helper/cache/woa-events-catalog';
 import { HttpCache } from '../helper/http-cache';
 import { RunningEvents } from '../helper/running-events';
@@ -776,13 +777,7 @@ export abstract class ApiEvents implements ApiHelper {
       /* ---------------------------------
        * Database query for player data
        * --------------------------------- */
-      const board = await OuterRealmsBoardCache.of(game).current(clickhouseClient);
-      const json = await ApiEvents.readOuterRealmsPlayerHistory(
-        clickhouseClient,
-        game,
-        playerId,
-        board?.serverOf(playerId) ?? null,
-      );
+      const json = await ApiEvents.readOuterRealmsPlayerHistory(clickhouseClient, game, playerId);
 
       if (json.data.length === 0) {
         response.status(ApiHelper.HTTP_NOT_FOUND).send({ player: null });
@@ -2124,7 +2119,6 @@ export abstract class ApiEvents implements ApiHelper {
     clickhouseClient: NodeClickHouseClient,
     game: EventGame,
     playerId: number,
-    server: string | null,
   ): Promise<{ data: unknown[] }> {
     const rawResult = await clickhouseClient.query({
       query: `
@@ -2140,11 +2134,12 @@ export abstract class ApiEvents implements ApiHelper {
           fetch_date,
           castle_position_x,
           castle_position_y
-        FROM ${EventGames.liveRankingTable(game)}
-        WHERE ${server === null ? '' : 'server = {server:String} AND '}player_id = {playerId:UInt32}
+        FROM ${OUTER_REALMS_HISTORY_TABLE}
+        WHERE game = {game:String} AND player_id = {playerId:UInt32}
         ORDER BY fetch_date DESC
+        LIMIT 1 BY fetch_date
       `,
-      query_params: { playerId, ...(server === null ? {} : { server }) },
+      query_params: { game, playerId },
     });
     return (await rawResult.json()) as { data: unknown[] };
   }

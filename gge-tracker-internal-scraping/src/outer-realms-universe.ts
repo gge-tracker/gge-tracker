@@ -11,6 +11,10 @@ import { ANNOUNCED_END_KEY, ANNOUNCED_TSID_KEY } from './outer-realms-announceme
 
 export type OuterRealmsGame = 'ep' | 'e4k';
 
+// Materialized view
+export const OUTER_REALMS_LIVE_TABLE = 'outer_realms_live';
+export const OUTER_REALMS_SNAPSHOTS_TABLE = 'outer_realms_snapshots';
+
 export interface OuterRealmsUniverse {
   game: OuterRealmsGame;
   defaultLiveZone: string;

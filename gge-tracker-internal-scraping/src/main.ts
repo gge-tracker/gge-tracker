@@ -103,7 +103,14 @@ import {
   TournamentStanding,
 } from './tournament-alerts';
 import { readUniverseServerNames } from './servers-file';
-import { OuterRealmsGame, OuterRealmsUniverse, outerRealmsGameOf, outerRealmsUniverse } from './outer-realms-universe';
+import {
+  OUTER_REALMS_LIVE_TABLE,
+  OUTER_REALMS_SNAPSHOTS_TABLE,
+  OuterRealmsGame,
+  OuterRealmsUniverse,
+  outerRealmsGameOf,
+  outerRealmsUniverse,
+} from './outer-realms-universe';
 import { RankingCursor, ReverseRankingCursor } from './ranking-cursor';
 
 interface LootMove {
@@ -2964,6 +2971,14 @@ export class GenericFetchAndSaveBackend {
       Utils.logMessage('Outer Realms data fetch and database update completed successfully');
 
       if (game === 'ep') await this.insertRowsClickHouse('latest_fetch_date', [{ fetch_date: fetchDateStr }]);
+
+      await this.insertRowsClickHouse(
+        OUTER_REALMS_LIVE_TABLE,
+        rows.map((row) => ({ game, ...row })),
+      );
+      await this.insertRowsClickHouse(OUTER_REALMS_SNAPSHOTS_TABLE, [
+        { game, fetch_date: fetchDateStr, players: rows.length },
+      ]);
     } catch (error) {
       Utils.logCritical('', error, 'Error executing query:');
       this.DB_UPDATES.criticalErrors++;

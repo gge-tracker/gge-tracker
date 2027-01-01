@@ -1,5 +1,6 @@
 import { ApiHelper } from './api-helper';
-import { EventGame, EventGames } from './event-game';
+import { EventGame } from './event-game';
+import { OUTER_REALMS_SNAPSHOTS_TABLE } from './outer-realms-tables';
 
 /**
  * Finds when each Outer Realms edition started, from the gap its live readings leave before it
@@ -7,8 +8,6 @@ import { EventGame, EventGames } from './event-game';
 export abstract class OuterRealmsEditions {
   public static readonly WINDOW_DAYS = 30;
   private static readonly GAP_HOURS = 4;
-  // Opti: the table is sorted by server first, one busy server keeps the read small
-  private static readonly WITNESS_SERVER = 'DE1';
 
   public static async startedAt(game: EventGame): Promise<string[]> {
     const clickhouseClient = await ApiHelper.ggeTrackerManager.getClickHouseInstance();
@@ -20,14 +19,14 @@ export abstract class OuterRealmsEditions {
             lagInFrame(fetch_date) OVER (ORDER BY fetch_date ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS previous
           FROM (
             SELECT DISTINCT fetch_date
-            FROM ${EventGames.liveRankingTable(game)}
-            WHERE server = {server:String} AND fetch_date >= now() - INTERVAL {days:UInt32} DAY
+            FROM ${OUTER_REALMS_SNAPSHOTS_TABLE}
+            WHERE game = {game:String} AND fetch_date >= now() - INTERVAL {days:UInt32} DAY
           )
         )
         WHERE toUnixTimestamp(previous) > 0 AND fetch_date >= previous + INTERVAL {gap:UInt32} HOUR
         ORDER BY fetch_date DESC`,
       query_params: {
-        server: OuterRealmsEditions.WITNESS_SERVER,
+        game,
         days: OuterRealmsEditions.WINDOW_DAYS,
         gap: OuterRealmsEditions.GAP_HOURS,
       },

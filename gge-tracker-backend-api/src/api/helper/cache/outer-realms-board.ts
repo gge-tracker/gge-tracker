@@ -1,6 +1,11 @@
 import { NodeClickHouseClient } from '@clickhouse/client/dist/client';
 import { ApiHelper } from '../api-helper';
 import { EventGame, EventGames } from '../event-game';
+import {
+  OUTER_REALMS_HISTORY_TABLE,
+  OUTER_REALMS_LIVE_TABLE,
+  OUTER_REALMS_SNAPSHOTS_TABLE,
+} from '../outer-realms-tables';
 
 interface OuterRealmsRankingRow {
   player_id: number;
@@ -79,7 +84,6 @@ export class OuterRealmsBoard {
   public readonly servers: string[];
   private readonly players: OuterRealmsPlayer[];
   private readonly namesLower: string[];
-  private readonly serverByPlayerId = new Map<number, string>();
   private readonly ordersBySort = new Map<string, number[]>();
 
   constructor(
@@ -101,7 +105,6 @@ export class OuterRealmsBoard {
       castle_position: [row.castle_position_x, row.castle_position_y],
     }));
     this.namesLower = rows.map((row) => row.player_name.toLowerCase());
-    rows.forEach((row) => this.serverByPlayerId.set(row.player_id, row.server));
     this.servers = [...new Set(rows.map((row) => row.server))].sort();
   }
 
@@ -142,10 +145,6 @@ export class OuterRealmsBoard {
 
   public list(filter: OuterRealmsFilter, sort: OuterRealmsSort): OuterRealmsPlayer[] {
     return this.select(filter, sort).map((index) => this.present(index, filter));
-  }
-
-  public serverOf(playerId: number): string | null {
-    return this.serverByPlayerId.get(playerId) ?? null;
   }
 
   private select(filter: OuterRealmsFilter, sort: OuterRealmsSort): number[] {
@@ -221,18 +220,15 @@ export class OuterRealmsBoardCache {
   private static readonly SNAPSHOT_DATES_TTL_SECONDS = 10;
   private static readonly IDLE_SNAPSHOT_DATES_TTL_SECONDS = 60;
   private static readonly FRESHNESS_FLOOR_MS = 5 * 1000;
-  private static readonly DISCOVERY_WINDOW_MINUTES = [10, 2 * 60, 30 * 24 * 60];
   private static readonly caches = new Map<EventGame, OuterRealmsBoardCache>();
 
   private board: OuterRealmsBoard | null = null;
   private checkedAt = 0;
   private refreshing: Promise<OuterRealmsBoard | null> | null = null;
   private readonly snapshotDatesKey: string;
-  private readonly table: string;
 
-  private constructor(game: EventGame) {
+  private constructor(private readonly game: EventGame) {
     this.snapshotDatesKey = `outer-realms:snapshot-dates${EventGames.keySuffix(game)}`;
-    this.table = EventGames.liveRankingTable(game);
   }
 
   public static of(game: EventGame): OuterRealmsBoardCache {
@@ -291,35 +287,19 @@ export class OuterRealmsBoardCache {
   }
 
   private async discoverSnapshotDates(clickhouseClient: NodeClickHouseClient): Promise<OuterRealmsSnapshotDates> {
-    for (const minutes of OuterRealmsBoardCache.DISCOVERY_WINDOW_MINUTES) {
-      const dates = await this.readFetchDates(
-        clickhouseClient,
-        'WHERE fetch_date >= now() - INTERVAL {minutes:UInt32} MINUTE',
-        { minutes },
-      );
-      if (dates.length > 0) return { lastDate: dates[0], previousDate: dates[1] ?? null };
-    }
-    const anyDates = await this.readFetchDates(clickhouseClient, '', {});
-    return { lastDate: anyDates[0] ?? null, previousDate: anyDates[1] ?? null };
-  }
-
-  private async readFetchDates(
-    clickhouseClient: NodeClickHouseClient,
-    whereClause: string,
-    queryParameters: Record<string, number>,
-  ): Promise<string[]> {
     const rawDates = await clickhouseClient.query({
       query: `
         SELECT DISTINCT fetch_date
-        FROM ${this.table}
-        ${whereClause}
+        FROM ${OUTER_REALMS_SNAPSHOTS_TABLE}
+        WHERE game = {game:String}
         ORDER BY fetch_date DESC
         LIMIT 2
       `,
-      query_params: queryParameters,
+      query_params: { game: this.game },
     });
     const parsedDates = await rawDates.json();
-    return (parsedDates.data as { fetch_date: string }[]).map((row) => row.fetch_date);
+    const dates = (parsedDates.data as { fetch_date: string }[]).map((row) => row.fetch_date);
+    return { lastDate: dates[0] ?? null, previousDate: dates[1] ?? null };
   }
 
   private async build(
@@ -327,6 +307,20 @@ export class OuterRealmsBoardCache {
     lastDate: string,
     previousDate: string,
   ): Promise<OuterRealmsBoard> {
+    const liveRows = await this.readRanking(clickhouseClient, OUTER_REALMS_LIVE_TABLE, lastDate, previousDate);
+    const rows =
+      liveRows.length > 0
+        ? liveRows
+        : await this.readRanking(clickhouseClient, OUTER_REALMS_HISTORY_TABLE, lastDate, previousDate);
+    return new OuterRealmsBoard(lastDate, previousDate, rows);
+  }
+
+  private async readRanking(
+    clickhouseClient: NodeClickHouseClient,
+    table: string,
+    lastDate: string,
+    previousDate: string,
+  ): Promise<OuterRealmsRankingRow[]> {
     const rawBoard = await clickhouseClient.query({
       query: `
         SELECT
@@ -342,20 +336,20 @@ export class OuterRealmsBoardCache {
           now.castle_position_y,
           (now.score - coalesce(before.score, now.score)) AS score_diff,
           (coalesce(before.rank, now.rank) - now.rank) AS rank_diff
-        FROM ${this.table} AS now
+        FROM ${table} AS now
         LEFT JOIN
         (
           SELECT player_id, score, rank
-          FROM ${this.table}
-          WHERE fetch_date = {previousDate:DateTime}
+          FROM ${table}
+          WHERE game = {game:String} AND fetch_date = {previousDate:DateTime}
         ) AS before
         ON before.player_id = now.player_id
-        WHERE now.fetch_date = {lastDate:DateTime}
+        WHERE now.game = {game:String} AND now.fetch_date = {lastDate:DateTime}
         ORDER BY now.rank ASC
       `,
-      query_params: { lastDate, previousDate },
+      query_params: { game: this.game, lastDate, previousDate },
     });
     const parsedBoard = await rawBoard.json();
-    return new OuterRealmsBoard(lastDate, previousDate, parsedBoard.data as OuterRealmsRankingRow[]);
+    return parsedBoard.data as OuterRealmsRankingRow[];
   }
 }

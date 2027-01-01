@@ -22,6 +22,8 @@ const RANK_SWAP_LT = 66;
 const MIGHT_LT = 61;
 const COLLECTOR_LT = 65;
 const TABLE = 'outer_realms_ranking';
+const LIVE_TABLE = 'outer_realms_live';
+const SNAPSHOTS_TABLE = 'outer_realms_snapshots';
 const PAGE_SIZE = 10;
 
 interface Entrant {
@@ -215,6 +217,32 @@ describe('startOuterRealmsDataFetch', () => {
     });
   });
 
+  it('writes the ranking to the live table, then names the snapshot', async () => {
+    await withSandbox({}, async (sandbox) => {
+      startEvent(sandbox, COLLECTOR_SETTING);
+      serveOuterRealms(sandbox, [entrant(1), entrant(2)]);
+      await sandbox.call('startOuterRealmsDataFetch');
+      const expected = sandbox.clickhouse.rows(TABLE).map((r) => ({ game: 'ep', ...r }));
+      assert.deepEqual(sandbox.clickhouse.rows(LIVE_TABLE), expected);
+      assert.deepEqual(sandbox.clickhouse.rows(SNAPSHOTS_TABLE), [
+        { game: 'ep', fetch_date: '2026-08-29 12:00:00', players: 2 },
+      ]);
+      assert.deepEqual(sandbox.clickhouse.tables.slice(-2), [LIVE_TABLE, SNAPSHOTS_TABLE]);
+    });
+  });
+
+  it('names no snapshot when the live rows were refused', async () => {
+    await withSandbox({}, async (sandbox) => {
+      startEvent(sandbox, COLLECTOR_SETTING);
+      serveOuterRealms(sandbox, [entrant(1)]);
+      sandbox.clickhouse.failWith(null, null, ...Array.from({ length: 6 }, () => new Error('clickhouse is gone')));
+      await sandbox.call('startOuterRealmsDataFetch');
+      assert.equal(sandbox.clickhouse.rows(TABLE).length, 1);
+      assert.equal(sandbox.clickhouse.rows(SNAPSHOTS_TABLE).length, 0);
+      assert.equal(sandbox.state('DB_UPDATES').criticalErrors, 1);
+    });
+  });
+
   it('stops paging on the clamped last page', async () => {
     await withSandbox({}, async (sandbox) => {
       startEvent(sandbox, COLLECTOR_SETTING);
@@ -348,6 +376,11 @@ describe('startOuterRealmsDataFetch on E4K', () => {
       assert.equal(sandbox.clickhouse.rows('outer_realms_ranking_e4k').length, 2);
       assert.equal(sandbox.clickhouse.rows(TABLE).length, 0, 'an API that predates E4K reads this table as EP');
       assert.equal(sandbox.clickhouse.rows('latest_fetch_date').length, 0);
+      assert.deepEqual([...new Set(sandbox.clickhouse.rows(LIVE_TABLE).map((r) => r.game))], ['e4k']);
+      assert.deepEqual(
+        sandbox.clickhouse.rows(SNAPSHOTS_TABLE).map((r) => r.game),
+        ['e4k'],
+      );
     });
   });
 
