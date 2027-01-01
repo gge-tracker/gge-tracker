@@ -1,10 +1,17 @@
-<app-layered-scene scene="storm" class="storm-scene" />
+<app-layered-scene
+  scene="storm"
+  class="storm-scene"
+/>
 <div class="container stormy-isles my-3" [ngClass]="{ loading: isInLoading }">
   <div class="row">
     <div class="col-12">
       <header class="storm-hero">
         <h1>{{ 'Classement des aigues-marines' | translate }}</h1>
       </header>
+      <app-guide-videos
+        class="mb-3"
+        [topics]="['storm-islands']"
+      />
 
       <app-search-form
         #searchForm
@@ -15,7 +22,8 @@
         [defaultSearch]="search"
         [searchTypes]="{ player: true, alliance: true }"
         (searchPlayer)="searchPlayer($event)"
-        (searchAlliance)="searchAlliance($event)">
+        (searchAlliance)="searchAlliance($event)"
+      >
       </app-search-form>
 
       <div class="flex flex-col justify-between gap-6 mt-2">
@@ -28,12 +36,12 @@
           [search]="search"
           [headers]="tableHeaders"
           (sortOutput)="sortTable($event)"
-          (navigateToPage)="navigateTo($event)"
-          (previousPage)="previousPage()"
-          (nextPage)="nextPage()">
+          (pageChange)="navigateTo($event)"
+        >
           <app-stormy-isles-table-content
             [players]="players"
-            (clickOnAlliance)="onClickAlliance($event)">
+            (clickOnAlliance)="onClickAlliance($event)"
+          >
           </app-stormy-isles-table-content>
         </app-table>
       </div>

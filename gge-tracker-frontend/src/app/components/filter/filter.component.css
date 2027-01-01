@@ -9,13 +9,19 @@
 }
 
 .btn-modern {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+  justify-content: center;
+  line-height: 1.2;
+  min-height: 42px;
   border-radius: 12px;
   border: none;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
   cursor: pointer;
   font-size: 0.95rem;
   font-weight: 500;
-  padding: 0.5rem 1.2rem;
+  padding: 0.5rem 1rem;
   transition: 0.3s;
 }
 
@@ -24,15 +30,24 @@
   transform: translateY(-2px);
 }
 
+.btn-modern .lucide {
+  flex-shrink: 0;
+  height: 18px;
+  width: 18px;
+}
+
 .filter-badge {
   background: #ff6b6b;
-  border-radius: 50%;
+  border-radius: 999px;
   color: #2c2c2c;
   font-size: 0.7rem;
   font-weight: 700;
-  padding: 2px 6px;
+  line-height: 18px;
+  min-width: 18px;
+  padding: 0 5px;
   position: absolute;
   right: -6px;
+  text-align: center;
   top: -6px;
 }
 

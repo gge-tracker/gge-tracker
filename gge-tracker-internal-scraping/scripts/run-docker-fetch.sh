@@ -13,14 +13,16 @@ BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 SERVER="$1"
 
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
 . "$BASE_SCRIPT_DIR/scripts/lib/fill-pause.sh"
 
 wait_while_fills_paused
 
 load_server_config "$SERVER"
+load_scraper_env
 LOG_SUFFIX=$SERVER
 
-docker run --rm --network backend --env-file=$BASE_SCRIPT_DIR/.env \
+docker run --rm --network backend $SCRAPER_ENV_ARGS \
     --name ic-fetch-$SERVER \
     -v "$SERVERS_CONFIG_DIR:/app/config:ro" \
     -e ID_SERVER=$ID_SERVER \
@@ -29,5 +31,5 @@ docker run --rm --network backend --env-file=$BASE_SCRIPT_DIR/.env \
     -e CLICKHOUSE_DB=$CLICKHOUSE_DB \
     -e LOG_SUFFIX=$LOG_SUFFIX \
     -e CONNECTION_LIMIT=$CONNECTION_LIMIT \
-    --cpus="0.5" \
+    ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \
     gge-tracker-internal-scraping dist/fetch-and-save.js

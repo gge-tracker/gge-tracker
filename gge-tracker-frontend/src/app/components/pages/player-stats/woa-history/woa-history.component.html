@@ -1,0 +1,143 @@
+@if (attendance().length > 0) {
+<section class="attendance">
+  <header class="attendance-head">
+    <h2 class="attendance-title">{{ 'Les 0 dernières roues' | translate: { count: attendance().length } }}</h2>
+    <span class="attendance-ratio">
+      {{ 'Participation' | translate }} <strong>{{ attendedCount() }} / {{ attendance().length }}</strong>
+    </span>
+  </header>
+  <div class="attendance-bars" role="slider" tabindex="0" aria-valuemin="1" [attr.aria-valuemax]="attendance().length"
+    [attr.aria-valuenow]="selectedIndex() + 1"
+    [attr.aria-label]="'Les 0 dernières roues' | translate: { count: attendance().length }"
+    [attr.aria-valuetext]="wheelPeriod(selectedBar().date) + ' : ' + (selectedBar().played ? (selectedBar().played!.point | formatNumber: 'visual') + ' ' + ('Tickets de richesse' | translate) : ('Non-participation' | translate))"
+    (pointerdown)="selectAt($event)" (pointermove)="selectAt($event)" (keydown)="selectWithKey($event)">
+    @for (bar of attendance(); track bar.id; let index = $index) {
+    <span class="attendance-bar" [class.is-played]="bar.played" [class.is-selected]="index === selectedIndex()"
+      [style.--bar-height.%]="bar.height" [title]="wheelPeriod(bar.date)"></span>
+    }
+  </div>
+  <div class="attendance-axis">
+    <span>{{ day(attendance()[0].date) }}</span>
+    <span>{{ day(attendance()[attendance().length - 1].date) }}</span>
+  </div>
+  @if (selectedBar(); as bar) {
+  <a class="selected" [routerLink]="['/woa', bar.id]" [queryParams]="bar.played ? rankingPage(bar.played) : {}">
+    <span class="selected-date"><bdi>{{ wheelPeriod(bar.date) }}</bdi></span>
+    @if (bar.played; as played) {
+    <span class="selected-result">
+      <ng-container
+        [ngTemplateOutlet]="result"
+        [ngTemplateOutletContext]="{ $implicit: played }"
+      ></ng-container>
+    </span>
+    } @else {
+    <span class="selected-result is-missed">{{ 'Non-participation' | translate }}</span>
+    }
+    <i class="fas fa-chevron-right" [attr.aria-label]="'Voir le détail' | translate"></i>
+  </a>
+  }
+  <div class="attendance-legend">
+    <span class="legend-item"><span class="legend-mark is-played"></span>{{ 'Participation' | translate }}</span>
+    <span class="legend-item"><span class="legend-mark"></span>{{ 'Non-participation' | translate }}</span>
+  </div>
+</section>
+}
+
+@if (events().length > 0) {
+<div class="toolbar">
+  <p class="toolbar-note">
+    <i class="fas fa-info-circle" aria-hidden="true"></i>
+    {{ 'Seules les roues jouées sont listées' | translate }}
+  </p>
+  @if (events().length > 1) {
+  <div class="sorts" role="group" [attr.aria-label]="'Trier par' | translate">
+    @for (option of sorts; track option.key) {
+    <button type="button" class="sort" [class.is-on]="sort() === option.key" [attr.aria-pressed]="sort() === option.key"
+      (click)="selectSort(option.key)">{{ option.label | translate }}</button>
+    }
+  </div>
+  }
+</div>
+@for (month of months(); track month.label) {
+<section class="month">
+  @if (month.label) {
+  <h2 class="month-title">{{ month.label }}</h2>
+  }
+  <div class="wheels">
+    @for (event of month.events; track event.id; let isFirst = $first) {
+    @if (isFirst && month === months()[0]) {
+    <a class="card-link" [routerLink]="['/woa', event.id]" [queryParams]="rankingPage(event)">
+      <app-event-card
+        [event]="event"
+        [options]="{ displayMode: 'none' }"
+        [heading]="days(event.from, event.to)"
+        [period]="hours(event.from, event.to)"
+      >
+        <span event-body class="card-result">
+          <ng-container
+            [ngTemplateOutlet]="result"
+            [ngTemplateOutletContext]="{ $implicit: event }"
+          ></ng-container>
+        </span>
+        <app-time-ago
+          event-footer
+          class="card-age"
+          [at]="event.date.toISOString()"
+        ></app-time-ago>
+      </app-event-card>
+    </a>
+    } @else {
+    <a class="wheel" [routerLink]="['/woa', event.id]" [queryParams]="rankingPage(event)">
+      <span class="wheel-when">
+        <span class="wheel-days"><bdi>{{ days(event.from, event.to) }}</bdi></span>
+        <span class="wheel-hours"><bdi>{{ hours(event.from, event.to) }}</bdi></span>
+      </span>
+      <span class="wheel-meter" aria-hidden="true"><span [style.width.%]="scoreWidth(event)"></span></span>
+      <span class="wheel-result">
+        <ng-container
+          [ngTemplateOutlet]="result"
+          [ngTemplateOutletContext]="{ $implicit: event }"
+        ></ng-container>
+      </span>
+      <app-time-ago
+        class="wheel-age"
+        [at]="event.date.toISOString()"
+      ></app-time-ago>
+      <i class="fas fa-chevron-right" aria-hidden="true"></i>
+    </a>
+    }
+    }
+  </div>
+</section>
+}
+@if (hasMore()) {
+<button type="button" class="more" (click)="showMore()">
+  <i class="fas fa-chevron-down" aria-hidden="true"></i>
+  {{ 'Voir plus' | translate }}
+</button>
+}
+} @else {
+<div class="empty">
+  <i class="fas fa-search" aria-hidden="true"></i>
+  {{ (failed() ? 'Aucun résultat' : 'Aucune roue jouée') | translate }}
+</div>
+}
+
+<a class="all-wheels" routerLink="/woa">
+  <img src="/assets/woa-icon.png" alt="" width="34" height="34">
+  <span>{{ 'Toutes les roues du serveur' | translate }}</span>
+  <i class="fas fa-arrow-right" aria-hidden="true"></i>
+</a>
+
+<ng-template #result let-event>
+  <span class="score" [title]="'Tickets de richesse' | translate">
+    <img src="/assets/woa_points.png" [alt]="'Tickets de richesse' | translate" width="20" height="20">
+    <strong>{{ event.point | formatNumber: 'visual' }}</strong>
+  </span>
+  <span class="rank" [title]="'Classement' | translate">
+    <strong>#{{ event.rank | formatNumber }}</strong>
+    @if (event.participants) {
+    <small>/ {{ event.participants | formatNumber }}</small>
+    }
+  </span>
+</ng-template>

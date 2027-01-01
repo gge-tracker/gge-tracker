@@ -1,68 +1,35 @@
 <aside #panel id="app-sidebar-panel" class="sidebar" [class.closed]="!isSidebarOpen()"
   [ngClass]="{'mobile-view': sidebarService.isMobileView }" [attr.inert]="isSidebarOpen() ? null : ''">
   <button type="button" class="sidebar-header button-reset" (click)="closeSidebar()">
-    <div class="sidebar-header-img"></div>
+    <app-mascot-banner />
   </button>
 
   <div #scroll class="sidebar-scroll">
     @for (section of menuStructure; track section) {
       <div>
-        <h3 class="sidebar-section-title" [style.--i]="section.order">{{ section.title | translate }}</h3>
+        @if (section.title) {
+          <h3 class="sidebar-section-title" [style.--i]="section.order">{{ section.title | translate }}</h3>
+        }
         @for (item of section.items; track item) {
-          @if (!item.url) {
-            <a class="nav-item" [class.active-nav]="isActive(item.id || 'no-active')" [style.--i]="item.order"
-              [routerLink]="item.id" [title]="item.label | translate | titlecase">
-              @if (item.iconUrl) {
-                <img [src]="item.iconUrl" alt="{{ item.label | translate | titlecase }}" class="img-icon" />
-              } @else if (item.iconClass) {
-                <span class="img-icon icon-glyph" aria-hidden="true">
-                  <i [class]="item.iconClass"></i>
-                </span>
-              }
-              <span>{{ item.label | translate }}</span>
-              @if (item.frequency) {
-                <span class="badge-frequency">{{ item.frequency | translate }}</span>
-              }
-            </a>
-          } @else {
-            <a class="nav-item" [href]="item.url" target="_blank" rel="noopener noreferrer" [style.--i]="item.order"
-              [title]="item.label">
-              @if (item.iconUrl) {
-                <img [src]="item.iconUrl" [alt]="item.label" class="img-icon" />
-              } @else if (item.iconClass) {
-                <span class="img-icon icon-glyph" aria-hidden="true">
-                  <i [class]="item.iconClass"></i>
-                </span>
-              }
-              <span>{{ item.label }}</span>
-              @if (item.tag) {
-                <span class="badge-tag" [ngClass]="'badge-' + item.tag">{{ tagLabels[item.tag] | translate }}</span>
-              }
-              <span class="badge-frequency">
-                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-              </span>
-            </a>
-          }
+          @let status = statusOf(item);
+          <a class="nav-item" [class.active-nav]="isActive(item.id || 'no-active')" [style.--i]="item.order"
+            [routerLink]="item.id" [title]="(item.label | translate | titlecase) + (status ? ' · ' + (status.label | translate) : '')">
+            @if (item.iconUrl) {
+              <img [src]="item.iconUrl" alt="{{ item.label | translate | titlecase }}" class="img-icon" />
+            }
+            <span>{{ item.label | translate }}</span>
+            @if (status) {
+              <span class="status-dot" [class.status-dot--unavailable]="status.state === 'unavailable'"
+                [class.status-dot--inactive]="status.state === 'inactive'" aria-hidden="true"></span>
+              <span class="visually-hidden">{{ status.label | translate }}</span>
+            }
+          </a>
         }
       </div>
     }
-  </div>
-
-  <div class="sidebar-footer">
-    <div class="sidebar-status">
-      <div class="sidebar-status-dot"></div>
-      <span class="sidebar-status-text">gge-tracker.com {{ version }} @if (apiRestService.responseMs > 0) {
-        ({{
-        apiRestService.responseMs }} {{'ms' | translate}})
-      }</span>
-      <nav class="sidebar-legal" [attr.aria-label]="'legal.navigation' | translate">
-        <a routerLink="/legal" [title]="'legal.title' | translate" [attr.aria-label]="'legal.title' | translate">
-          <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
-        </a>
-        <a routerLink="/privacy" [title]="'privacy.title' | translate" [attr.aria-label]="'privacy.title' | translate">
-          <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
-        </a>
-      </nav>
-    </div>
+    <a class="nav-item nav-item--discord" href="https://discord.gg/eb6WSHQqYh" target="_blank" rel="noopener">
+      <i class="fa-brands fa-discord img-icon" aria-hidden="true"></i>
+      <span>Discord</span>
+    </a>
   </div>
 </aside>

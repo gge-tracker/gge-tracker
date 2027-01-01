@@ -45,7 +45,7 @@ export interface SemanticSpec {
 export interface FilterCheck {
   param: string;
   field: string;
-  kind: 'min' | 'max' | 'eq' | 'contains';
+  kind: 'min' | 'max' | 'eq' | 'contains' | 'excludes';
   /** A value that cannot match anything (equired for min/max) */
   impossible?: string | number;
   /** Derives the probe value from a row (default: the field itself) */
@@ -133,7 +133,7 @@ export const CATALOG: Endpoint[] = [
     bypass: true,
     path: () => '/',
     okStatuses: [200],
-    shapeKeys: ['server', 'server_code', 'version', 'generated_at', 'data', 'dataset', 'polling', 'rate_limit'],
+    shapeKeys: ['server', 'server_code', 'version', 'generated_at', 'data', 'dataset', 'events', 'polling', 'rate_limit'],
     needs: ['server'],
     cases: [
       { label: 'If-None-Match * is answered 304', path: () => '/', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
@@ -156,14 +156,14 @@ export const CATALOG: Endpoint[] = [
   { id: 'servers-catalog', method: 'GET', scope: 'public', path: () => '/servers/catalog', okStatuses: [200], kind: 'any' },
 
   // Assets (public, rate-limit bypass)
-  { id: 'assets-items', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/items', okStatuses: [200], kind: 'any' },
+  { id: 'assets-items', snapshot: 'external', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/items', okStatuses: [200], kind: 'any', shapeKeys: ['buildings', 'constructionItems', 'effectCaps', 'effects', 'effecttypes', 'equipments', 'versionInfo', 'worldmapskins'] },
   { id: 'assets-image', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/images/keepbuildinglevel8.jpg', okStatuses: [200, 404], kind: 'any', fuzzPathParamIndex: 3 },
   { id: 'assets-image-variant', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/images/castlewall.jpg' + q({ level: '3', type: 'gate', quality: 'basic' }), okStatuses: [200, 404], kind: 'any', fuzzQuery: ['level', 'type', 'quality'] },
   { id: 'assets-common', method: 'GET', scope: 'public', bypass: true, path: () => '/assets/common/keepbuildinglevel8.json', okStatuses: [200, 404], kind: 'any', fuzzPathParamIndex: 3 },
   { id: 'assets-update', method: 'PUT', scope: 'public', token: true, path: () => '/assets/update/not-a-valid-token', okStatuses: [400, 401, 403, 404] },
 
   // Languages (public, bypass)
-  { id: 'languages', method: 'GET', scope: 'public', bypass: true, path: () => '/languages/en', okStatuses: [200], kind: 'any', fuzzPathParamIndex: 2 },
+  { id: 'languages', snapshot: 'external', method: 'GET', scope: 'public', bypass: true, path: () => '/languages/en', okStatuses: [200], kind: 'any', shapeKeys: ['@metadata', 'kingdomName_Classic', 'kingdomName_Icecream'], fuzzPathParamIndex: 2 },
 
   // Mini-games (protected)
   { id: 'minigame-daily', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/mini-games/daily', okStatuses: [200, 404], needs: ['server'] },
@@ -171,6 +171,19 @@ export const CATALOG: Endpoint[] = [
   { id: 'minigame-guess', method: 'POST', scope: 'protected', path: () => '/mini-games/guess', body: (s) => ({ guess: 'SomePlayer', requestGameId: s.miniGameId ?? 1 }), okStatuses: [200, 400, 404], needs: ['server'] },
 
   // Events (public)
+  {
+    id: 'events-feed',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/events/feed',
+    okStatuses: [200],
+    fuzzQuery: ['game'],
+    snapshot: 'fields',
+    cases: [
+      { label: 'the E4K feed answers on its own', path: () => '/events/feed' + q({ game: 'e4k' }), expect: [200] },
+      { label: 'an unknown game is refused', path: () => '/events/feed' + q({ game: 'gge' }), expect: [400] },
+    ],
+  },
   {
     id: 'events-list',
     method: 'GET',
@@ -253,6 +266,27 @@ export const CATALOG: Endpoint[] = [
   { id: 'rift-raid-search', method: 'GET', scope: 'protected', path: () => '/rift-raid/search' + q({ date: '2026-09-19T17:00:00.000Z', alliance_name: 'a', page: 1, game: 'ep' }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['alliance_name', 'date'] },
   { id: 'rift-raid-alliance-analysis', method: 'GET', scope: 'protected', path: (s) => `/rift-raid/alliance/${s.allianceId ?? '1'}/1`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
   { id: 'kingdoms-league-seasons', method: 'GET', scope: 'protected', path: () => '/kingdoms-league/seasons', okStatuses: [200], needs: ['server'] },
+  {
+    id: 'live-loot-ranking',
+    method: 'GET',
+    scope: 'protected',
+    snapshot: 'fields',
+    path: () => '/live-loot' + q({ page: 1, size: 15 }),
+    okStatuses: [200],
+    shapeKeys: ['server', 'enabled', 'last_read_at', 'players', 'pagination'],
+    needs: ['server'],
+    fuzzQuery: ['page', 'size'],
+  },
+  {
+    id: 'most-viewed-players',
+    method: 'GET',
+    scope: 'protected',
+    snapshot: 'fields',
+    path: () => '/most-viewed/players',
+    okStatuses: [200],
+    shapeKeys: ['window_days', 'updated_on', 'players'],
+    needs: ['server'],
+  },
   {
     id: 'kingdoms-league-players',
     method: 'GET',
@@ -447,6 +481,7 @@ export const CATALOG: Endpoint[] = [
     },
   },
   { id: 'dungeons-meta', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/dungeons/meta', okStatuses: [200, 400], shapeKeys: ['last_scan_at'], needs: ['server'] },
+  { id: 'dungeons-attackers', snapshot: 'fields', method: 'GET', scope: 'protected', path: () => '/dungeons/attackers' + q({ lastDays: 365 }), okStatuses: [200, 400], shapeKeys: ['attackers'], needs: ['server'], fuzzQuery: ['lastDays'] },
   { id: 'dungeons-filtered', method: 'GET', scope: 'protected', path: (s) => '/dungeons' + q({ page: 1, size: 15, filterByKid: '[1,2,3]', filterByAttackCooldown: 1, filterByPlayerName: s.castlePlayerName ?? s.playerName ?? 'a', nearPlayerName: s.castlePlayerName ?? s.playerName ?? 'a' }), okStatuses: [200, 400], needs: ['server', 'player'] },
   { id: 'dungeons-at-position', method: 'GET', scope: 'protected', path: () => '/dungeons' + q({ page: 1, positionX: 640, positionY: 640 }), okStatuses: [200, 400], needs: ['server'] },
   { id: 'dungeons-player', method: 'GET', scope: 'public', path: (s) => `/dungeons/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'player'], fuzzQuery: ['lastDays'] },
@@ -516,8 +551,26 @@ export const CATALOG: Endpoint[] = [
   { id: 'server-statistics', snapshot: 'fields', method: 'GET', scope: 'protected', path: () => '/server/statistics', okStatuses: [200], needs: ['server'] },
 
   // Event thresholds (protected): running and the live readings move with the clock
+  { id: 'event-thresholds-live', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/event-thresholds', okStatuses: [200], needs: ['server'] },
   { id: 'event-thresholds', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/event-thresholds/nomad', okStatuses: [200], needs: ['server'], fuzzPathParamIndex: 2 },
   { id: 'event-thresholds-unknown', method: 'GET', scope: 'protected', path: () => '/event-thresholds/unknown-event', okStatuses: [400], needs: ['server'] },
+
+  // Realtime events (protected): the live answers come from the bridge and move with the clock
+  { id: 'realtime-overview', snapshot: 'none', method: 'GET', scope: 'protected', path: () => '/realtime/events', okStatuses: [200], needs: ['server'] },
+  { id: 'realtime-ranking', snapshot: 'none', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/ranking' + q({ bracket: 1, page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['bracket', 'page'], fuzzPathParamIndex: 3 },
+  { id: 'realtime-ranking-bad-bracket', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/ranking' + q({ bracket: 9 }), okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-ranking-unknown', method: 'GET', scope: 'protected', path: () => '/realtime/events/unknown-event/ranking', okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-search', snapshot: 'none', method: 'GET', scope: 'protected', path: (s) => '/realtime/events/nomad/search' + q({ name: s.playerName ?? 'a' }), okStatuses: [200, 400], needs: ['server', 'player'], fuzzQuery: ['name'] },
+  { id: 'realtime-search-missing-name', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/search', okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-hourly', snapshot: 'shape', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ level_min: 1, level_max: 70 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['at', 'level_min', 'level_max', 'legendary_min', 'legendary_max', 'name', 'alliance_id', 'page'] },
+  { id: 'realtime-hourly-bad-filter', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ legendary_min: 'abc' }), okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-hourly-bad-reading', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/hourly' + q({ at: '2001-01-01T00:00:00.000Z' }), okStatuses: [200, 400], needs: ['server'] },
+  { id: 'realtime-occurrences', method: 'GET', scope: 'protected', path: () => '/realtime/events/nomad/occurrences', okStatuses: [200, 400], needs: ['server'], fuzzPathParamIndex: 3 },
+  { id: 'realtime-occurrences-unknown-event', method: 'GET', scope: 'protected', path: () => '/realtime/events/unknown-event/occurrences', okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-world-ranking', method: 'GET', scope: 'protected', path: () => '/realtime/world/nomad/ranking' + q({ page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['edition', 'page'], fuzzPathParamIndex: 3 },
+  { id: 'realtime-world-ranking-unknown-edition', method: 'GET', scope: 'protected', path: () => '/realtime/world/nomad/ranking' + q({ edition: '2001-01-01T00:00:00.000Z' }), okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-world-ranking-unknown-event', method: 'GET', scope: 'protected', path: () => '/realtime/world/unknown-event/ranking', okStatuses: [400], needs: ['server'] },
+  { id: 'realtime-world-hall-of-fame', method: 'GET', scope: 'protected', path: () => '/realtime/world/nomad/hall-of-fame' + q({ page: 1 }), okStatuses: [200, 400], needs: ['server'], fuzzQuery: ['page'], fuzzPathParamIndex: 3 },
 
   // Cartography (protected + public id)
   { id: 'cartography-size', method: 'GET', scope: 'protected', path: () => '/cartography/size/100', okStatuses: [200, 400], needs: ['server'], fuzzPathParamIndex: 3 },
@@ -587,10 +640,12 @@ export const CATALOG: Endpoint[] = [
     path: () => '/players' + q({ page: 1 }),
     okStatuses: [200],
     needs: ['server'],
-    fuzzQuery: ['orderBy', 'orderType', 'alliance', 'playerNameForDistance', 'allianceRankFilter', 'leftAllianceDays'],
+    fuzzQuery: ['orderBy', 'orderType', 'alliance', 'playerNameForDistance', 'allianceRankFilter', 'leftAllianceDays', 'switchedAllianceDays'],
     cases: [
       { label: 'a recent alliance departure filter answers', path: () => '/players' + q({ page: 1, leftAllianceDays: 7 }), expect: [200] },
       { label: 'a departure window past 30 days is ignored', path: () => '/players' + q({ page: 1, leftAllianceDays: 365 }), expect: [200] },
+      { label: 'an alliance switch filter answers', path: () => '/players' + q({ page: 1, switchedAllianceDays: 7 }), expect: [200] },
+      { label: 'a switch window past 30 days is ignored', path: () => '/players' + q({ page: 1, switchedAllianceDays: 365 }), expect: [200] },
     ],
     semantic: {
       collection: 'players',
@@ -614,6 +669,13 @@ export const CATALOG: Endpoint[] = [
           noUnmatchableValue: true,
           probeValue: (row) => (row.is_ruin ? 1 : 0),
           matches: (row, sent) => row.is_ruin === (Number(sent) === 1),
+        },
+        {
+          param: 'allianceRankFilter',
+          field: 'alliance_rank',
+          kind: 'excludes',
+          noUnmatchableValue: true,
+          matches: (row, sent) => row.alliance_rank === null || Number(row.alliance_rank) !== Number(sent),
         },
         {
           param: 'minLevel',
@@ -650,10 +712,18 @@ export const CATALOG: Endpoint[] = [
       maxMight: 2_000_000_000,
       minLoot: 0,
       maxLoot: 2_000_000_000,
-      minLevel: 0,
-      maxLevel: 2000,
-      minLegendaryLevel: 0,
-      maxLegendaryLevel: 2000,
+      minLevel: '0/0',
+      maxLevel: '70/950',
+      minMightAllTime: 0,
+      maxMightAllTime: 2_000_000_000,
+      minFame: 0,
+      maxFame: 2_000_000_000,
+      minAllianceMight: 0,
+      maxAllianceMight: 2_000_000_000,
+      castleCountMin: 0,
+      castleCountMax: 1000,
+      kingdomFilter: '999',
+      stormyIslandsFilter: -1,
       allianceFilter: 1,
       protectionFilter: -1,
       banFilter: 0,
@@ -820,13 +890,15 @@ export const CATALOG: Endpoint[] = [
 
   // Statistics (public)
   { id: 'stats-player', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
-  { id: 'stats-alliance', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
+  { id: 'stats-alliance', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
   { id: 'stats-alliance-trimmed', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}` + q({ events: 'player_might_history,player_loot_history', limit: 5 }), okStatuses: [200, 400, 404], needs: ['server', 'alliance'], fuzzQuery: ['events', 'limit'] },
-  { id: 'stats-alliance-pulse', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}/pulse`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
+  { id: 'stats-alliance-pulse', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/alliance/${s.allianceId ?? '1'}/pulse`, okStatuses: [200, 400, 404], needs: ['server', 'alliance'] },
   { id: 'stats-ranking-player', method: 'GET', scope: 'public', path: (s) => `/statistics/ranking/player/${s.playerId ?? '1'}`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
   { id: 'stats-player-event-duration', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/player_event_nomad_history/30`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
   { id: 'stats-player-trimmed', snapshot: 'fields', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}` + q({ events: 'player_might_history,player_loot_history', since: 30, limit: 50, dedup: 1 }), okStatuses: [200, 400, 404], needs: ['server', 'player'], fuzzQuery: ['events', 'since', 'limit', 'dedup'] },
-  { id: 'stats-player-summary', snapshot: 'shape', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/summary`, okStatuses: [200, 400, 404], needs: ['server', 'player'] },
+  { id: 'stats-player-summary', snapshot: 'shape', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/summary`, okStatuses: [200, 400, 404], needs: ['server', 'player'], cases: [
+    { label: 'accepts a visit from the most viewed list', path: (s) => `/statistics/player/${s.playerId ?? '1'}/summary?source=most-viewed`, expect: [200, 400, 404] },
+  ] },
   { id: 'stats-player-event-occurrences', method: 'GET', scope: 'public', path: (s) => `/statistics/player/${s.playerId ?? '1'}/player_event_nomad_history/occurrences`, okStatuses: [200, 400, 404], needs: ['server', 'player'], cases: [
     { label: 'rejects an unknown event', path: (s) => `/statistics/player/${s.playerId ?? '1'}/not_an_event/occurrences`, expect: [400] },
     { label: 'rejects a continuously sampled table', path: (s) => `/statistics/player/${s.playerId ?? '1'}/player_might_history/occurrences`, expect: [400] },
@@ -1320,6 +1392,20 @@ export const CATALOG: Endpoint[] = [
     ],
   },
   {
+    id: 'player-live-loot',
+    method: 'GET',
+    scope: 'public',
+    snapshot: 'fields',
+    path: (s) => `/players/${s.playerId ?? '1'}/live-loot`,
+    okStatuses: [200, 400],
+    shapeKeys: ['server', 'enabled', 'week_start', 'readings', 'current'],
+    needs: ['server', 'player'],
+    cases: [
+      { label: 'an unparseable id is refused', path: () => '/players/not-an-id/live-loot', expect: [400] },
+      { label: 'an id of no known server is refused', path: () => '/players/1999/live-loot', expect: [400] },
+    ],
+  },
+  {
     id: 'alliance-profile',
     method: 'GET',
     scope: 'public',
@@ -1333,6 +1419,20 @@ export const CATALOG: Endpoint[] = [
       { label: 'an unknown section is refused', path: (s) => `/alliances/${s.allianceId ?? '1'}/profile` + q({ include: 'nope' }), expect: [400] },
       { label: 'an unknown alliance is a 404', path: () => '/alliances/99999999999/profile', expect: [400, 404] },
       { label: 'an unparseable id is refused', path: () => '/alliances/not-an-id/profile', expect: [400] },
+    ],
+  },
+  {
+    id: 'alliance-activity',
+    method: 'GET',
+    scope: 'public',
+    path: (s) => `/alliances/${s.allianceId ?? '1'}/activity`,
+    okStatuses: [200, 400, 404],
+    shapeKeys: ['server', 'alliance_id', 'as_of', 'weeks', 'editions', 'members'],
+    needs: ['server', 'alliance'],
+    cases: [
+      { label: 'an unknown alliance is a 404', path: () => '/alliances/99999999999/activity', expect: [400, 404] },
+      { label: 'an unparseable id is refused', path: () => '/alliances/not-an-id/activity', expect: [400] },
+      { label: 'If-None-Match * is answered 304', path: (s) => `/alliances/${s.allianceId ?? '1'}/activity`, expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
     ],
   },
   { id: 'admin-keys-list', snapshot: 'none', method: 'GET', scope: 'public', token: true, path: () => '/admin/api-keys', okStatuses: [401, 404] },
@@ -1426,6 +1526,8 @@ export const CATALOG: Endpoint[] = [
     cases: [
       { label: 'a ranking page answers its own preview', path: () => '/seo/page' + q({ path: '/players' }), expect: [200] },
       { label: 'the release notes answer the running release', path: () => '/seo/page' + q({ path: '/release-notes' }), expect: [200] },
+      { label: 'a game version answers its own preview', path: () => '/seo/page' + q({ path: '/game-updates/791.04' }), expect: [200] },
+      { label: 'an unknown game version answers the generic preview', path: () => '/seo/page' + q({ path: '/game-updates/1.01' }), expect: [200] },
       { label: 'an unknown path answers the generic preview', path: () => '/seo/page' + q({ path: '/not-a-page' }), expect: [200] },
       { label: 'a missing path answers the generic preview', path: () => '/seo/page', expect: [200] },
       { label: 'an unknown event answers the page preview', path: () => '/seo/page' + q({ path: '/event-thresholds', event: 'unknown' }), expect: [200] },
@@ -1484,6 +1586,7 @@ export const CATALOG: Endpoint[] = [
   },
   {
     id: 'release-notes',
+    snapshot: 'fields',
     method: 'GET',
     scope: 'public',
     path: () => '/release-notes',
@@ -1491,6 +1594,56 @@ export const CATALOG: Endpoint[] = [
     shapeKeys: ['releases'],
     cases: [
       { label: 'If-None-Match * is answered 304', path: () => '/release-notes', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'game-updates',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/game-updates',
+    okStatuses: [200],
+    shapeKeys: ['updates'],
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/game-updates', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'game-update',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/game-updates/791.04',
+    okStatuses: [200],
+    shapeKeys: ['version', 'summary', 'facts', 'images', 'cover', 'showcase', 'credit'],
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/game-updates/791.04', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+      { label: 'a version without a report answers 404', path: () => '/game-updates/1.01', expect: [404] },
+      { label: 'a value that is no version is refused', path: () => '/game-updates/latest', expect: [400] },
+      { label: 'a path escaping the folder is refused', path: () => '/game-updates/..%2F791.04', expect: [400] },
+    ],
+  },
+  {
+    id: 'videos',
+    method: 'GET',
+    scope: 'public',
+    path: () => '/videos',
+    okStatuses: [200],
+    shapeKeys: ['communities', 'videos'],
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/videos', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+    ],
+  },
+  {
+    id: 'video-thumbnail',
+    method: 'GET',
+    scope: 'public',
+    bypass: true,
+    path: () => '/assets/videos/exampleVid0.webp',
+    okStatuses: [200],
+    kind: 'binary',
+    cases: [
+      { label: 'If-None-Match * is answered 304', path: () => '/assets/videos/exampleVid0.webp', expect: [304], headers: () => ({ 'If-None-Match': '*' }) },
+      { label: 'a video outside the catalog answers 404', path: () => '/assets/videos/aaaaaaaaaaa.webp', expect: [404] },
+      { label: 'a path escaping the folder answers 404', path: () => '/assets/videos/..%2F..%2Fcatalog.webp', expect: [404] },
     ],
   },
   {

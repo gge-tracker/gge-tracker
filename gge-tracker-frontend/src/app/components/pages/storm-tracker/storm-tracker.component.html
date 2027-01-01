@@ -1,8 +1,15 @@
-<app-layered-scene scene="archipelago" class="storm-tracker-scene" />
+<app-layered-scene
+  scene="archipelago"
+  class="storm-tracker-scene"
+/>
 <div class="container my-3 storms">
   <header class="storm-tracker-hero">
     <h1>{{ 'Îles orageuses' | translate }}</h1>
   </header>
+  <app-guide-videos
+    class="mb-3"
+    [topics]="['storm-islands']"
+  />
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
       <div class="search container-fluid mb-2">
@@ -37,16 +44,25 @@
                 }
               </button>
             </nav>
-            <app-view-switch [view]="view" (viewChange)="setView($event)" />
+            <app-view-switch
+              [view]="view"
+              (viewChange)="setView($event)"
+            />
           </div>
 
           @if (view === 'list') {
           <div class="storm-toolbar">
             @if (activeTab === 'isles') {
             <div class="storm-toolbar__search">
-              <app-search-bar [attrListInput]="[]" [searchInput]="filterByOccupierName"
-                (searchEmitter)="filterByOccupierName = $event" [inputType]="'string'" [name]="'occupier-name'"
-                [placeholderInput]="'Nom du joueur' | translate" [hasContent]="true">
+              <app-search-bar
+                [attrListInput]="[]"
+                [searchInput]="filterByOccupierName"
+                (searchEmitter)="filterByOccupierName = $event"
+                [inputType]="'string'"
+                [name]="'occupier-name'"
+                [placeholderInput]="'Nom du joueur' | translate"
+                [hasContent]="true"
+              >
                 {{ 'Occupant' | translate }}
               </app-search-bar>
               <button class="storm-icon-btn storm-icon-btn--accent" [title]="'Rechercher' | translate"
@@ -62,9 +78,12 @@
             <div class="storm-toolbar__group">
               @if (displayedStates && displayedStates.length > 0) {
               <div class="storm-toolbar__select">
-                <app-select [items]="displayedStates" [name]="'storm-state'"
+                <app-select
+                  [items]="displayedStates"
+                  [name]="'storm-state'"
                   [selectedItem]="(activeTab === 'forts' ? (filterByAvailability ?? 0) : (filterByState ?? 0)).toString()"
-                  (selectEmitter)="changeState($event)"></app-select>
+                  (selectEmitter)="changeState($event)"
+                ></app-select>
               </div>
               }
               <button class="storm-btn" data-bs-toggle="modal" data-bs-target="#stormFilterModal"
@@ -105,22 +124,35 @@
           @if (view === 'list' && isServerAllowed) {
           <div class="storm-status" [class.storm-status--pending]="!stormMeta?.last_scan_at">
             <i class="fa-solid fa-satellite-dish"></i>
-            <span>{{ 'Dernier scan' | translate | punctuation: ':' }} {{ stormMeta?.last_scan_at | date:'short' }}</span>
+            <span>{{ 'Dernier scan' | translate | punctuation: ':' }} @if (stormMeta?.last_scan_at; as scannedAt) {<app-time-ago [at]="scannedAt" />}</span>
           </div>
           }
         </header>
 
         @if (view === 'map') {
           @if (isServerAllowed) {
-          <app-storm-map class="d-block mt-2" [originPlayerName]="nearPlayerName" [originX]="positionX"
-            [originY]="positionY" [focusTarget]="mapFocus" [lastScanAt]="stormMeta?.last_scan_at ?? null"
-            (originChange)="onMapOriginChange($event)" />
+          <app-storm-map
+            class="d-block mt-2"
+            [originPlayerName]="nearPlayerName"
+            [originX]="positionX"
+            [originY]="positionY"
+            [focusTarget]="mapFocus"
+            [lastScanAt]="stormMeta?.last_scan_at ?? null"
+            (originChange)="onMapOriginChange($event)"
+          />
           }
         } @else {
         <div class="flex flex-col justify-between gap-6 mt-2">
-          <app-table [sort]="''" [reverse]="false" [isInLoading]="isInLoading" [maxPage]="maxPage!" [page]="page"
-            [search]="''" [headers]="headers" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()"
-            (nextPage)="nextPage()">
+          <app-table
+            [sort]="''"
+            [reverse]="false"
+            [isInLoading]="isInLoading"
+            [maxPage]="maxPage!"
+            [page]="page"
+            [search]="''"
+            [headers]="headers"
+            (pageChange)="navigateTo($event)"
+          >
 
             @if (activeTab === 'forts') {
               @if (forts.length === 0 && !isInLoading) {
@@ -129,7 +161,7 @@
               </tr>
               }
               @for (fort of forts; track fort.position) {
-              <tr [ngClass]="{'table-custom': isInCooldown(fort)}">
+              <tr [ngClass]="{'table-custom': isInCooldown(fort), 'storm-row--attacked': isAttacked(fort)}">
                 <td class="col-rank">
                   <span class="mobile-only">#</span>
                   {{ fort.rank }}
@@ -243,6 +275,15 @@
                   <div class="storm-sub">{{ 'unités' | translate }}</div>
                   } @else {
                   <span class="storm-sub">?</span>
+                  }
+                </td>
+                <td class="col-mark">
+                  @if (isAttacked(fort) || (!isSunk(fort) && !isInCooldown(fort))) {
+                  <span class="cell-label">{{ 'Attaquée' | translate }}</span>
+                  <app-attack-mark-toggle
+                    [attacked]="isAttacked(fort)"
+                    (toggled)="toggleAttacked(fort)"
+                  />
                   }
                 </td>
               </tr>

@@ -8,6 +8,8 @@
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
 import { BridgeStatus, isSocketDown, readBridgeStatus, reportDisconnectedAccount } from './bridge-status';
+import { DungeonDiscoveryBacklog } from './dungeon-discovery-backlog';
+import { ExclusiveTask } from './exclusive-task';
 import { FailureStreaks } from './failure-streaks';
 import { GenericFetchAndSaveBackend } from './main';
 import { ScrapingServer, readScrapingServers } from './servers-file';
@@ -18,6 +20,9 @@ export type ServerConfig = ScrapingServer;
 const INTERVAL_MS = Number(process.env.INTERVAL_MS || 90_000);
 const BASE_API_HOST = 'http://empire-api-realtime:3000';
 const failedSweeps = new FailureStreaks('Dungeon cooldown sweep', '432');
+const failedDiscoveries = new FailureStreaks('Weekly dungeon discovery', '433');
+const discoveryBacklog = new DungeonDiscoveryBacklog();
+const discovery = new ExclusiveTask();
 
 const colors = {
   gray: (type: string): string => `\x1b[90m${type}\x1b[0m`,
@@ -58,20 +63,7 @@ export function parseServersConf(): ServerConfig[] {
   return servers;
 }
 
-export interface ServerRunResult {
-  failure: string | null;
-  discoveryAttempted: boolean;
-  discoveryCompleted: boolean;
-}
-
-async function processServer(
-  server: ServerConfig,
-  index: string,
-  total: number,
-  claimDiscovery: () => boolean,
-): Promise<ServerRunResult> {
-  logStep(`[${index}/${total}] Updating ${server.name}`);
-
+function createBackend(server: ServerConfig): GenericFetchAndSaveBackend {
   const backend = new GenericFetchAndSaveBackend(
     `${BASE_API_HOST}/${server.zone}/`,
     {},
@@ -86,31 +78,59 @@ async function processServer(
     server.name,
   );
   backend.deferFailureAlerts = true;
+  return backend;
+}
 
-  let discoveryAttempted = false;
-  let discoveryCompleted = false;
+async function processServer(server: ServerConfig, index: string, total: number): Promise<string | null> {
+  logStep(`[${index}/${total}] Updating ${server.name}`);
+
+  const backend = createBackend(server);
   try {
-    if ((await backend.isDungeonDiscoveryDue()) && claimDiscovery()) {
-      logStep(`${server.name} is due for the weekly dungeon discovery`);
-      discoveryAttempted = true;
-      discoveryCompleted = await backend.discoverNewDungeons();
-      if (!discoveryCompleted) logWarn(`${server.name} discovery incomplete, it stays due`);
-    }
+    if (await startDiscoveryIfDue(backend, server)) return null;
     await backend.updateDungeonsList();
     const failure = backend.lastJobFailure?.failureReason ?? null;
     if (failure === null) logInfo(`${server.name} updated`);
     else logWarn(`${server.name} failed: ${failure}`);
-    return { failure, discoveryAttempted, discoveryCompleted };
+    return failure;
   } catch (err) {
     logError(`${server.name} failed: ${(err as Error).message}`);
-    return {
-      failure: (err as Error).message,
-      discoveryAttempted,
-      discoveryCompleted,
-    };
+    return (err as Error).message;
   } finally {
     await safeCloseConnections(backend);
   }
+}
+
+// In the background: an E4K pass lasts half an hour and must not hold back the sweeps of the other servers
+async function startDiscoveryIfDue(backend: GenericFetchAndSaveBackend, server: ServerConfig): Promise<boolean> {
+  if (discovery.runningFor !== null || discoveryBacklog.isWaiting(server.name)) return false;
+  if (!(await backend.isDungeonDiscoveryDue())) return false;
+  return discovery.start(
+    server.name,
+    async () => {
+      logStep(`${server.name} is due for the weekly dungeon discovery`);
+      const discoveryBackend = createBackend(server);
+      try {
+        await runDiscovery(discoveryBackend, server.name);
+      } finally {
+        await safeCloseConnections(discoveryBackend);
+      }
+    },
+    (error) => logError(`${server.name} discovery failed: ${(error as Error).message}`),
+  );
+}
+
+async function runDiscovery(backend: GenericFetchAndSaveBackend, server: string): Promise<void> {
+  const week = backend.dungeonDiscoveryWeek;
+  const watched = { name: server, alertAfterFailures: null };
+  if (await backend.discoverNewDungeons(discoveryBacklog.squaresLeft(server, week))) {
+    discoveryBacklog.clear(server);
+    failedDiscoveries.recordSuccess(watched);
+    return;
+  }
+  const left = backend.dungeonSquaresLeft;
+  discoveryBacklog.postpone(server, week, left);
+  failedDiscoveries.recordFailure(watched, backend.lastJobFailure?.failureReason ?? 'another dungeon job was running');
+  logWarn(`${server} discovery incomplete, ${left.length} square(s) left, next try in an hour`);
 }
 
 async function safeCloseConnections(backend: GenericFetchAndSaveBackend): Promise<void> {
@@ -122,22 +142,12 @@ async function safeCloseConnections(backend: GenericFetchAndSaveBackend): Promis
   }
 }
 
-const DISCOVERY_ATTEMPTS_PER_CYCLE = 3;
-
 async function runOnce(): Promise<void> {
   const servers = parseServersConf();
   const bridge: BridgeStatus | null = await readBridgeStatus(BASE_API_HOST);
   let success = 0;
   let failed = 0;
   let skipped = 0;
-  let attemptsLeft = DISCOVERY_ATTEMPTS_PER_CYCLE;
-  let discoveryRunning = false;
-  const claimDiscovery = (): boolean => {
-    if (discoveryRunning || attemptsLeft <= 0) return false;
-    discoveryRunning = true;
-    attemptsLeft--;
-    return true;
-  };
   await runInLanes(servers, WORKER_LANES, async (server, index) => {
     const cleanIndex: string = `${index + 1}`.padStart(servers.length.toString().length, ' ');
     if (isSocketDown(bridge, server.zone)) {
@@ -145,14 +155,17 @@ async function runOnce(): Promise<void> {
       skipped++;
       return;
     }
-    const result = await processServer(server, cleanIndex, servers.length, claimDiscovery);
-    if (result.discoveryAttempted) discoveryRunning = false;
-    if (result.discoveryCompleted) attemptsLeft = 0;
-    if (result.failure === null) {
+    if (discovery.runningFor === server.name) {
+      logInfo(`${server.name} skipped: its weekly dungeon discovery is running`);
+      skipped++;
+      return;
+    }
+    const failure = await processServer(server, cleanIndex, servers.length);
+    if (failure === null) {
       failedSweeps.recordSuccess(server);
       success++;
     } else {
-      failedSweeps.recordFailure(server, result.failure);
+      failedSweeps.recordFailure(server, failure);
       failed++;
     }
   });

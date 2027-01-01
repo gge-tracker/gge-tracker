@@ -135,6 +135,22 @@ function drift(distance: number, period: number): Motion {
   return (node, seconds) => (node.x += distance * oscillate(seconds, period));
 }
 
+const FLUTTER_FALL = 640;
+
+function flutter(slot: number): Motion {
+  const period = 13 + (slot % 3) * 2.3;
+  return (node, seconds) => {
+    const progress = ((seconds + slot * 4.7) % period) / period;
+    node.x += 90 * progress + 34 * Math.sin(progress * TAU * 2 + slot);
+    node.y += FLUTTER_FALL * progress;
+    node.rotation = 50 * Math.sin(progress * TAU * 1.5 + slot) + 120 * progress;
+    node.scaleX = 0.35 + 0.65 * Math.abs(Math.cos(progress * TAU * 2.5 + slot));
+    node.alpha = smoothstep(0, 0.08, progress) * (1 - smoothstep(0.82, 1, progress));
+  };
+}
+
+const FLUTTER_ID = /^(?:petal|leaf)-(\d+)$/;
+
 const OBJECT_MOTIONS: Record<string, Motion> = {
   chandelier: (node, seconds) => (node.rotation = 0.35 * oscillate(seconds, 6.3)),
   king: breathe(0.01, 3.8, 0.45, 7.1),
@@ -163,12 +179,14 @@ export function acceptsCue(name: string, seconds: number, cues: Cues): boolean {
 
 export function pivotOf(id: string, width: number, height: number): { x: number; y: number } {
   if (id === 'chandelier' || id === 'standard-cloth') return { x: width / 2, y: 0 };
-  if (id.startsWith('raven')) return { x: width / 2, y: height / 2 };
+  if (id.startsWith('raven') || FLUTTER_ID.test(id)) return { x: width / 2, y: height / 2 };
   return { x: width / 2, y: height };
 }
 
 export function animateObject(id: string, node: DisplayObject, seconds: number, cues: Cues): void {
-  OBJECT_MOTIONS[id]?.(node, seconds, cues);
+  const slot = FLUTTER_ID.exec(id)?.[1];
+  const motion = slot ? flutter(Number(slot)) : OBJECT_MOTIONS[id];
+  motion?.(node, seconds, cues);
 }
 
 export function flicker(node: DisplayObject, seconds: number, seed: number, scale: number, alpha: number): void {

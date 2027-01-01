@@ -180,6 +180,7 @@ export class GgeTrackerApiGuardActivity extends GgeTrackerApiGuardActivityDefaul
         { key: clientKey, isPartner: Boolean(apiKey), gameCommands: apiKey ? apiKey.gameCommands : undefined },
         ClientQuotas.bridgeOf(request.path, request.query.kingdomId),
         String(request.headers['user-agent'] ?? ''),
+        ClientQuotas.isRealtimeRoute(request.path),
       );
       this.applyDailyQuotaHeaders(response, quotas);
       if (quotas.refusal) {

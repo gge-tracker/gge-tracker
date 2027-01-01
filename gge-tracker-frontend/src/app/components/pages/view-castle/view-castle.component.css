@@ -441,26 +441,6 @@
 .name-col {
   min-width: 160px;
 }
-
-.pagination-modern .btn.btn-light {
-  background: rgba(255,255,255,.08);
-  border: 1px solid var(--border-soft);
-  color: var(--text);
-}
-
-.pagination-modern .btn.btn-light:disabled {
-  opacity: .5;
-}
-
-.pagination-modern .page-indicator {
-  background: rgba(255,255,255,.05);
-  border-radius: .5rem;
-  border: 1px solid var(--border-soft);
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-  padding: .25rem .6rem;
-}
-
 .progress-fill {
   background: linear-gradient(90deg,#6ec5ff,#4aa8ff);
   height: 100%;

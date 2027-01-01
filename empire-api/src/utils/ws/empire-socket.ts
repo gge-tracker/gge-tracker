@@ -1,9 +1,20 @@
 import { BaseSocket, GgeServerType, SocketState } from './base-socket.js';
 import { GgeEmpireSocketImpl } from './gge-socket-impl.js';
 
+const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
+
 class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
-  constructor(url: string, serverHeader: string, username: string, password: string, autoReconnect = true) {
-    super(url, serverHeader, GgeServerType.EP, autoReconnect);
+  private loginRetryTimeout: NodeJS.Timeout | undefined;
+
+  constructor(
+    url: string,
+    serverHeader: string,
+    username: string,
+    password: string,
+    autoReconnect = true,
+    instanceName = serverHeader,
+  ) {
+    super(url, serverHeader, GgeServerType.EP, autoReconnect, instanceName);
     this.url = url;
     this.serverHeader = serverHeader;
     this.username = username;
@@ -64,13 +75,20 @@ class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
     }
   }
 
+  public override kill(): void {
+    clearTimeout(this.loginRetryTimeout);
+    super.kill();
+  }
+
   /**
    * Reacts to a login the game refused
    *
    * Every delay below is the one the game asked for: reconnecting sooner gets the account
    * rate-limited, so none of them may be shortened
    */
-  private handleLoginFailure(lliResponse: { payload: { status: number; data?: Record<string, unknown> } }): void {
+  private handleLoginFailure(lliResponse: {
+    payload: { status: number; body?: string | null; data?: Record<string, unknown> };
+  }): void {
     switch (lliResponse.payload.status) {
       case 21: {
         this.countLoginFailure('login refused: invalid credentials');
@@ -79,6 +97,7 @@ class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
         return;
       }
       case 27: {
+        this.dumpBan(lliResponse.payload);
         this.kill();
         const banDurationinSeconds = lliResponse.payload.data?.RS ? Number(lliResponse.payload.data.RS) : -1;
         const banDurationMessage =
@@ -115,9 +134,10 @@ class GgeEmpireSocket extends BaseSocket implements GgeEmpireSocketImpl {
     }
   }
 
-  private restartAfter(delayMilliseconds: number, message: string): void {
+  private restartAfter(requestedDelayMs: number, message: string): void {
+    const delayMilliseconds = Math.min(requestedDelayMs, MAX_TIMER_DELAY_MS);
     this.noteNextAttempt(delayMilliseconds);
-    setTimeout(() => {
+    this.loginRetryTimeout = setTimeout(() => {
       this.log(message);
       this.socketState = SocketState.CONNECTING;
       this.reconnect = true;

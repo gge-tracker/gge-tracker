@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 import { EventCardComponent } from '../event-card/event-card.component';
 import { NgClass } from '@angular/common';
 import {
@@ -34,6 +35,7 @@ interface WoaEventData {
   selector: 'app-woa',
   imports: [
     EventCardComponent,
+    PaginationComponent,
     NgClass,
     TranslatePipe,
     EventsHeaderComponent,
@@ -84,6 +86,7 @@ export class WoaComponent extends GenericComponent implements OnInit {
       if (date) {
         await this.loadEventByDate(date, this.page);
       } else if (id) {
+        this.page = Math.max(1, Math.trunc(Number(this.route.snapshot.queryParamMap.get('page'))) || 1);
         await this.loadEventById(id, this.page);
       } else {
         const events = await this.apiRestService.getWoaEventList(this.page);
@@ -139,28 +142,6 @@ export class WoaComponent extends GenericComponent implements OnInit {
     this.events = this.mapEvents(events.data);
     this.pagination = events.data.pagination;
     this.woaCardInLoading = false;
-    void this.updatePageInUrl(this.page);
-    this.cdr.detectChanges();
-  }
-
-  public async nextPage(): Promise<void> {
-    if (this.tableLoading) return;
-    this.tableLoading = true;
-    this.page++;
-    const data = await this.getEventByDate();
-    this.players = this.mapEventData(data.data);
-    this.tableLoading = false;
-    void this.updatePageInUrl(this.page);
-    this.cdr.detectChanges();
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.tableLoading) return;
-    this.tableLoading = true;
-    this.page--;
-    const data = await this.getEventByDate();
-    this.players = this.mapEventData(data.data);
-    this.tableLoading = false;
     void this.updatePageInUrl(this.page);
     this.cdr.detectChanges();
   }

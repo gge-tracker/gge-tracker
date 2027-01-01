@@ -4,9 +4,9 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import {
   LucideArrowDown01,
   LucideArrowUpRight,
+  LucideBell,
   LucideChevronDown,
   LucideClock,
-  LucideCodeXml,
   LucideGlobe,
   LucideInfo,
   LucideMenu,
@@ -24,7 +24,6 @@ export const myIcons = {
   Search: LucideSearch,
   Info: LucideInfo,
   Globe: LucideGlobe,
-  CodeXml: LucideCodeXml,
   ArrowDown01: LucideArrowDown01,
   Clock: LucideClock,
   TrendingDown: LucideTrendingDown,
@@ -32,6 +31,7 @@ export const myIcons = {
   Zap: LucideZap,
   TriangleAlert: LucideTriangleExclamationPoint,
   ArrowUpRight: LucideArrowUpRight,
+  Bell: LucideBell,
   X: LucideX,
 };
 

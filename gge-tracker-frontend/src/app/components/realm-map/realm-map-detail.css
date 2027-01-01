@@ -127,6 +127,42 @@
   color: #94a3b8;
 }
 
+.rmd-mark {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  display: flex;
+  font-size: 0.85rem;
+  font-weight: 600;
+  gap: 0.45rem;
+  justify-content: center;
+  min-height: 40px;
+  width: 100%;
+}
+
+.rmd-mark:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.rmd-mark:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.rmd-mark-icon {
+  height: 18px;
+  width: 18px;
+}
+
+.rmd-mark--on {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(96, 165, 250, 0.6);
+  color: #bfdbfe;
+}
+
 .rmd-countdown {
   color: #cbd5e1;
   flex-basis: 100%;

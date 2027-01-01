@@ -13,6 +13,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { MyStandingComponent, MyStandingFigure } from '@ggetracker-components/my-standing/my-standing.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
@@ -62,6 +63,7 @@ const EVENT_TITLES: Record<EventType, string> = {
     TableComponent,
     SearchFormComponent,
     MyStandingComponent,
+    GuideVideosComponent,
   ],
   templateUrl: './event-final-scores.component.html',
   styleUrl: './event-final-scores.component.css',

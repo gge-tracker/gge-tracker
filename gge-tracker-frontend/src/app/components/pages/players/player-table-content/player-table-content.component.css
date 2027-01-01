@@ -29,3 +29,53 @@
   border-radius: 999px;
   vertical-align: middle;
 }
+
+@container tracker-table (min-width: 900px) {
+  ::ng-deep #table-component .player-row .col-name {
+    min-width: 130px;
+  }
+
+  ::ng-deep #table-component .player-row .col-name .name {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  ::ng-deep #table-component .player-row .col-alliance {
+    min-width: 180px;
+    overflow-wrap: anywhere;
+  }
+
+  ::ng-deep #table-component .player-row .alliance-link {
+    text-align: left;
+  }
+
+  ::ng-deep #table-component .player-row .alliance-rank-icon,
+  ::ng-deep #table-component .player-row .badge-alliance-history {
+    flex-shrink: 0;
+  }
+
+  ::ng-deep #table-component .player-row .col-actions {
+    padding-left: 6px;
+  }
+}
+
+@container tracker-table (min-width: 900px) and (max-width: 1019.98px) {
+  ::ng-deep #table-component .player-row .col-name {
+    min-width: 100px;
+  }
+
+  ::ng-deep #table-component .player-row .col-name,
+  ::ng-deep #table-component .player-row .col-alliance {
+    font-size: 14px;
+  }
+
+  ::ng-deep #table-component .player-row .alliance-rank-icon {
+    height: auto;
+    width: 26px;
+  }
+
+  ::ng-deep #table-component .player-row .btn-icon {
+    height: 28px;
+    width: 28px;
+  }
+}

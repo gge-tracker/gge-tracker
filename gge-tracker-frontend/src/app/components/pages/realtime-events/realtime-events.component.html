@@ -1,0 +1,419 @@
+<div class="realtime">
+  <header class="realtime-hero">
+    <h1>{{ 'Classements en direct' | translate }}</h1>
+    <p>{{ 'realtime-intro' | translate }}</p>
+  </header>
+
+  <nav class="realtime-events" [attr.aria-label]="'Événement' | translate">
+    @for (event of events; track event.slug) {
+    <button type="button" class="realtime-event" [class.is-on]="event.slug === selectedEvent"
+      [attr.aria-pressed]="event.slug === selectedEvent" (click)="selectEvent(event.slug)">
+      <span class="realtime-event-icon">
+        <img [src]="event.icon" alt="" width="34" height="34">
+        @if (overview.get(event.slug)?.running) {
+        <span class="realtime-event-live" [attr.title]="'En cours' | translate"></span>
+        }
+      </span>
+      <span>{{ event.label | translate }}</span>
+    </button>
+    }
+  </nav>
+
+  <section class="realtime-status" [class.is-live]="selectedOverview?.running">
+    <span class="realtime-status-event">
+      <img [src]="selectedTab.icon" alt="" width="40" height="40">
+      <strong>{{ selectedTab.label | translate }}</strong>
+    </span>
+    @if (selectedOverview?.running) {
+    <span class="realtime-badge is-live"><span class="realtime-dot" aria-hidden="true"></span>{{ 'En cours' | translate }}</span>
+    } @else if (overviewLoaded) {
+    <span class="realtime-badge">{{ 'realtime-not-running' | translate }}</span>
+    }
+    <span class="realtime-status-actions">
+      <a class="realtime-link" routerLink="/event-thresholds" [queryParams]="{ event: selectedEvent }">
+        {{ 'Seuils des événements' | translate }}
+      </a>
+      @if (view === 'live') {
+      <button type="button" class="realtime-toggle" [class.is-on]="autoRefresh" [attr.aria-pressed]="autoRefresh"
+        (click)="toggleAutoRefresh()">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        {{ 'Actualisation auto' | translate }}
+      </button>
+      }
+    </span>
+  </section>
+
+  <app-guide-videos [topics]="[selectedEvent]" />
+
+  <div class="realtime-toolbar">
+    <div class="realtime-views" [attr.aria-label]="'Affichage' | translate">
+      <div class="realtime-view-group" role="group" aria-labelledby="realtime-group-server">
+        <span class="realtime-view-label" id="realtime-group-server">{{ 'Ce serveur' | translate }}</span>
+        <div class="realtime-view-buttons">
+          <button type="button" [class.is-on]="view === 'live'" [attr.aria-pressed]="view === 'live'"
+            [disabled]="!isLiveAvailable" [title]="isLiveAvailable ? '' : ('realtime-not-running' | translate)"
+            (click)="selectView('live')">
+            <span class="realtime-dot" [class.is-idle]="!isLiveAvailable" aria-hidden="true"></span>{{ 'En direct' | translate }}
+          </button>
+          <button type="button" [class.is-on]="view === 'hourly'" [attr.aria-pressed]="view === 'hourly'"
+            (click)="selectView('hourly')">
+            <img class="realtime-view-icon" src="/assets/tools/stats.webp" alt="" width="22" height="22">{{ 'Historique horaire' | translate }}
+          </button>
+        </div>
+      </div>
+      <div class="realtime-view-group is-world" role="group" aria-labelledby="realtime-group-world">
+        <span class="realtime-view-label" id="realtime-group-world">{{ 'Tous les serveurs' | translate }}</span>
+        <div class="realtime-view-buttons">
+          <button type="button" [class.is-on]="view === 'world'" [attr.aria-pressed]="view === 'world'"
+            (click)="selectView('world')">
+            <img class="realtime-view-icon" src="/assets/tools/cartography.webp" alt="" width="22" height="22">{{ 'Classement mondial' | translate }}
+          </button>
+          <button type="button" [class.is-on]="view === 'hall'" [attr.aria-pressed]="view === 'hall'"
+            (click)="selectView('hall')">
+            <img class="realtime-view-icon" src="/assets/tools/empire-rankings.webp" alt="" width="22" height="22">{{ 'Temple de la renommée' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+    @if (!isWorldView) {
+    <form class="realtime-search" (ngSubmit)="search()">
+      <input type="search" name="searchName" maxlength="40" [(ngModel)]="searchName"
+        [placeholder]="'Rechercher un joueur' | translate" [attr.aria-label]="'Rechercher un joueur' | translate">
+      <button type="submit" [disabled]="!searchName.trim()" [attr.aria-label]="'Rechercher' | translate">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      </button>
+    </form>
+    }
+  </div>
+
+  @if (searchMessage) {
+  <p class="realtime-notice">{{ searchMessage | translate: { name: searchName } }}</p>
+  }
+
+  @if (view === 'live') {
+  @if (bracketsStrongestFirst; as brackets) {
+  <div class="realtime-brackets" role="group" [attr.aria-label]="'Catégorie' | translate">
+    @for (item of brackets; track item.bracket) {
+    <button type="button" class="realtime-bracket" [class.is-on]="item.bracket === bracket"
+      [attr.aria-pressed]="item.bracket === bracket" [disabled]="!item.participants"
+      [style.--tier]="item.bracket / brackets.length" (click)="selectBracket(item.bracket)">
+      <span class="realtime-bracket-name">{{ 'Catégorie' | translate }} {{ item.bracket }}</span>
+      <span class="realtime-bracket-count">{{ item.participants ?? 0 | number }} {{ 'participants' | translate }}</span>
+      @if (item.leader; as leader) {
+      <span class="realtime-bracket-leader" [title]="full(leader.points)">
+        <i class="fa-solid fa-crown" aria-hidden="true"></i> {{ leader.player_name }} · {{ compact(leader.points) }}
+      </span>
+      }
+    </button>
+    }
+  </div>
+  }
+  @if (isFallback) {
+  <p class="realtime-notice is-warning">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    {{ (failureKey ?? 'realtime-failure-unreachable') | translate }}
+    {{ 'realtime-fallback' | translate }}
+    @if (ranking?.read_at; as readAt) {
+    <strong>{{ readAt | date: 'EEE HH:mm' }}</strong>
+    }
+  </p>
+  } @else if (ranking?.read_at; as readAt) {
+  <p class="realtime-read-at">
+    <span class="realtime-dot" aria-hidden="true"></span>
+    {{ 'Lu dans le jeu' | translate }} <app-time-ago
+      [at]="readAt"
+      [tickMs]="1000"
+    />
+  </p>
+  }
+  } @else if (view === 'world') {
+  <section class="realtime-context">
+    <span class="realtime-context-icon is-world" aria-hidden="true"><img src="/assets/tools/cartography.webp" alt="" width="32" height="32"></span>
+    @if (worldEditionOptions.length) {
+    <app-period-picker
+      class="realtime-period"
+      [label]="'Édition' | translate"
+      [options]="worldEditionOptions"
+      [value]="worldEdition"
+      (valueChange)="selectWorldEdition($event)"
+    />
+    }
+    <div class="realtime-context-text">
+      @if (world?.edition; as edition) {
+      <p class="realtime-context-stats">
+        {{ 'realtime-world-stats' | translate: { players: (world?.total_participants ?? 0 | number), servers: edition.servers } }}
+      </p>
+      }
+      <p>{{ 'realtime-world-intro' | translate }}</p>
+      @if (currentServerName; as mine) {
+      <p class="realtime-context-mine"><span class="realtime-mine-swatch" aria-hidden="true"></span>{{ 'realtime-mine-legend' | translate: { server: serverLabel(mine) } }}</p>
+      }
+    </div>
+  </section>
+  } @else if (view === 'hall') {
+  <section class="realtime-context is-hall">
+    <span class="realtime-context-icon" aria-hidden="true"><img src="/assets/tools/empire-rankings.webp" alt="" width="32" height="32"></span>
+    <div class="realtime-context-text">
+      @if (hallOfFame?.since; as since) {
+      <p class="realtime-context-stats">
+        {{ 'realtime-hall-intro' | translate: { count: hallOfFame?.editions_count, since: (since | date: 'mediumDate') } }}
+      </p>
+      }
+      @if (currentServerName; as mine) {
+      <p class="realtime-context-mine"><span class="realtime-mine-swatch" aria-hidden="true"></span>{{ 'realtime-mine-legend' | translate: { server: serverLabel(mine) } }}</p>
+      }
+    </div>
+  </section>
+  } @else {
+  <form class="realtime-filters" (ngSubmit)="applyHourlyFilters()">
+    @if (occurrences.length) {
+    <app-period-picker
+      class="realtime-period"
+      [label]="'Édition' | translate"
+      [options]="occurrenceOptions"
+      [value]="selectedOccurrence?.started_at"
+      (valueChange)="selectOccurrence($event)"
+    />
+    <app-period-picker
+      class="realtime-period realtime-period--reading"
+      [label]="'Lecture' | translate"
+      precision="hour"
+      [stepper]="true"
+      [options]="readingOptions"
+      [value]="hourlyAt"
+      (valueChange)="selectReading($event)"
+    />
+    }
+    <label>
+      <span>{{ 'Niveau' | translate }}</span>
+      <span class="realtime-range">
+        <input type="number" name="levelMin" min="0" max="70" [(ngModel)]="hourlyForm.levelMin" placeholder="min">
+        <input type="number" name="levelMax" min="0" max="70" [(ngModel)]="hourlyForm.levelMax" placeholder="max">
+      </span>
+    </label>
+    <label>
+      <span>{{ 'Niveau légendaire' | translate }}</span>
+      <span class="realtime-range">
+        <input type="number" name="legendaryMin" min="0" max="2000" [(ngModel)]="hourlyForm.legendaryMin"
+          placeholder="min">
+        <input type="number" name="legendaryMax" min="0" max="2000" [(ngModel)]="hourlyForm.legendaryMax"
+          placeholder="max">
+      </span>
+    </label>
+    <label>
+      <span>{{ 'Joueur' | translate }}</span>
+      <input type="search" name="hourlyName" maxlength="40" [(ngModel)]="hourlyForm.name">
+    </label>
+    <span class="realtime-filters-actions">
+      <button type="submit" class="realtime-apply">{{ 'Appliquer' | translate }}</button>
+      <button type="button" class="realtime-link" (click)="clearHourlyFilters()">{{ 'Réinitialiser' | translate }}</button>
+    </span>
+  </form>
+  @if (selectedOverview?.last_reading_at; as lastReading) {
+  <p class="realtime-read-at">
+    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+    {{ 'Dernière lecture' | translate | punctuation: ':' }} <app-time-ago [at]="lastReading" />
+  </p>
+  }
+  }
+
+  <section class="realtime-card">
+    <app-table
+      sort=""
+      [reverse]="false"
+      search=""
+      [iconCaptions]="true"
+      [page]="page"
+      [maxPage]="maxPage"
+      [isInLoading]="isInLoading"
+      [headers]="tableHeaders"
+      (pageChange)="goToPage($event)"
+    >
+      @if (isWorldView) {
+      @for (row of worldRows; track row.player_id) {
+      <tr class="realtime-row is-world" [class.is-mine]="row.server === currentServerName">
+        <td class="col-rank">
+          <span [class]="podiumClass(row.rank)"><span class="mobile-only">#</span>{{ row.rank | number }}</span>
+        </td>
+        <td class="col-name">
+          <span class="realtime-player">
+            @if (row.tracked) {
+            <a class="name-link" [routerLink]="['/player', row.player_id]">{{ row.player_name }}</a>
+            } @else {
+            <span class="name realtime-muted">-</span>
+            }
+            @if (row.alliance_name) {
+            <a class="realtime-alliance" [routerLink]="['/alliance', row.alliance_id]">{{ row.alliance_name }}</a>
+            }
+          </span>
+        </td>
+        <td class="realtime-cell-server">
+          <span class="cell-label">{{ 'Serveur' | translate }}</span>
+          @if (row.server; as server) {
+          <span class="realtime-server">
+            <img [src]="serverService.getFlagUrl(server)" alt="" width="20" height="14">{{ serverLabel(server) }}
+            @if (row.server_rank) {
+            <span class="realtime-server-rank" [title]="'Rang serveur' | translate">#{{ row.server_rank | number }}</span>
+            }
+          </span>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="col-level">
+          @if (row.level !== null) {
+          <div class="level-box" [class.level-legendary]="row.legendary_level">
+            <span class="level-main">{{ row.level }}</span>
+            @if (row.legendary_level) {
+            <div class="level-separator"></div>
+            <span class="level-legendary" [attr.data-level]="row.legendary_level">{{ row.legendary_level }}</span>
+            }
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="col-metric realtime-cell-might px-3">
+          @if (row.might !== null) {
+          <div class="metric" [title]="full(row.might_all_time ?? row.might)">
+            <div class="metric-header">
+              <span class="metric-current"><span class="cell-label">{{ 'Puissance' | translate }}</span>{{ compact(row.might) }}</span>
+              <span class="metric-max">{{ compact(row.might_all_time ?? row.might) }}</span>
+            </div>
+            <div class="metric-bar-bg">
+              <div class="metric-bar bar-yellow" [style.width.%]="mightShare(row)"></div>
+            </div>
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="realtime-points" [title]="full(row.points)">
+          <span class="cell-label">{{ (view === 'hall' ? 'Meilleur score' : 'Points') | translate }}</span>
+          <span class="realtime-number">{{ compact(row.points) }}</span>
+        </td>
+        @if (view === 'hall') {
+        <td class="realtime-cell-edition">
+          <span class="cell-label">{{ 'Édition' | translate }}</span>
+          @if (row.edition_started_at; as startedAt) {
+          <button type="button" class="realtime-link" [title]="'realtime-open-edition' | translate"
+            (click)="openWorldEdition(startedAt)">{{ startedAt | date: 'mediumDate' }}</button>
+          }
+        </td>
+        }
+      </tr>
+      } @empty {
+      <tr>
+        <td [attr.colspan]="tableHeaders.length + 1" class="no-data">
+          {{ (isInLoading ? 'Chargement' : 'Aucun joueur trouvé') | translate }}
+        </td>
+      </tr>
+      }
+      } @else {
+      @for (row of rows; track row.player_id) {
+      <tr class="realtime-row" [class.is-highlighted]="row.player_id === highlightedPlayerId">
+        <td class="col-rank">
+          <span class="mobile-only">#</span>
+          {{ row.rank }}
+          @if (row.overall_rank && row.overall_rank !== row.rank) {
+          <span class="realtime-overall" [title]="'Rang global' | translate">{{ row.overall_rank }}</span>
+          }
+        </td>
+        <td class="col-name">
+          <span class="realtime-player">
+            @if (row.tracked) {
+            <a class="name-link" [routerLink]="['/player', row.player_id]">{{ row.player_name }}</a>
+            } @else {
+            <span class="name">{{ row.player_name }}</span>
+            }
+            @if (row.alliance_name) {
+            <a class="realtime-alliance" [routerLink]="['/alliance', row.alliance_id]"
+             >{{ row.alliance_name }}</a>
+            }
+          </span>
+        </td>
+        <td class="col-level">
+          @if (row.level !== null) {
+          <div class="level-box" [class.level-legendary]="row.legendary_level">
+            <span class="level-main">{{ row.level }}</span>
+            @if (row.legendary_level) {
+            <div class="level-separator"></div>
+            <span class="level-legendary" [attr.data-level]="row.legendary_level">{{ row.legendary_level }}</span>
+            }
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="col-metric realtime-cell-might px-3">
+          @if (row.might !== null) {
+          <div class="metric" [title]="full(row.might_all_time ?? row.might)">
+            <div class="metric-header">
+              <span class="metric-current"><span class="cell-label">{{ 'Puissance' | translate }}</span>{{ compact(row.might) }}</span>
+              <span class="metric-max">{{ compact(row.might_all_time ?? row.might) }}</span>
+            </div>
+            <div class="metric-bar-bg">
+              <div class="metric-bar bar-yellow" [style.width.%]="mightShare(row)"></div>
+            </div>
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+        <td class="realtime-points" [title]="full(row.points)">
+          <span class="cell-label">{{ 'Points' | translate }}</span>
+          <span class="realtime-number" [appTweenNumber]="row.points" [tweenFormat]="compactFormat"></span>
+          @if (isPersonalBest(row)) {
+          <span class="realtime-record" [title]="'Nouveau record' | translate">
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
+          </span>
+          }
+          @if (row.gained_since_reading && row.progress; as progress) {
+          <span class="realtime-gain" [class.is-up]="row.gained_since_reading > 0"
+            [title]="'realtime-gain-hint' | translate: { time: (progress.last_reading_at | date: 'HH:mm') }"
+            [appTweenNumber]="row.gained_since_reading" [tweenFormat]="signedCompactFormat"></span>
+          }
+        </td>
+        @if (showProgress) {
+        <td class="realtime-cell-pace">
+          <span class="cell-label">{{ 'realtime-col-pace' | translate }}</span>
+          @if (row.progress; as progress) {
+          <span class="realtime-progress"
+            [title]="progress.pace_since ? ('realtime-pace-hint' | translate: { time: (progress.pace_since | date: 'HH:mm') }) : ''">
+            <app-realtime-sparkline [values]="sparklineOf(row)" />
+            @if (progress.points_per_hour !== null) {
+            <span class="realtime-pace" [class.is-up]="progress.points_per_hour > 0">{{ progress.points_per_hour === 0 ? '0' : compact(progress.points_per_hour) }}/h</span>
+            }
+          </span>
+          }
+        </td>
+        }
+        <td class="col-metric realtime-cell-record px-3">
+          <span class="cell-label">{{ 'Record' | translate }}</span>
+          @if (row.past; as past) {
+          <div class="metric"
+            [title]="'realtime-record-hint' | translate: { share: recordShare(row), played: past.occurrences_played, count: past.occurrences_count }">
+            <div class="metric-header">
+              <span class="metric-current">{{ recordShare(row) }}%</span>
+              <span class="metric-max" [title]="full(past.best_points)">{{ compact(past.best_points) }}</span>
+            </div>
+            <div class="metric-bar-bg">
+              <div class="metric-bar bar-yellow" [style.width.%]="recordShare(row)"></div>
+            </div>
+          </div>
+          } @else {
+          <span class="realtime-muted">-</span>
+          }
+        </td>
+      </tr>
+      } @empty {
+      <tr>
+        <td [attr.colspan]="tableHeaders.length + 1" class="no-data">
+          {{ (isInLoading ? 'Chargement' : 'Aucun joueur trouvé') | translate }}
+        </td>
+      </tr>
+      }
+      }
+    </app-table>
+  </section>
+</div>

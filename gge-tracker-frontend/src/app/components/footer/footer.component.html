@@ -1,3 +1,57 @@
-<div id="footer">
+<footer class="site-footer">
+  <img class="footer-scenery" src="/assets/scenes/realms/poster-960.webp"
+    srcset="/assets/scenes/realms/poster-960.webp 960w, /assets/scenes/realms/poster.webp 1920w"
+    sizes="(max-width: 575px) 400px, 1000px" alt="" loading="lazy" decoding="async" />
 
-</div>
+  <div class="footer-body">
+    <div class="footer-brand">
+      <a class="footer-home" routerLink="/" aria-label="GGE Tracker" (click)="utilities.scrollToPageTop()">
+        <img src="/assets/seo/signature-logo.png" alt="" width="44" height="44" loading="lazy" />
+        <app-brand-wordmark class="footer-wordmark" />
+      </a>
+      <p class="footer-tagline">{{ 'home.landing-title' | translate }}</p>
+      <a class="footer-discord" href="https://discord.gg/eb6WSHQqYh" target="_blank" rel="noopener">
+        <i class="fa-brands fa-discord" aria-hidden="true"></i>Discord
+      </a>
+    </div>
+
+    <nav class="footer-column" aria-labelledby="footer-site">
+      <h2 id="footer-site" class="footer-heading">GGE Tracker</h2>
+      <a routerLink="/about" (click)="utilities.scrollToPageTop()">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>{{ 'A propos' | translate }}</span>
+      </a>
+      <a routerLink="/release-notes" (click)="utilities.scrollToPageTop()">
+        <i class="fa-solid fa-scroll" aria-hidden="true"></i><span>{{ 'about.release-notes' | translate }}</span>
+      </a>
+      <a href="https://docs.gge-tracker.com" target="_blank" rel="noopener">
+        <i class="fa-solid fa-code" aria-hidden="true"></i><span>{{ 'about.integrations-docs' | translate }}</span>
+      </a>
+      <a href="https://github.com/gge-tracker/gge-tracker" target="_blank" rel="noopener">
+        <i class="fa-brands fa-github" aria-hidden="true"></i><span>GitHub</span>
+      </a>
+    </nav>
+
+    <nav class="footer-column" aria-labelledby="footer-discover">
+      <h2 id="footer-discover" class="footer-heading">{{ 'À découvrir' | translate }}</h2>
+      @for (link of externalLinks; track link.url) {
+        <a [href]="link.url" target="_blank" rel="noopener noreferrer">
+          <i [class]="link.iconClass" aria-hidden="true"></i><span>{{ link.label }}</span>
+        </a>
+      }
+    </nav>
+  </div>
+
+  <div class="footer-meta">
+    <span>&copy; {{ year }} gge-tracker.com</span>
+    <nav class="footer-legal" [attr.aria-label]="'legal.navigation' | translate">
+      <a routerLink="/legal" (click)="utilities.scrollToPageTop()">{{ 'legal.title' | translate }}</a>
+      <a routerLink="/privacy" (click)="utilities.scrollToPageTop()">{{ 'privacy.title' | translate }}</a>
+    </nav>
+    <span class="footer-version">
+      {{ version }}
+      @if (apiRestService.responseMs > 0) {
+        · {{ apiRestService.responseMs }} {{ 'ms' | translate }}
+      }
+    </span>
+  </div>
+</footer>

@@ -35,8 +35,11 @@ import { CooldownPipe } from '@ggetracker-pipes/cooldown.pipe';
 import { ApiRestService } from '@ggetracker-services/api-rest.service';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { RealmCastleLocatorService } from '@ggetracker-services/realm-castle-locator.service';
+import { AttackMarksService, AttackMarkTarget } from '@ggetracker-services/attack-marks.service';
 import { ToastService } from '@ggetracker-services/toast.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideCircle, LucideCircleCheck } from '@ggetracker-components/icon/lucide-icons';
 import {
   getStormFortDefinition,
   getStormIsleDefinition,
@@ -93,6 +96,7 @@ export interface StormMapFocus {
 const STORM_KINGDOM_ID = 4;
 const MAX_PAGE_SIZE = 4000;
 const SOON_MS = 3_600_000;
+const ATTACKED_COLOR = '#3b82f6';
 const REFRESH_MS = 120_000;
 const TICK_MS = 20_000;
 const NEAREST_LIMIT = 6;
@@ -115,7 +119,7 @@ const RESOURCE_COLORS: Record<StormResource, string> = {
 @Component({
   selector: 'app-storm-map',
   standalone: true,
-  imports: [RealmMapShellComponent, TranslatePipe, DecimalPipe, CooldownPipe],
+  imports: [RealmMapShellComponent, TranslatePipe, DecimalPipe, CooldownPipe, LucideDynamicIcon],
   templateUrl: './storm-map.component.html',
   styleUrls: ['../../../realm-map/realm-map-detail.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,6 +138,8 @@ export class StormMapComponent implements OnInit {
   public readonly getStormIsleImage = getStormIsleImage;
   public readonly getStormResourceLabel = getStormResourceLabel;
   public readonly StormIsleState = StormIsleState;
+  public readonly Circle = LucideCircle;
+  public readonly CircleCheck = LucideCircleCheck;
 
   public readonly forts = signal<StormFortItem[]>([]);
   public readonly isles = signal<StormIsleItem[]>([]);
@@ -165,6 +171,7 @@ export class StormMapComponent implements OnInit {
   private readonly shell = viewChild.required(RealmMapShellComponent);
   private readonly apiRestService = inject(ApiRestService);
   private readonly locator = inject(RealmCastleLocatorService);
+  private readonly attackMarks = inject(AttackMarksService);
   private readonly localStorage = inject(LocalStorageService);
   private readonly toastService = inject(ToastService);
   private readonly translateService = inject(TranslateService);
@@ -275,6 +282,14 @@ export class StormMapComponent implements OnInit {
     const wait = fort.availableAt - this.now();
     if (wait <= 0) return 'ready';
     return wait <= SOON_MS ? 'soon' : 'cooldown';
+  }
+
+  public isAttacked(fort: StormFortItem): boolean {
+    return this.attackMarks.isAttacked('storm', this.markTarget(fort));
+  }
+
+  public toggleAttacked(fort: StormFortItem): void {
+    this.attackMarks.toggle('storm', this.markTarget(fort));
   }
 
   public isleCategoryOf(isle: StormIsleItem): IsleCategory {
@@ -422,7 +437,7 @@ export class StormMapComponent implements OnInit {
   }
 
   private categoryRank(key: string): number {
-    const order = ['ready', 'soon', 'held', 'cooldown', 'spent', 'aquamarine', 'stone', 'wood', 'owned'];
+    const order = ['ready', 'attacked', 'soon', 'held', 'cooldown', 'spent', 'aquamarine', 'stone', 'wood', 'owned'];
     const suffix = key.split(':')[1] ?? '';
     const level = /^level-(\d+)$/.exec(suffix);
     if (level) return Number(level[1]);
@@ -439,7 +454,7 @@ export class StormMapComponent implements OnInit {
     if (!hidden.has('fort')) {
       for (const fort of this.forts()) {
         const category = this.fortCategory(fort);
-        if (this.fortCategoryOf(fort) !== 'ready' || hidden.has(category.key)) continue;
+        if (this.fortCategoryOf(fort) !== 'ready' || this.isAttacked(fort) || hidden.has(category.key)) continue;
         targets.push(this.nearestEntry(fort, origin, this.fortTitle(fort), STORM_FORT_IMAGE, 'diamond', category));
       }
     }
@@ -474,8 +489,11 @@ export class StormMapComponent implements OnInit {
         key: `fort:level-${level}`,
         label: level ? `${this.translate('Niveau')} ${level}` : this.translate('Inconnu'),
         color: LEVEL_COLORS[level] ?? '#9aa3ad',
-        emphasis: state === 'ready' ? 'solid' : 'faded',
+        emphasis: state === 'ready' && !this.isAttacked(fort) ? 'solid' : 'faded',
       };
+    }
+    if (state === 'ready' && this.isAttacked(fort)) {
+      return { key: 'fort:attacked', label: this.translate('Attaquée'), color: ATTACKED_COLOR, emphasis: 'solid' };
     }
     const labels: Record<FortCategory, string> = {
       ready: 'Attaquable',
@@ -533,6 +551,7 @@ export class StormMapComponent implements OnInit {
   private fortStateText(fort: StormFortItem): string {
     const state = this.fortCategoryOf(fort);
     if (state === 'spent') return this.translate('Coulée');
+    if (state === 'ready' && this.isAttacked(fort)) return this.translate('Attaquée');
     if (state === 'ready') return `${this.translate('Attaquable')} · ${fort.attacksLeft}/${this.maxVictories}`;
     return `${this.translate('En réapparition')} · ${this.clockTime(fort.availableAt)}`;
   }
@@ -553,6 +572,10 @@ export class StormMapComponent implements OnInit {
 
   private translate(key: string): string {
     return this.translateService.instant(key) as string;
+  }
+
+  private markTarget(fort: StormFortItem): AttackMarkTarget {
+    return { key: `${fort.x}:${fort.y}`, availableAt: fort.availableAt };
   }
 
   private toFortItem(fort: ApiStormFort): StormFortItem {

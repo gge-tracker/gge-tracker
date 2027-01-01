@@ -15,7 +15,7 @@ import { Sandbox, withSandbox } from '../harness/sandbox';
 
 const TABLE_PRESENT = /to_regclass\('public.global_players'\)/;
 const FOREIGN_TABLES = /FROM pg_foreign_table/;
-const REFRESH = /REFRESH MATERIALIZED VIEW CONCURRENTLY global_ranking/;
+const PRUNE = /DELETE FROM global_players WHERE NOT \(region = ANY/;
 const INSERT = /INSERT INTO global_players/;
 const COPY_STEP =
   /^(BEGIN|COMMIT|DELETE FROM global_players WHERE region = \$1|INSERT INTO global_players|SELECT postgres_fdw_disconnect_all)/;
@@ -54,15 +54,31 @@ describe('refreshGlobalRankings', () => {
     });
   });
 
-  it('refreshes the materialized view only after every region is copied', async () => {
+  it('writes only the players that changed and deletes only those gone from the server', async () => {
+    await withSandbox({ clickhouse: false }, async (sandbox) => {
+      mapRegions(sandbox, ['players_fr1']);
+      await sandbox.call('refreshGlobalRankings');
+
+      const insert = sandbox.db.one(INSERT).sql;
+      assert.match(
+        insert,
+        /WHERE G\.id IS NULL OR ROW\(G\.name, .*G\.active\) IS DISTINCT FROM ROW\(S\.name, .*S\.active\)/,
+      );
+      assert.match(
+        insert,
+        /ON CONFLICT \(region, id\) DO UPDATE SET name = EXCLUDED\.name, .*active = EXCLUDED\.active/,
+      );
+      const gone = sandbox.db.one(/DELETE FROM global_players WHERE region = \$1/);
+      assert.match(gone.sql, /NOT EXISTS \(SELECT 1 FROM "players_fr1" P WHERE P\.id = global_players\.id\)/);
+      assert.deepEqual(gone.params, ['fr1']);
+    });
+  });
+
+  it('never rebuilds the ranking of every player', async () => {
     await withSandbox({ clickhouse: false }, async (sandbox) => {
       mapRegions(sandbox, ['players_fr1', 'players_de1']);
       await sandbox.call('refreshGlobalRankings');
-
-      const sql = statements(sandbox);
-      const refreshAt = sql.findIndex((statement) => REFRESH.test(statement));
-      const lastInsertAt = sql.map((statement) => INSERT.test(statement)).lastIndexOf(true);
-      assert.ok(refreshAt > lastInsertAt, 'the refresh must read the copied rows');
+      assert.deepEqual(sandbox.db.matching(/REFRESH MATERIALIZED VIEW/), []);
     });
   });
 
@@ -74,11 +90,11 @@ describe('refreshGlobalRankings', () => {
       const insert = sandbox.db.one(INSERT).sql;
       assert.match(insert, /LEFT JOIN "alliances_fr1" A ON A\.id = P\.alliance_id/);
       assert.match(insert, /COALESCE\(jsonb_array_length\(P\.castles\) > 0, false\)/);
-      assert.match(insert, /alliance_name, alliance_rank, level, legendary_level/);
+      assert.match(insert, /alliance_id, alliance_name, alliance_rank, level, legendary_level/);
     });
   });
 
-  it('publishes a new cache version once the view is refreshed, and none when the copy cannot start', async () => {
+  it('publishes a new cache version once the players are copied, and none when the copy cannot start', async () => {
     await withSandbox({ clickhouse: false }, async (sandbox) => {
       mapRegions(sandbox, ['players_fr1']);
       await sandbox.call('refreshGlobalRankings');
@@ -96,24 +112,24 @@ describe('refreshGlobalRankings', () => {
       mapRegions(sandbox, ['players_fr1', 'players_de1']);
       await sandbox.call('refreshGlobalRankings');
 
-      const prune = sandbox.db.one(/DELETE FROM global_players WHERE NOT \(region = ANY/);
+      const prune = sandbox.db.one(PRUNE);
       assert.deepEqual(prune.params, [['fr1', 'de1']]);
     });
   });
 
-  it('never refreshes through the foreign tables when global_players is missing', async () => {
+  it('copies nothing when global_players is missing', async () => {
     await withSandbox({ clickhouse: false }, async (sandbox) => {
       mapRegions(sandbox, ['players_fr1'], false);
       await sandbox.call('refreshGlobalRankings');
 
-      assert.equal(sandbox.db.matching(REFRESH).length, 0);
+      assert.equal(sandbox.db.matching(PRUNE).length, 0);
       assert.equal(sandbox.db.matching(INSERT).length, 0);
       assert.equal(sandbox.state<any>('DB_UPDATES').criticalErrors, 1);
       assert.match(sandbox.state<any>('jobFailure').failureReason, /global_players is missing/);
     });
   });
 
-  it('keeps the other regions and still refreshes when one region cannot be read', async () => {
+  it('keeps copying the other regions when one region cannot be read', async () => {
     await withSandbox({ clickhouse: false }, async (sandbox) => {
       mapRegions(sandbox, ['players_fr1', 'players_de1']);
       sandbox.db.when(/FROM "players_fr1"/, { error: pgError('08001', 'could not connect to server "fr1_server"') });
@@ -123,8 +139,8 @@ describe('refreshGlobalRankings', () => {
       const failedAt = sql.findIndex((statement) => /FROM "players_fr1"/.test(statement));
       assert.equal(sql[failedAt + 1], 'ROLLBACK');
       assert.equal(sql[failedAt + 2], 'SELECT postgres_fdw_disconnect_all()');
-      assert.equal(sandbox.db.matching(/FROM "players_de1"/).length, 1);
-      assert.equal(sandbox.db.matching(REFRESH).length, 1);
+      assert.equal(sandbox.db.matching(/FROM "players_de1" P\s+LEFT JOIN/).length, 1);
+      assert.equal(sandbox.db.matching(PRUNE).length, 1);
       assert.equal(sandbox.state<any>('jobFailure').failureStep, 'global players copy of fr1');
     });
   });
@@ -144,7 +160,7 @@ describe('refreshGlobalRankings', () => {
         'no user mapping for role scraper on ae1, ar1, run map_global_ranking.sh',
       );
       assert.deepEqual(sandbox.db.one(/WHERE NOT \(region = ANY/).params, [['ae1', 'ar1', 'fr1']]);
-      assert.equal(sandbox.db.matching(REFRESH).length, 1);
+      assert.equal(sandbox.db.matching(PRUNE).length, 1);
     });
   });
 

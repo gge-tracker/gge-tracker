@@ -56,6 +56,7 @@ export const routes: Routes = [
           import('@ggetracker-pages/chronicle/chronicle.component').then((m) => m.ChronicleComponent),
         data: {
           description: 'A year of Goodgame Empire, told from complete hourly history',
+          fullscreen: true,
         },
       },
       {
@@ -193,6 +194,29 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'game-updates',
+        loadComponent: () =>
+          import('@ggetracker-pages/game-updates/game-updates.component').then((m) => m.GameUpdatesComponent),
+        resolve: { titleResolver },
+        data: {
+          description:
+            'What every Goodgame Empire update changes, read from the game files: chest odds, costs, rewards, troops and new content.',
+          titleKey: 'Nouveautés du jeu',
+        },
+      },
+      {
+        path: 'game-updates/:version',
+        loadComponent: () =>
+          import('@ggetracker-pages/game-updates/game-update-report/game-update-report.component').then(
+            (m) => m.GameUpdateReportComponent,
+          ),
+        resolve: { titleResolver },
+        data: {
+          description: 'Everything this Goodgame Empire update changes, read from the game files.',
+          titleKey: 'Nouveautés du jeu',
+        },
+      },
+      {
         path: 'legal',
         loadComponent: () =>
           import('@ggetracker-pages/legal/legal-document.component').then((m) => m.LegalDocumentComponent),
@@ -233,6 +257,16 @@ export const routes: Routes = [
         data: {
           description: 'Analyze the events of Goodgame Empire: Grand Tournament',
           titleKey: 'Le Grand Tournoi',
+        },
+      },
+      {
+        path: 'realtime',
+        loadComponent: () =>
+          import('@ggetracker-pages/realtime-events/realtime-events.component').then((m) => m.RealtimeEventsComponent),
+        resolve: { titleResolver },
+        data: {
+          description: 'Goodgame Empire kingdom event rankings, with the hourly history of every player',
+          titleKey: 'Classements en direct',
         },
       },
       {

@@ -71,7 +71,8 @@ export class AllianceFilters extends AbstractFilterBuilder<AllianceFilters> {
 
   public excludeRanks(ranks?: readonly number[] | string): AllianceFilters {
     if (typeof ranks === 'string') return this.self();
-    this.add(this.notIn('P.alliance_rank', ranks));
+    const excluded = this.notIn('P.alliance_rank', ranks);
+    if (excluded) this.add({ ...excluded, sql: `(P.alliance_rank IS NULL OR ${excluded.sql})` });
     return this.self();
   }
 }

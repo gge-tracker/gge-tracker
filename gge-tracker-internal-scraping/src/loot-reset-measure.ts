@@ -7,11 +7,13 @@
 //
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
+import { RESET_SETTLE_MS } from './game-schedule';
 import { LootReset, lootResetOffsetHours, lootWeekStart } from './loot-reset';
 
 const MS_PER_HOUR = 3_600_000;
 const CLUSTER_GAP_HOURS = 6;
 const MIN_DROPS = 5;
+const MAX_READING_GAP_MINUTES = 80;
 const MEDIAN_SHARE = 0.3;
 
 export interface ResetMeasureOptions {
@@ -27,7 +29,8 @@ export const defaultOptions: ResetMeasureOptions = {
 export function buildResetQuery(database: string, options: ResetMeasureOptions = defaultOptions): string {
   return `
     WITH (SELECT max(created_at) FROM \`${database}\`.player_loot_history) AS latest
-    SELECT formatDateTime(toStartOfHour(created_at), '%F %H', 'UTC') AS drop_hour, count() AS drops
+    SELECT formatDateTime(toStartOfHour(created_at), '%F %H', 'UTC') AS drop_hour, count() AS drops,
+      toUnixTimestamp(quantileExact(0.5)(previous_at)) AS last_old, toUnixTimestamp(quantileExact(0.5)(created_at)) AS first_new
     FROM
     (
       SELECT created_at, point,
@@ -38,7 +41,7 @@ export function buildResetQuery(database: string, options: ResetMeasureOptions =
       WINDOW w AS (PARTITION BY player_id ORDER BY created_at ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)
     )
     WHERE previous_at > toDateTime(0)
-      AND dateDiff('minute', previous_at, created_at) <= 70
+      AND dateDiff('minute', previous_at, created_at) <= ${MAX_READING_GAP_MINUTES}
       AND previous >= ${options.minPeak}
       AND point < previous / 10
     GROUP BY drop_hour
@@ -49,11 +52,19 @@ export interface MeasuredReset {
   hour: string;
   instant: number;
   drops: number;
+  lastOld: number;
+  firstNew: number;
 }
 
 export function measuredResets(rows: string[][]): MeasuredReset[] {
   const hours = rows
-    .map(([hour, drops]) => ({ hour, instant: Date.parse(`${hour.replace(' ', 'T')}:00:00Z`), drops: Number(drops) }))
+    .map(([hour, drops, lastOld, firstNew]) => ({
+      hour,
+      instant: Date.parse(`${hour.replace(' ', 'T')}:00:00Z`),
+      drops: Number(drops),
+      lastOld: Number(lastOld) * 1000,
+      firstNew: Number(firstNew) * 1000,
+    }))
     .filter((row) => !Number.isNaN(row.instant))
     .sort((a, b) => a.instant - b.instant);
   const clusters: MeasuredReset[][] = [];
@@ -87,9 +98,9 @@ export function judge(resets: MeasuredReset[], reset: LootReset): ResetJudgement
   const mismatches: ResetMismatch[] = [];
   const offsets = new Set<number>();
   for (const measured of resets) {
-    const expected = lootWeekStart(measured.instant + MS_PER_HOUR - 1, reset);
+    const expected = lootWeekStart(measured.firstNew, reset);
     offsets.add(lootResetOffsetHours(measured.instant, reset));
-    if (expected <= measured.instant - MS_PER_HOUR) {
+    if (expected < measured.lastOld - RESET_SETTLE_MS) {
       const next = lootWeekStart(measured.instant + 84 * MS_PER_HOUR, reset);
       const nearest = Math.abs(next - measured.instant) < Math.abs(expected - measured.instant) ? next : expected;
       mismatches.push({ hour: measured.hour, expected: hourLabel(nearest) });

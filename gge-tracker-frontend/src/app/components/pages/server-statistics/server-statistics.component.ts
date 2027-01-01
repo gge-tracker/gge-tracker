@@ -84,6 +84,7 @@ export class ServerStatisticsComponent extends GenericComponent implements OnIni
   private readonly languageService = inject(LanguageService);
 
   public ngOnInit(): void {
+    this.isInLoading = false;
     void this.load();
   }
 
@@ -119,7 +120,6 @@ export class ServerStatisticsComponent extends GenericComponent implements OnIni
     const history = response.data;
     this.groups.set(buildStatGroups(history));
     this.lastSnapshotAt.set(history.at(-1)?.created_at ?? null);
-    this.isInLoading = false;
     this.loadState.set('ready');
     const last = history.at(-1);
     if (last) void this.loadRecords(last);

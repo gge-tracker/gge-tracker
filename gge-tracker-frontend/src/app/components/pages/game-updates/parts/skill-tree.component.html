@@ -1,0 +1,62 @@
+<ul class="legend">
+  <li data-side="both">{{ 'gameUpdates.ability' | translate }}</li>
+  <li data-side="attack">{{ 'gameUpdates.attackBonus' | translate }}</li>
+  <li data-side="defense">{{ 'gameUpdates.defenseBonus' | translate }}</li>
+</ul>
+<ol class="tiers">
+  @for (tier of tiers(); track tier.tier) {
+    <li class="tier">
+      <header class="tier-head">
+        <strong>{{ 'gameUpdates.tier' | translate: { tier: tier.tier } }}</strong>
+        @if (tier.needs) {
+          <small>{{ tier.needs | gameLabel }}</small>
+        }
+      </header>
+      <ul class="skills">
+        @for (skill of tier.skills; track $index) {
+          <li>
+            <button
+              type="button"
+              class="skill"
+              [attr.data-side]="skill.side"
+              [attr.aria-pressed]="skill === selected()"
+              (click)="toggle(skill)">
+              <app-game-art [art]="skill.art" />
+              <span class="level">{{ skill.maxLevel }}/{{ skill.maxLevel }}</span>
+              <span class="skill-name">{{ skill.name }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (selected(); as skill) {
+        @if (tier.skills.includes(skill)) {
+          <div class="details" aria-live="polite">
+            <h4 class="details-name">{{ skill.name }}</h4>
+            <p class="details-facts">
+              {{ (skill.kind === 'ability' ? 'gameUpdates.ability' : 'gameUpdates.permanentBonus') | translate }}
+              @if (skill.slot) {
+                · {{ 'gameUpdates.slot' | translate: { slot: skill.slot } }}
+              }
+              · {{ 'gameUpdates.skillCost' | translate: { level: skill.maxLevel, points: skill.points } }}
+            </p>
+            <div class="sides">
+              @for (part of sides(); track part.side) {
+                <section class="side" [attr.data-side]="part.side">
+                  <h5>{{ (part.side === 'attack' ? 'gameUpdates.whenAttacking' : 'gameUpdates.whenDefending') | translate }}</h5>
+                  <ol>
+                    @for (entry of part.levels; track entry.level; let isLast = $last) {
+                      <li [class.is-best]="isLast">
+                        <span class="step">{{ 'gameUpdates.level' | translate: { level: entry.level } }}</span>
+                        {{ entry.text }}
+                      </li>
+                    }
+                  </ol>
+                </section>
+              }
+            </div>
+          </div>
+        }
+      }
+    </li>
+  }
+</ol>

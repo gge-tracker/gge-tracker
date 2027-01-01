@@ -144,6 +144,49 @@ export async function readPlayerAttacksWithDungeonJoin(db: FixtureDatabase, play
   return rows.map((row) => ({ kid: row.kid, x: row.position_x, y: row.position_y, attackedMs: row.attacked_ms }));
 }
 
+export interface AttackerTruth {
+  id: number;
+  name: string;
+  allianceName: string | null;
+  attacks: number;
+  activeDays: number;
+  lastAttackMs: number;
+}
+
+export async function readAttackers(db: FixtureDatabase, lastDays: number): Promise<AttackerTruth[]> {
+  const attacks = await db.query(
+    `
+      SELECT DH.player_id, to_char(DH.attacked_at, 'YYYY-MM-DD') AS day, ${epochMs('DH.attacked_at')} AS attacked_ms
+      FROM dungeons_history DH
+      WHERE DH.attacked_at >= NOW() - make_interval(days => $1)
+    `,
+    [lastDays],
+    'dungeon-attackers',
+  );
+  const players = await db.query(
+    `SELECT P.id, P.name, (SELECT AL.name FROM alliances AL WHERE AL.id = P.alliance_id) AS alliance_name FROM players P`,
+    [],
+    'dungeon-attacker-profiles',
+  );
+  const attacksByPlayer = new Map<number, { day: string; attacked_ms: number }[]>();
+  for (const attack of attacks) {
+    attacksByPlayer.set(attack.player_id, [...(attacksByPlayer.get(attack.player_id) ?? []), attack as any]);
+  }
+  return players
+    .filter((player) => attacksByPlayer.has(player.id))
+    .map((player) => {
+      const own = attacksByPlayer.get(player.id)!;
+      return {
+        id: player.id,
+        name: player.name,
+        allianceName: player.alliance_name,
+        attacks: own.length,
+        activeDays: Math.min(new Set(own.map((attack) => attack.day)).size, lastDays),
+        lastAttackMs: own.reduce((latest, attack) => Math.max(latest, attack.attacked_ms), 0),
+      };
+    });
+}
+
 export async function databaseNowMs(db: FixtureDatabase): Promise<number> {
   const [row] = await db.query(`SELECT ${epochMs('LOCALTIMESTAMP')} AS now_ms`, [], 'now');
   return row.now_ms;

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Params, RouterModule } from '@angular/router';
 import { EventTimelineComponent } from '@ggetracker-components/event-timeline/event-timeline.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { MyStandingComponent } from '@ggetracker-components/my-standing/my-standing.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
@@ -41,6 +42,7 @@ interface IGrandTournamentSearchAlliances extends ApiGrandTournamentSearchAllian
   selector: 'app-grand-tournament',
   standalone: true,
   imports: [
+    GuideVideosComponent,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -196,7 +198,8 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
       void this.searchAlliance(this.search, page);
       return;
     }
-    void this.loadAlliances(this.division.current_division, page);
+    const subdivision = this.isSubDivisionFilterActivated ? this.subdivision.current_subdivision : undefined;
+    void this.loadAlliances(this.division.current_division, page, this.currentDate, subdivision);
   }
 
   public loadDate(date: string): void {
@@ -206,38 +209,6 @@ export class GrandTournamentComponent extends GenericComponent implements OnInit
       return;
     }
     void this.loadAlliances(this.division.current_division, 1, date);
-  }
-
-  public previousPage(): void {
-    const currentSubDivision = this.isSubDivisionFilterActivated ? this.subdivision.current_subdivision : undefined;
-    if (this.pagination.current_page > 1) {
-      if (this.search.trim() !== '') {
-        void this.searchAlliance(this.search, this.pagination.current_page - 1);
-        return;
-      }
-      void this.loadAlliances(
-        this.division.current_division,
-        this.pagination.current_page - 1,
-        this.currentDate,
-        currentSubDivision,
-      );
-    }
-  }
-
-  public nextPage(): void {
-    const currentSubDivision = this.isSubDivisionFilterActivated ? this.subdivision.current_subdivision : undefined;
-    if (this.pagination.current_page < this.pagination.total_pages) {
-      if (this.search.trim() !== '') {
-        void this.searchAlliance(this.search, this.pagination.current_page + 1);
-        return;
-      }
-      void this.loadAlliances(
-        this.division.current_division,
-        this.pagination.current_page + 1,
-        this.currentDate,
-        currentSubDivision,
-      );
-    }
   }
 
   public async ngOnInit(): Promise<void> {

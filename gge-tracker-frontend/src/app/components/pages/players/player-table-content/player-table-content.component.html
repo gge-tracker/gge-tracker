@@ -12,10 +12,10 @@
     </td>
     <!-- Name + Peace/Ban -->
     <td class="col-name">
-      @if (player.peaceDisabledAt) {
+      @if (player.peaceDisabledAt && isStillInFuture(player.peaceDisabledAt)) {
         @if (!isPeaceDisabledBefore63days(player.peaceDisabledAt)) {
           <span class="badge-ban"
-            [title]="('Banni jusqu\'au' | translate) + ' ' + (player.peaceDisabledAt | date: ('Date_3'))">
+            [title]="('Banni jusqu\'au' | translate) + ' ' + (player.peaceDisabledAt | date: ('Date_3' | translate))">
             <i class="fa-solid fa-ban"></i>
             <span>&nbsp;{{ 'Banni' | translate }}</span>
           </span>
@@ -24,7 +24,7 @@
           <span class="badge-peace"
             [title]="('Actuellement en protection Fin le' | translate) + ' ' + (player.peaceDisabledAt | date: ('Date_3' | translate))">
             <i class="fa-solid fa-dove" [style.opacity]="getOpacityForPeaceTime(player.peaceDisabledAt)"></i>
-            <span>&nbsp;{{ 'En protection' | translate }}</span>
+            <span>&nbsp;{{ player.peaceDisabledAt | countdown: langageService.getCurrentLang() }}</span>
           </span>
         }
       }
@@ -128,7 +128,7 @@
       <!-- Actions -->
       <td class="col-actions">
         <div class="action-buttons d-flex">
-          <a [routerLink]="['/', 'player', player.playerId]" class="action-button"
+          <a [routerLink]="['/', 'player', player.playerId]" [state]="profileState()" class="action-button"
             [attr.aria-label]="'Analyser le joueur' | translate" [attr.data-tooltip]="'Analyser le joueur' | translate">
             <img src="/assets/icon_analyze.png" class="btn-icon" alt="">
           </a>

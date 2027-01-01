@@ -75,6 +75,7 @@ export abstract class ApiPlayers implements ApiHelper {
         kingdomFilter,
         playerNameForDistance,
         leftAllianceDays,
+        switchedAllianceDays,
         orderBy,
         orderType,
       } = parsedQuery;
@@ -181,6 +182,7 @@ export abstract class ApiPlayers implements ApiHelper {
         .fame(minFame, maxFame)
         .allianceStatus(allianceFilter)
         .leftAllianceWithin(leftAllianceDays)
+        .switchedAllianceWithin(switchedAllianceDays)
         .stormyIslandsFilter(stormyIslandsFilter)
         .kingdom(kingdomFilter)
         .activity(inactiveFilter)
@@ -832,6 +834,7 @@ export abstract class ApiPlayers implements ApiHelper {
       ruinFilter: query.ruinFilter,
       kingdomFilter: Array.isArray(query.kingdomFilter) ? query.kingdomFilter.join('-') : undefined,
       leftAllianceDays: query.leftAllianceDays,
+      switchedAllianceDays: query.switchedAllianceDays,
       playerNameForDistance: query.playerNameForDistance,
       allianceRankFilter: Array.isArray(query.allianceRankFilter) ? query.allianceRankFilter.join('-') : undefined,
     };

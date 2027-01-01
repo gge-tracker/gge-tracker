@@ -1,0 +1,48 @@
+@let view = general().content;
+<div class="head">
+  <app-zoom-art
+    [art]="general().art"
+    [name]="general().name"
+  />
+  <div class="intro">
+    <h3 class="name">
+      {{ general().name }}
+      @if (rarity()) {
+        <span class="tag" [attr.data-rarity]="view.rarity">{{ rarity()! | gameLabel }}</span>
+      }
+      @if (view.isEnemy) {
+        <span class="tag is-enemy">{{ 'gameUpdates.enemy' | translate }}</span>
+      }
+    </h3>
+    @if (view.summary) {
+      <p class="summary">{{ view.summary }}</p>
+    }
+    @if (stats().length > 0) {
+      <dl class="stats">
+        @for (stat of stats(); track stat.label) {
+          <div>
+            <dt>{{ stat.label | gameLabel }}</dt>
+            <dd>{{ stat.value }}</dd>
+          </div>
+        }
+      </dl>
+    }
+    @if (view.quote) {
+      <blockquote class="quote">{{ view.quote }}</blockquote>
+    }
+    @if (view.story) {
+      <p class="story">{{ view.story }}</p>
+    }
+  </div>
+</div>
+
+@if (view.tree.length > 0) {
+  <div class="part">
+    <app-block-title
+      [title]="'gameUpdates.skillTree' | translate"
+      [hint]="'gameUpdates.skillTreeHint' | translate"
+      [count]="skillCount()"
+    />
+    <app-skill-tree [tiers]="view.tree" />
+  </div>
+}

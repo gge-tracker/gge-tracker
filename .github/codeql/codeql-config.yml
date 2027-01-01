@@ -1,0 +1,6 @@
+name: gge-tracker CodeQL
+
+query-filters:
+  # The guard middleware of main.ts limits every route but bypassed-routes.ts, and CodeQL does not recognize it
+  - exclude:
+      id: js/missing-rate-limiting

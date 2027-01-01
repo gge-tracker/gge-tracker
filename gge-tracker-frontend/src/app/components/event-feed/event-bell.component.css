@@ -1,0 +1,190 @@
+:host {
+  display: block;
+}
+
+.bell {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  color: #cbd5e1;
+  cursor: pointer;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  padding: 0.45rem 0.6rem;
+  position: relative;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.bell:hover,
+.bell.is-open {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: white;
+}
+
+.bell:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+.bell:active .bell-icon {
+  transform: scale(0.9);
+}
+
+.bell-icon {
+  display: inline-flex;
+  transform-origin: 50% 10%;
+  transition: transform 120ms ease;
+}
+
+.bell-icon.is-ringing {
+  animation: bell-ring 520ms ease-out;
+}
+
+.bell-badge {
+  background: #fbbf24;
+  border-radius: 10px;
+  color: #15161e;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 16px;
+  padding: 3px 4px;
+  position: absolute;
+  right: -6px;
+  text-align: center;
+  top: -6px;
+}
+
+.bell-badge--entering {
+  animation: bell-badge-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bell-badge--leaving {
+  animation: bell-badge-out 140ms ease-in forwards;
+}
+
+.bell-panel {
+  --panel-inset: 1.5rem;
+
+  background: #15161e;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(75vh, 38rem);
+  padding: 12px;
+  position: fixed;
+  right: var(--panel-inset);
+  top: calc(100% + 0.5rem);
+  transform-origin: calc(100% + var(--panel-inset) - var(--bell-inset, 0px)) -0.5rem;
+  width: 25rem;
+  z-index: 200;
+}
+
+.bell-panel--entering {
+  animation: bell-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bell-panel--leaving {
+  animation: bell-panel-out 130ms ease-in forwards;
+  pointer-events: none;
+}
+
+.bell-title {
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.bell-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.bell-message {
+  color: #a1a1aa;
+  font-size: 0.88rem;
+  margin: 0;
+  padding: 0.75rem 0;
+}
+
+@keyframes bell-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes bell-panel-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes bell-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes bell-badge-out {
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes bell-ring {
+  20% {
+    transform: rotate(14deg);
+  }
+
+  45% {
+    transform: rotate(-10deg);
+  }
+
+  70% {
+    transform: rotate(5deg);
+  }
+
+  85% {
+    transform: rotate(-2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell-icon,
+  .bell-icon.is-ringing,
+  .bell-badge--entering,
+  .bell-badge--leaving,
+  .bell-panel--entering,
+  .bell-panel--leaving {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .bell {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .bell-panel {
+    --panel-inset: 0.75rem;
+
+    left: var(--panel-inset);
+    width: auto;
+  }
+}

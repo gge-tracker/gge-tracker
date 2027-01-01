@@ -197,6 +197,58 @@ td, th {
   outline: none;
 }
 
+.dungeon-attackers-btn {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  color: #e7e7e7;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  gap: 0.5rem;
+  justify-content: center;
+  min-width: 48px;
+  padding: 0 0.95rem;
+  transition: background 0.25s ease;
+  white-space: nowrap;
+}
+
+.dungeon-attackers-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.dungeon-attackers-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+  outline: none;
+}
+
+.dungeon-history-back {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--modal-accent-ink);
+  display: inline-flex;
+  font-size: 0.85rem;
+  font-weight: 600;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+  min-height: 40px;
+  padding: 0 0.5rem;
+}
+
+.dungeon-history-back:hover {
+  background: var(--modal-accent-soft);
+}
+
+.dungeon-history-back:focus-visible {
+  box-shadow: 0 0 0 3px var(--modal-focus);
+  outline: none;
+}
+
 .dungeon-map-link {
   background: transparent;
   border: 0;
@@ -217,6 +269,7 @@ td, th {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dungeon-attackers-btn,
   .dungeon-realm-chip,
   .dungeon-realm-chip img {
     transition: none;
@@ -324,7 +377,20 @@ td, th {
   }
 }
 
+@container (max-width: 1150px) {
+  .dungeon-realm-chip span {
+    font-size: 0.82rem;
+    line-height: 1.15;
+    text-align: left;
+    white-space: normal;
+  }
+}
+
 @media (max-width: 991.98px) {
+  .dungeon-attackers-btn span {
+    display: none;
+  }
+
   .dungeon-realm-chip {
     gap: 0.4rem;
     justify-content: flex-start;
@@ -379,7 +445,71 @@ td, th {
   }
 }
 
+.dungeon-row--attacked td:not(.col-mark) {
+  opacity: 0.45;
+}
+
+.dungeon-attacker {
+  align-items: center;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.dungeon-attacker__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dungeon-attacker .modal-info {
+  flex-shrink: 0;
+}
+
+@container tracker-table (min-width: 900px) {
+  :host ::ng-deep #table-component .table-custom {
+    table-layout: fixed;
+  }
+
+  .dungeon-row {
+    height: 51px;
+  }
+
+  :host ::ng-deep #table-component .table-custom .dungeon-row td {
+    overflow: hidden;
+    padding-left: 6px;
+    padding-right: 6px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :host ::ng-deep #table-component .table-custom .dungeon-row td.col-name {
+    white-space: normal;
+  }
+
+  .col-name span {
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    display: -webkit-box;
+    line-height: 1.2;
+    overflow: hidden;
+    text-align: left;
+  }
+}
+
 @container tracker-table (max-width: 899.98px) {
+  :host ::ng-deep #table-component .table-custom td.col-mark {
+    align-self: flex-end;
+    flex: 0 0 auto;
+    margin-left: auto;
+    order: 1;
+    text-align: right !important;
+  }
+
+  :host ::ng-deep #table-component .table-custom td.col-mark:empty {
+    display: none;
+  }
+
   :host ::ng-deep #table-component .table-custom td.col-stat {
     align-self: flex-start;
     flex: 1 1 22%;

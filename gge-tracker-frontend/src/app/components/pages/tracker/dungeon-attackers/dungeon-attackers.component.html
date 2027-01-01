@@ -1,0 +1,37 @@
+<div class="attackers" [class.is-loading]="loading()" [attr.aria-busy]="loading()">
+  <app-attack-period-switch [(period)]="period" />
+  @if (failed()) {
+  <p class="attackers-empty">{{ 'Une erreur est survenue' | translate }}</p>
+  } @else if (attackers().length === 0) {
+  <p class="attackers-empty">{{ (loading() ? 'Chargement' : 'Aucune attaque sur cette période') | translate }}</p>
+  } @else {
+  <app-modal-table
+    [items]="attackers()"
+    [columns]="columns"
+    [rowTemplate]="attackerRow"
+    [searchableFields]="searchableFields"
+    [resetKey]="openCount()"
+    defaultSortColumn="last_attack_at"
+    [defaultSortAscending]="false"
+  />
+  }
+</div>
+
+<ng-template #attackerRow let-attacker>
+  <tr>
+    <td>
+      <button type="button" class="attacker" [title]="'Historique des attaques' | translate" (click)="select(attacker)">
+        <span class="attacker__name">
+          {{ attacker.player_name }}
+          <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+        </span>
+        @if (attacker.alliance_name) {
+        <span class="attacker__alliance">{{ attacker.alliance_name }}</span>
+        }
+      </button>
+    </td>
+    <td class="attackers-number">{{ attacker.attack_count }}</td>
+    <td class="attackers-number">{{ attacker.active_days }}</td>
+    <td><app-time-ago [at]="attacker.last_attack_at" /></td>
+  </tr>
+</ng-template>

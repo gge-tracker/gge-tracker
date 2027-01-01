@@ -44,6 +44,7 @@ const STATIC_PAGES = [
   ["/guess", "daily", "0.4"],
   ["/about", "monthly", "0.5"],
   ["/release-notes", "monthly", "0.5"],
+  ["/game-updates", "weekly", "0.7"],
   ["/legal", "yearly", "0.2"],
   ["/privacy", "yearly", "0.2"],
 ];

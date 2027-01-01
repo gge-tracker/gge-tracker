@@ -159,6 +159,39 @@ describe('fillLootHistory', () => {
     });
   });
 
+  describe('a ranking left empty by the weekly reset', () => {
+    const PARIS = parseLootReset('Europe/Paris', 'MON 00:00');
+
+    it('stores nothing and counts no error in the hours after the reset', async () => {
+      await withSandbox({ now: new Date('2026-08-31T01:05:00.000Z') }, async (sandbox) => {
+        sandbox.setState('lootReset', PARIS);
+        sandbox.api.serveRanking(ranking('hgh-warrealms-lt44-lid1', { lt: LOOT_LT, lid: 1 }));
+        await sandbox.call('fillLootHistory');
+        assert.deepEqual(sandbox.clickhouse.rows(TABLE), []);
+        assert.equal(sandbox.state('DB_UPDATES').criticalErrors, 0);
+        assert.equal(sandbox.api.callsFor('hgh').length, 1, 'nothing to page through');
+      });
+    });
+
+    it('is still an error once the reset is hours old', async () => {
+      await withSandbox({ now: new Date('2026-08-31T05:05:00.000Z') }, async (sandbox) => {
+        sandbox.setState('lootReset', PARIS);
+        sandbox.api.serveRanking(ranking('hgh-warrealms-lt44-lid1', { lt: LOOT_LT, lid: 1 }));
+        await sandbox.call('fillLootHistory');
+        assert.equal(sandbox.state('DB_UPDATES').criticalErrors, 1);
+      });
+    });
+
+    it('is still an error when the server declares no reset', async () => {
+      await withSandbox({ now: new Date('2026-08-31T01:05:00.000Z') }, async (sandbox) => {
+        sandbox.setState('lootReset', null);
+        sandbox.api.serveRanking(ranking('hgh-warrealms-lt44-lid1', { lt: LOOT_LT, lid: 1 }));
+        await sandbox.call('fillLootHistory');
+        assert.equal(sandbox.state('DB_UPDATES').criticalErrors, 1);
+      });
+    });
+  });
+
   for (const server of ['FR1', 'E4K-INT1']) {
     for (const pageSize of [6, 8, 10, 17, 21]) {
       it(`stores every rank on ${server} when the game pages ${pageSize} at a time`, async () => {

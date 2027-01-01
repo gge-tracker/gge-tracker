@@ -30,9 +30,31 @@ async function expectKilledOnLogin(
   }
 }
 
+async function longBanIsNotRetriedAtOnce(report: Report): Promise<void> {
+  const section = report.section('login');
+  const tenYearsInSeconds = 10 * 365 * 24 * 3600;
+  const server = new MockGgeServer({ lliStatus: 27, lliData: { RS: tenYearsInSeconds } });
+  await server.start();
+  const socket = createEmpireSocket(server.url());
+  try {
+    void socket.connect();
+    await waitFor(() => stateOf(socket) === SocketState.KILLED, config.connectTimeoutMs);
+    const retried = await waitFor(() => stateOf(socket) !== SocketState.KILLED, 500);
+    const waitDays = ((socket.nextAttemptAtMs ?? 0) - Date.now()) / 86_400_000;
+    section.expect('a ban longer than a timer can hold is not retried at once', {
+      ok: !retried && waitDays > 24 && waitDays < 25,
+      detail: `state=${stateOf(socket)} next attempt in ${waitDays.toFixed(1)} days`,
+    });
+  } finally {
+    disposeSocket(socket);
+    await server.stop();
+  }
+}
+
 export async function runLogin(report: Report): Promise<void> {
   await expectKilledOnLogin(report, 'invalid credentials (21) -> KILLED', 21);
   await expectKilledOnLogin(report, 'banned account (27) -> KILLED', 27);
   await expectKilledOnLogin(report, 'too many attempts (453) -> KILLED', 453);
   await expectKilledOnLogin(report, 'unknown status (99) -> KILLED', 99);
+  await longBanIsNotRetriedAtOnce(report);
 }

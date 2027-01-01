@@ -3,6 +3,7 @@ import { Component, computed, effect, input, output, signal, ChangeDetectionStra
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { Player } from '@ggetracker-interfaces/empire-ranking';
+import { CountdownPipe } from '@ggetracker-pipes/countdown.pipe';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -13,7 +14,7 @@ const addChunk = (rows: number): number => rows + ROWS_PER_IDLE_CHUNK;
 @Component({
   selector: 'app-player-table-content',
   standalone: true,
-  imports: [NgClass, TranslatePipe, DatePipe, FormatNumberPipe, RouterLink, NgTemplateOutlet],
+  imports: [NgClass, TranslatePipe, DatePipe, CountdownPipe, FormatNumberPipe, RouterLink, NgTemplateOutlet],
   templateUrl: './player-table-content.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./player-table-content.component.css'],
@@ -23,6 +24,8 @@ export class PlayerTableContentComponent extends GenericComponent {
   public readonly distanceEnabled = input.required<boolean>();
   public readonly playersTableHeader =
     input.required<[string, string, (string | undefined)?, (boolean | undefined)?][]>();
+
+  public readonly profileState = input<Record<string, boolean>>();
 
   public readonly clickOnAlliance = output<string>();
   public readonly toggleFavorite = output<Player>();

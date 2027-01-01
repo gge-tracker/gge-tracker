@@ -83,6 +83,10 @@ export class GenericComponent {
     else return 1;
   }
 
+  public isStillInFuture(date: string | null | undefined): boolean {
+    return !!date && new Date(date).getTime() > Date.now();
+  }
+
   public isPeaceDisabledBefore63days(peaceDisabledAt: string): boolean {
     if (!peaceDisabledAt) return false;
     const peaceDisabledDate = new Date(peaceDisabledAt);
@@ -351,15 +355,6 @@ export class GenericComponent {
     }
   }
 
-  private clearStructuredData(): void {
-    const existingScripts = document.querySelectorAll('script[type="application/ld+json"]');
-    existingScripts.forEach((script) => {
-      if (script.parentNode) {
-        script.remove();
-      }
-    });
-  }
-
   public get isInLoading(): boolean {
     return this.rankingService.isInLoading;
   }
@@ -370,5 +365,14 @@ export class GenericComponent {
 
   public get currentLang(): string {
     return this.langageService.currentLang;
+  }
+
+  private clearStructuredData(): void {
+    const existingScripts = document.querySelectorAll('script[type="application/ld+json"]');
+    existingScripts.forEach((script) => {
+      if (script.parentNode) {
+        script.remove();
+      }
+    });
   }
 }

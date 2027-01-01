@@ -18,11 +18,6 @@ const TEMPORARY_SERVER_ID_KEYS: Record<EventGame, string> = {
   e4k: 'temporaryServerData:e4k',
 };
 
-const LIVE_RANKING_TABLES: Record<EventGame, string> = {
-  ep: 'ggetracker_global.outer_realms_ranking',
-  e4k: 'ggetracker_global.outer_realms_ranking_e4k',
-};
-
 export abstract class EventGames {
   public static readonly ALL: readonly EventGame[] = ['ep', 'e4k'];
 
@@ -46,10 +41,6 @@ export abstract class EventGames {
   public static ofPlayerCode(code: string): EventGame {
     const serverName = ApiHelper.ggeTrackerManager.getServerNameFromCode(code);
     return serverName ? RankingUniverse.gameOfServerName(serverName) : 'ep';
-  }
-
-  public static liveRankingTable(game: EventGame): string {
-    return LIVE_RANKING_TABLES[game];
   }
 
   public static temporaryServerIdKey(game: EventGame): string {

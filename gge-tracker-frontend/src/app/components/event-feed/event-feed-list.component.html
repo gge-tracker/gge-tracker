@@ -1,0 +1,45 @@
+<ul class="feed">
+  @for (entry of entries(); track entry.id) {
+    <li class="feed-item" [style.--entry-index]="$index">
+      <a class="feed-entry" [class.is-unread]="unreadIds().has(entry.id)" [routerLink]="entry.link"
+        [queryParams]="entry.queryParams" (click)="opened.emit()">
+        <img class="feed-icon" [src]="entry.icon" alt="" width="36" height="36" />
+        <span class="feed-text">
+          <span class="feed-title">{{ entry.label | translate }}</span>
+          <span class="feed-detail">
+            @switch (entry.status) {
+              @case ('started') {
+                <span class="feed-status feed-status--start">{{ 'event-feed.started' | translate }}</span>
+              }
+              @case ('finished') {
+                <span class="feed-status">{{ 'event-feed.results' | translate }}</span>
+              }
+            }
+            @if (entry.headline; as headline) {
+              <span class="feed-headline">{{ headline }}</span>
+            }
+            @if (entry.variantKey; as variant) {
+              <span>{{ variant | translate }}</span>
+            }
+          </span>
+        </span>
+        <span class="feed-time">
+          <app-time-ago [at]="entry.at" />
+          @if (unreadIds().has(entry.id)) {
+            <span class="feed-dot" role="img" [attr.aria-label]="'event-feed.new' | translate"></span>
+          }
+        </span>
+        @if (entry.winner; as winner) {
+          <span class="feed-winner">
+            <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+            <span class="feed-winner-name" dir="auto">{{ winner.name }}</span>
+            @if (winner.server) {
+              <span class="feed-winner-server">{{ winner.server }}</span>
+            }
+            <span class="feed-winner-score">{{ winner.score | formatNumber }}</span>
+          </span>
+        }
+      </a>
+    </li>
+  }
+</ul>

@@ -1,0 +1,62 @@
+<dialog #dialog class="preview" aria-labelledby="preview-title" (close)="preview.current.set(null)"
+  (click)="onBackdropClick($event)">
+  @if (preview.current(); as picture) {
+    <div class="panel">
+      <header class="head">
+        <h2 id="preview-title" class="title">{{ picture.title }}</h2>
+        <button type="button" class="close" [attr.aria-label]="'Fermer' | translate" (click)="close()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+      @if (picture.previousUrl; as previousUrl) {
+        <app-option-tabs
+          [label]="'Comparer' | translate"
+          [options]="layouts"
+          [selected]="layout()"
+          (picked)="layout.set($event)"
+        />
+        @if (layout() === 0) {
+          <div class="sides">
+            <figure>
+              <figcaption>{{ 'gameUpdates.before' | translate }}</figcaption>
+              <img [src]="previousUrl" [alt]="picture.title" />
+            </figure>
+            <figure class="is-now">
+              <figcaption>{{ 'gameUpdates.now' | translate }}</figcaption>
+              <img [src]="picture.url" [alt]="picture.title" />
+            </figure>
+          </div>
+        } @else {
+          <div class="slider" [style.--cut.%]="cut()">
+            <img class="was" [src]="previousUrl" [alt]="picture.title" />
+            <img class="is" [src]="picture.url" [alt]="picture.title" />
+            <span class="side-label">{{ 'gameUpdates.before' | translate }}</span>
+            <span class="side-label is-now">{{ 'gameUpdates.now' | translate }}</span>
+            <span class="line" aria-hidden="true"><i class="fa-solid fa-left-right"></i></span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              [attr.aria-label]="'gameUpdates.moveSlider' | translate"
+              [value]="cut()"
+              (input)="moveCut($event)"
+            />
+          </div>
+        }
+      } @else {
+        <div class="single">
+          <img [src]="picture.url" [alt]="picture.title" />
+        </div>
+      }
+      <footer class="foot">
+        <span>© Goodgame Studios</span>
+        @if (picture.isOriginal) {
+          <a [href]="picture.url" target="_blank" rel="noopener noreferrer">
+            {{ 'gameUpdates.openOriginal' | translate }}
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </a>
+        }
+      </footer>
+    </div>
+  }
+</dialog>

@@ -1,0 +1,41 @@
+@let view = unit().content;
+<header class="head">
+  <app-zoom-art
+    [art]="unit().art"
+    [name]="unit().name"
+  />
+  <div class="intro">
+    <h4 class="name">{{ unit().name }}</h4>
+    @if (view.text) {
+      <p class="text">{{ view.text }}</p>
+    }
+  </div>
+  @if (view.levels) {
+    <span class="levels">{{ view.levels | gameLabel }}</span>
+  }
+</header>
+@if (view.effects.length > 0) {
+  <ul class="effects">
+    @for (effect of view.effects; track $index) {
+      <li>{{ effect }}</li>
+    }
+  </ul>
+}
+@if (stats().length > 0) {
+  <dl class="stats">
+    @for (stat of stats(); track stat.label) {
+      <div class="stat" [class.is-best]="stat.isBest">
+        @if (stat.art) {
+          <app-game-art [art]="stat.art" />
+        } @else {
+          <i [class]="stat.icon" aria-hidden="true"></i>
+        }
+        <dt>{{ stat.label | gameLabel }}</dt>
+        <dd>{{ stat.value }}</dd>
+      </div>
+    }
+  </dl>
+}
+@if (view.statsLevel) {
+  <p class="at-level">{{ 'gameUpdates.valuesAt' | translate: { level: view.statsLevel } }}</p>
+}

@@ -203,6 +203,8 @@ export class ServersCatalog {
             connectionLimit: this.number(scraping['connection-limit']) ?? 1,
             dungeon: this.flag(scraping.dungeon),
             storm: this.flag(scraping.storm),
+            fastRefresh: this.flag(scraping['fast-refresh']),
+            fastRefreshMinMinutes: this.number(scraping['fast-refresh-min-minutes']),
           }
         : undefined,
     };

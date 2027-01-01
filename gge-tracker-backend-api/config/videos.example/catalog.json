@@ -1,0 +1,33 @@
+{
+  "topics": {
+    "samurai": "Samurai, on /realtime and /event-thresholds"
+  },
+  "communities": {
+    "fr": {
+      "languages": [
+        "fr"
+      ],
+      "countries": [
+        "FR"
+      ]
+    }
+  },
+  "videos": [
+    {
+      "id": "exampleVid0",
+      "title": "Example video",
+      "channel": {
+        "name": "Example channel",
+        "url": "https://www.youtube.com/@example"
+      },
+      "durationSeconds": 310,
+      "publishedOn": "2026-10-31",
+      "topics": [
+        "samurai"
+      ],
+      "audience": [
+        "fr"
+      ]
+    }
+  ]
+}

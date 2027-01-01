@@ -1,52 +1,42 @@
 import {
   AfterViewInit,
-  ApplicationRef,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef,
   inject,
-  Injector,
   input,
   ViewChild,
 } from '@angular/core';
-import { ServerService } from '@ggetracker-services/server.service';
 import { SidebarService } from '@ggetracker-services/sidebar.service';
 import { IconComponent } from '@ggetracker-components/icon/icon.component';
+import { EventBellComponent } from '@ggetracker-components/event-feed/event-bell.component';
+import { ServerPickerComponent } from '@ggetracker-components/server-picker/server-picker.component';
 
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { UtilitiesService } from '@ggetracker-services/utilities.service';
 import { RouterModule } from '@angular/router';
 import { LanguageService, SiteLanguage } from '@ggetracker-services/language.service';
-import { DomPortalOutlet } from '@angular/cdk/portal';
-import { TopBarService } from '@ggetracker-services/topbar.service';
-import { OverlayModule } from '@angular/cdk/overlay';
 
 @Component({
   selector: 'app-top-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [IconComponent, FormsModule, TranslatePipe, RouterModule, OverlayModule],
+  imports: [EventBellComponent, IconComponent, ServerPickerComponent, FormsModule, TranslatePipe, RouterModule],
   templateUrl: './top-bar.component.html',
   styleUrls: ['./top-bar.component.css'],
 })
 export class TopBarComponent implements AfterViewInit {
-  @ViewChild('topbarHost', { read: ElementRef }) public host!: ElementRef;
   @ViewChild('languageToggle') public languageToggle?: ElementRef<HTMLButtonElement>;
   public sidebarBtn = input<boolean>(true);
   public discordMemberCount = 0;
-  public serverService = inject(ServerService);
   public languageService = inject(LanguageService);
   public searchQuery: string = '';
   public languageQuery: string = '';
-  public filteredServerInput: string = '';
   public sidebarOpen = false;
   private readonly sidebarService = inject(SidebarService);
   private readonly utilitiesService = inject(UtilitiesService);
-  private readonly topBarService = inject(TopBarService);
-  private readonly injector = inject(Injector);
-  private readonly appRef = inject(ApplicationRef);
   private listener?: (event: PointerEvent) => void;
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -65,8 +55,6 @@ export class TopBarComponent implements AfterViewInit {
   }
 
   public ngAfterViewInit(): void {
-    const outlet = new DomPortalOutlet(this.host.nativeElement, this.appRef, this.injector);
-    this.topBarService.registerOutlet(outlet);
     this.listener = this.handlePointerDown.bind(this);
     document.addEventListener('pointerdown', this.listener, { capture: true });
     this.cdr.markForCheck();
@@ -74,18 +62,6 @@ export class TopBarComponent implements AfterViewInit {
 
   public toggleSidebar(): void {
     this.sidebarService.toggleSidebar();
-    this.cdr.markForCheck();
-  }
-  public isServerMenuOpen(): boolean {
-    return this.sidebarService.isServerMenuOpen();
-  }
-  public toggleServerMenu(): void {
-    this.sidebarService.toggleServerMenu();
-    this.cdr.markForCheck();
-  }
-
-  public selectServer(server: string): void {
-    this.serverService.changeServer(server);
     this.cdr.markForCheck();
   }
   public onSearchChange(): void {
@@ -146,23 +122,11 @@ export class TopBarComponent implements AfterViewInit {
     globalThis.location.reload();
   }
 
-  public get servers(): string[] {
-    return this.serverService.servers.filter(
-      (server) =>
-        this.filteredServerInput.length === 0 || server.toLowerCase().includes(this.filteredServerInput.toLowerCase()),
-    );
-  }
-
   private handlePointerDown(event: PointerEvent): void {
     const target = event.target as HTMLElement;
     const languageMenu = document.querySelector('#language-menu');
-    const serverMenu = document.querySelector('#server-menu');
     if (languageMenu && !languageMenu.contains(target) && !target.classList.contains('language-menu-toggle')) {
       this.sidebarService.closeLanguageMenu();
-      this.cdr.markForCheck();
-    }
-    if (serverMenu && !serverMenu.contains(target) && !target.classList.contains('server-menu-toggle')) {
-      this.sidebarService.closeServerMenu();
       this.cdr.markForCheck();
     }
   }

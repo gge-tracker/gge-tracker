@@ -33,16 +33,3 @@ export const stripTrailingDigits = (text: string): string => {
  */
 export const punctuate = (text: string, mark: ':' | '!', lang: string): string =>
   text + (lang === 'fr' ? ' ' : '') + mark;
-
-/**
- * Writes a YYYY-MM month the way the language does inside a sentence: "marzo de 2026", "2026. március", "март 2026 г."
- */
-export const monthInSentence = (yearMonth: string, locale: string): string => {
-  const [year, month] = yearMonth.split('-').map(Number);
-  const format = new Intl.DateTimeFormat(`${locale}-u-ca-gregory-nu-latn`, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-  return format.format(Date.UTC(year, month - 1, 1));
-};

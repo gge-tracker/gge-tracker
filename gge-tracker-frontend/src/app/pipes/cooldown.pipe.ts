@@ -9,6 +9,8 @@ export interface CooldownTarget {
 
 export type CooldownDisplay = 'state' | 'elapsed';
 
+const MAX_SHOWN_ELAPSED_HOURS = 99;
+
 @Pipe({
   name: 'cooldown',
   standalone: true,
@@ -81,6 +83,7 @@ export class CooldownPipe implements PipeTransform, OnDestroy {
 
   private formatElapsed(elapsed: number, target: CooldownTarget): string {
     if (elapsed <= 0) return '';
+    if (this.isPastShownHours(elapsed)) return this.since(this.formatElapsedTime(elapsed));
     const atLeast = target.availableSinceObserved === false ? '≥ ' : '';
     return this.since(atLeast + this.formatElapsedTime(elapsed));
   }
@@ -89,7 +92,12 @@ export class CooldownPipe implements PipeTransform, OnDestroy {
     return this.translateService.instant('depuis 0', { duration });
   }
 
+  private isPastShownHours(elapsed: number): boolean {
+    return elapsed >= (MAX_SHOWN_ELAPSED_HOURS + 1) * 3_600_000;
+  }
+
   private formatElapsedTime(elapsed: number): string {
+    if (this.isPastShownHours(elapsed)) return `> ${MAX_SHOWN_ELAPSED_HOURS}${this.translations['heures']}`;
     const totalSeconds = Math.floor(elapsed / 1000);
     const hours = Math.floor(totalSeconds / 3600)
       .toString()

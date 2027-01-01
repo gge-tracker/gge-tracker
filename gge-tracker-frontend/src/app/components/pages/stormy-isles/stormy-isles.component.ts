@@ -2,6 +2,7 @@ import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
@@ -83,6 +84,7 @@ interface FormFilters {
   providers: [FormatNumberPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    GuideVideosComponent,
     NgClass,
     FormsModule,
     TableComponent,
@@ -208,18 +210,6 @@ export class StormyIslesComponent extends GenericComponent implements OnInit {
 
   public get areFiltersSavedInLocalStorage(): boolean {
     return this.localStorage.getItem(this.filtersStorageKey) !== null;
-  }
-
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading || this.page >= this.maxPage) return;
-    this.page++;
-    await this.load();
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading || this.page <= 1) return;
-    this.page--;
-    await this.load();
   }
 
   public async navigateTo(page: number): Promise<void> {

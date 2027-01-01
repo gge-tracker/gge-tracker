@@ -1,0 +1,62 @@
+:host {
+  display: block;
+}
+
+ul {
+  color: var(--ink-soft);
+  display: grid;
+  font-size: 0.84rem;
+  gap: 3px;
+  list-style: none;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.values {
+  align-items: baseline;
+  color: var(--muted);
+  display: inline-flex;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.values i {
+  font-size: 0.66rem;
+}
+
+.values strong {
+  color: var(--ink);
+}
+
+button {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  min-height: 32px;
+  padding: 0;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+p {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 4px 0 0;
+}
+
+a {
+  color: var(--accent);
+  font-weight: 600;
+}

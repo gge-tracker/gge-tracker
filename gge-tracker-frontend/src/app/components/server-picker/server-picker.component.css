@@ -1,0 +1,332 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.server-picker {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+
+.server-picker-label {
+  color: #6b7280;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding-inline: 0.4rem;
+  text-transform: uppercase;
+}
+
+.server-trigger {
+  align-items: center;
+  background: transparent;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  font-size: 1rem;
+  font-weight: 600;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.2rem 0.4rem;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.server-trigger:hover,
+.server-trigger.open {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.08);
+}
+
+.server-trigger:focus-visible {
+  box-shadow: 0 0 0 2px rgba(251,191,36,0.5);
+  outline: none;
+}
+
+.server-trigger img,
+.server-option img {
+  border-radius: 2px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.server-trigger-name {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-code {
+  background: rgba(255,255,255,0.08);
+  border-radius: 6px;
+  color: #cbd5e1;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.4rem;
+  white-space: nowrap;
+}
+
+.server-trigger .chevron {
+  color: #8b93a7;
+  transition: transform 0.25s ease;
+}
+
+.server-trigger.open .chevron {
+  transform: rotate(180deg);
+}
+
+.server-panel {
+  animation: serverPanelIn 0.2s ease forwards;
+  background: #15161e;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  left: 0;
+  max-height: min(72vh, 40rem);
+  padding: 8px;
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  width: 30rem;
+  z-index: 200;
+}
+
+.server-search {
+  flex-shrink: 0;
+  position: relative;
+}
+
+.server-search-icon {
+  color: #6b7280;
+  left: 10px;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.server-search-input {
+  background: #1a1b24;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.12);
+  color: white;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.75rem 0.5rem 2.1rem;
+  width: 100%;
+}
+
+.server-search-input::placeholder {
+  color: #64748b;
+}
+
+.server-search-input:focus {
+  border-color: rgba(251,191,36,0.4);
+  box-shadow: 0 0 0 2px rgba(251,191,36,0.3);
+  outline: none;
+}
+
+.server-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.server-sections::-webkit-scrollbar {
+  width: 8px;
+}
+
+.server-sections::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.1);
+  border-radius: 6px;
+}
+
+.server-section-title {
+  color: #8b93a7;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0;
+  padding: 0.35rem 0.6rem 0.25rem;
+  text-transform: uppercase;
+}
+
+.server-options {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.server-row {
+  position: relative;
+}
+
+.server-row:has(.server-forget) .server-option {
+  padding-right: 2.6rem;
+}
+
+.server-forget {
+  align-items: center;
+  background: transparent;
+  border-radius: 6px;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  display: flex;
+  height: 28px;
+  justify-content: center;
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: background 0.2s ease, color 0.2s ease;
+  width: 28px;
+}
+
+.server-forget:hover,
+.server-forget:focus-visible {
+  background: rgba(248,113,113,0.12);
+  color: #f87171;
+  outline: none;
+}
+
+.server-option {
+  align-items: center;
+  background: transparent;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: #d0d4df;
+  cursor: pointer;
+  display: flex;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.35rem 0.6rem;
+  text-align: start;
+  transition: background 0.2s ease, color 0.2s ease;
+  width: 100%;
+}
+
+.server-option:hover,
+.server-option:focus-visible {
+  background: rgba(255,255,255,0.08);
+  color: white;
+  outline: none;
+}
+
+.server-option.active {
+  background: rgba(251,191,36,0.1);
+  border-color: rgba(251,191,36,0.25);
+  color: white;
+}
+
+.server-option.pending {
+  background: rgba(255,255,255,0.08);
+  color: white;
+}
+
+.server-names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.server-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-option-code {
+  color: #8b93a7;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+
+.server-mark {
+  color: #fbbf24;
+  font-size: 12px;
+}
+
+.server-empty {
+  color: #8b93a7;
+  font-size: 13px;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+@keyframes serverPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .server-panel {
+    animation: none;
+  }
+
+  .server-trigger .chevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .server-picker-label,
+  .server-trigger-name {
+    display: none;
+  }
+
+  .server-trigger {
+    background: rgba(255,255,255,0.05);
+    border-color: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    gap: 0.35rem;
+    min-height: 44px;
+    padding-inline: 0.55rem;
+  }
+
+  .server-code {
+    background: transparent;
+    color: white;
+    font-size: 12px;
+    padding: 0;
+  }
+
+  .server-panel {
+    left: 0.75rem;
+    max-height: calc(100dvh - var(--topbar-h, 72px) - 1.5rem);
+    position: fixed;
+    right: 0.75rem;
+    width: auto;
+  }
+}
+
+@media (max-width: 400px) {
+  .server-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .server-trigger .chevron {
+    display: none;
+  }
+}

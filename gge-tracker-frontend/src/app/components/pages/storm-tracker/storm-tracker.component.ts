@@ -1,7 +1,9 @@
-import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
+import { DecimalPipe, NgClass } from '@angular/common';
+import { TimeAgoComponent } from '@ggetracker-components/time-ago/time-ago.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { SearchbarComponent } from '@ggetracker-components/searchbar/searchbar.component';
@@ -39,9 +41,11 @@ import { CooldownPipe } from '@ggetracker-pipes/cooldown.pipe';
 import { DurationPipe } from '@ggetracker-pipes/duration.pipe';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
 import { ServerService } from '@ggetracker-services/server.service';
+import { AttackMarksService, AttackMarkTarget } from '@ggetracker-services/attack-marks.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { LucideMessageCircleQuestionMark, LucideSearch, LucideX } from '@ggetracker-components/icon/lucide-icons';
+import { AttackMarkToggleComponent } from '@ggetracker-components/attack-mark-toggle/attack-mark-toggle.component';
 import { StormMapComponent, StormMapFocus } from './storm-map/storm-map.component';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 
@@ -60,6 +64,7 @@ interface StormIsleRow extends StormIsle {
 @Component({
   selector: 'app-storm-tracker',
   imports: [
+    GuideVideosComponent,
     ServerUnavailableNoticeComponent,
     PunctuationPipe,
     NgClass,
@@ -71,12 +76,13 @@ interface StormIsleRow extends StormIsle {
     CooldownPipe,
     DurationPipe,
     FormsModule,
-    DatePipe,
+    TimeAgoComponent,
     DecimalPipe,
     ModalFormGroupComponent,
     StormMapComponent,
     ViewSwitchComponent,
     LayeredSceneComponent,
+    AttackMarkToggleComponent,
   ],
   standalone: true,
   templateUrl: './storm-tracker.component.html',
@@ -155,6 +161,7 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
   public maxDistance: number | null = null;
 
   private readonly localStorage = inject(LocalStorageService);
+  private readonly attackMarks = inject(AttackMarksService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly stormMap = viewChild(StormMapComponent);
   private isListStale = false;
@@ -176,6 +183,14 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
 
   public isInCooldown(item: StormFortRow | StormIsleRow): boolean {
     return new Date(item.availableAt) > new Date();
+  }
+
+  public isAttacked(fort: StormFortRow): boolean {
+    return this.attackMarks.isAttacked('storm', this.markTarget(fort));
+  }
+
+  public toggleAttacked(fort: StormFortRow): void {
+    this.attackMarks.toggle('storm', this.markTarget(fort));
   }
 
   public isSunk(fort: StormFortRow): boolean {
@@ -436,18 +451,6 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
     await this.getData();
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.page++;
-    await this.getData();
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.page--;
-    await this.getData();
-  }
-
   public refresh(): void {
     this.isInLoading = true;
     this.refreshDataAnimationSpinner = true;
@@ -466,6 +469,31 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
         return 'En réapparition';
       }
     }
+  }
+
+  public get activeFilterCount(): number {
+    const active =
+      this.activeTab === 'forts'
+        ? [
+            this.filterByAvailability !== null,
+            this.selectedLevels.length > 0,
+            this.lowGarrisonOnly,
+            this.minAttacksLeft !== null,
+          ]
+        : [this.filterByState !== null, this.selectedResources.length > 0, Boolean(this.filterByOccupierName)];
+    return active.filter(Boolean).length;
+  }
+
+  public get hasDistanceColumn(): boolean {
+    return this.headers.some(([key]) => key === 'distance');
+  }
+
+  public get isDistanceShown(): boolean {
+    return (this.positionX !== null && this.positionY !== null) || this.nearPlayerName !== null;
+  }
+
+  private markTarget(fort: StormFortRow): AttackMarkTarget {
+    return { key: `${fort.positionX}:${fort.positionY}`, availableAt: new Date(fort.availableAt).getTime() };
   }
 
   private applyDistanceSortState(): void {
@@ -686,27 +714,6 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
     };
   }
 
-  public get activeFilterCount(): number {
-    const active =
-      this.activeTab === 'forts'
-        ? [
-            this.filterByAvailability !== null,
-            this.selectedLevels.length > 0,
-            this.lowGarrisonOnly,
-            this.minAttacksLeft !== null,
-          ]
-        : [this.filterByState !== null, this.selectedResources.length > 0, Boolean(this.filterByOccupierName)];
-    return active.filter(Boolean).length;
-  }
-
-  public get hasDistanceColumn(): boolean {
-    return this.headers.some(([key]) => key === 'distance');
-  }
-
-  public get isDistanceShown(): boolean {
-    return (this.positionX !== null && this.positionY !== null) || this.nearPlayerName !== null;
-  }
-
   private resetHeaders(): void {
     this.headers =
       this.activeTab === 'forts'
@@ -717,6 +724,7 @@ export class StormTrackerComponent extends GenericComponent implements OnInit {
             ['lastAvailableSeconds', 'Durée de disponibilité', '', true],
             ['attacksLeft', 'Attaques restantes', '', true],
             ['units', 'Défenseurs', '', true],
+            ['attacked', 'Attaquée', '', true],
           ]
         : [
             ['isle', 'Île', '', true],

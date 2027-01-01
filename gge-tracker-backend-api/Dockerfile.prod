@@ -33,11 +33,12 @@ ENV PUPPETEER_SKIP_DOWNLOAD=1 \
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+
 RUN apt-get update && apt-get install -y --no-install-recommends unzip \
-    && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+    && rm -rf /var/lib/apt/lists/*
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
     && node_modules/.bin/puppeteer browsers install chrome \
-    && apt-get purge -y unzip && apt-get autoremove -y \
-    && rm -rf /var/lib/apt/lists/* /root/.npm /tmp/*
+    && rm -rf /root/.npm /tmp/*
 
 FROM node:26-slim AS production
 

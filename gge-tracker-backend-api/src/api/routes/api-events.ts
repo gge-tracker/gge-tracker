@@ -10,8 +10,10 @@ import { EventsCatalogCache } from '../helper/cache/events-catalog';
 import { EventGame, EventGames } from '../helper/event-game';
 import { EventVariants, VariantEventType } from '../helper/event-variants';
 import { OuterRealmsBoard, OuterRealmsBoardCache } from '../helper/cache/outer-realms-board';
+import { OUTER_REALMS_HISTORY_TABLE } from '../helper/outer-realms-tables';
 import { WoaEventsCatalogCache } from '../helper/cache/woa-events-catalog';
 import { HttpCache } from '../helper/http-cache';
+import { RunningEvents } from '../helper/running-events';
 import { OuterRealmsExport, OuterRealmsExportFormat } from '../helper/outer-realms-export';
 import { OuterRealmsQuery, OuterRealmsQueryParser } from '../helper/outer-realms-query';
 import { qFlag, qNumber } from '../helper/parse-query';
@@ -42,12 +44,14 @@ interface WoaPlayerEventRow {
   point: number;
   created_at: string;
   rank: string;
+  participants: string;
 }
 
 interface WoaCoverageRow {
   first_tracked_event: string;
   tracked_events_count: string;
   tracked_events_since_player: string;
+  recent_events: string[];
 }
 
 interface WoaPlayerTotals {
@@ -64,6 +68,7 @@ interface WoaTrackingCoverage {
   first_tracked_event: string | null;
   tracked_events_count: number;
   tracked_events_since_player: number;
+  recent_events: { id: string; date: string }[];
 }
 
 interface VariantRow {
@@ -117,11 +122,11 @@ export abstract class ApiEvents implements ApiHelper {
   private static readonly AQUAMARINE_ALLOWED_ORDER_DIRS = new Set(['ASC', 'DESC']);
 
   private static readonly WOA_PLAYER_EVENTS_LIMIT = 100;
+  private static readonly WOA_RECENT_EVENTS_LIMIT = 60;
   private static readonly WOA_CACHE_TTL = 60 * 60;
 
   private static readonly OUTER_REALMS_ITEMS_PER_PAGE = 10;
   private static readonly OUTER_REALMS_CACHE_TTL_PLAYER = 2 * 60;
-  private static readonly OUTER_REALMS_LIVE_WINDOW_MINUTES = 10;
   private static readonly OUTER_REALMS_MAX_ITEMS_PER_PAGE = 100;
 
   private static readonly SMALLINT_MAX = 32_767;
@@ -772,13 +777,7 @@ export abstract class ApiEvents implements ApiHelper {
       /* ---------------------------------
        * Database query for player data
        * --------------------------------- */
-      const board = await OuterRealmsBoardCache.of(game).current(clickhouseClient);
-      const json = await ApiEvents.readOuterRealmsPlayerHistory(
-        clickhouseClient,
-        game,
-        playerId,
-        board?.serverOf(playerId) ?? null,
-      );
+      const json = await ApiEvents.readOuterRealmsPlayerHistory(clickhouseClient, game, playerId);
 
       if (json.data.length === 0) {
         response.status(ApiHelper.HTTP_NOT_FOUND).send({ player: null });
@@ -982,7 +981,7 @@ export abstract class ApiEvents implements ApiHelper {
       /* ---------------------------------
        * Cache check
        * --------------------------------- */
-      const cachedKey = new CacheKeyBuilder('woa_player_events').with(code).with(realPlayerId).build();
+      const cachedKey = new CacheKeyBuilder('woa_player_events:v2').with(code).with(realPlayerId).build();
       const cachedData = await ApiHelper.redisClient.get(cachedKey);
       if (cachedData) {
         response.status(ApiHelper.HTTP_OK).send(JSON.parse(cachedData));
@@ -999,7 +998,8 @@ export abstract class ApiEvents implements ApiHelper {
           RANK() OVER (
             PARTITION BY created_at
             ORDER BY point DESC
-          ) AS rank
+          ) AS rank,
+          COUNT() OVER (PARTITION BY created_at) AS participants
         FROM ${database}.${ApiEvents.CLICKHOUSE_WOA_TABLE_NAME}
         QUALIFY player_id = {playerId:UInt32}
         ORDER BY created_at DESC
@@ -1017,9 +1017,10 @@ export abstract class ApiEvents implements ApiHelper {
        * Format results
        * --------------------------------- */
       const events = history.slice(0, ApiEvents.WOA_PLAYER_EVENTS_LIMIT).map((row) => ({
+        ...this.identifyWoaEvent(row.created_at),
         point: row.point,
-        date: new Date(row.created_at).toISOString(),
         rank: row.rank,
+        participants: Number(row.participants),
       }));
       const player = this.aggregateWoaPlayerHistory(history);
       const coverage = await this.fetchWoaTrackingCoverage(
@@ -1615,6 +1616,35 @@ export abstract class ApiEvents implements ApiHelper {
     }
   }
 
+  public static async readEventWinners(
+    eventPgDbpool: pg.Pool,
+    entries: { type: string; event_num: number }[],
+    game: EventGame,
+  ): Promise<Map<string, EventWinner>> {
+    const winners = new Map<string, EventWinner>();
+    for (const tablePrefix of Object.values(EVENT_TABLE_PREFIXES)) {
+      const eventNumbers = entries.filter((entry) => entry.type === tablePrefix).map((entry) => entry.event_num);
+      if (eventNumbers.length === 0) continue;
+      const { rows } = await eventPgDbpool.query<EventWinnerRow>(
+        `SELECT DISTINCT ON (event_num) event_num, player_id, player_name, server, point
+          FROM ${tablePrefix}_ranking
+          WHERE event_num = ANY($1::int[]) AND rank = 1
+          ORDER BY event_num, point DESC`,
+        [eventNumbers],
+      );
+      for (const row of rows) {
+        const code = row.player_id ? EventGames.serverOfSuffix(row.server, game)?.code : undefined;
+        winners.set(`${tablePrefix}:${row.event_num}`, {
+          player_id: code ? `${row.player_id}${code}` : null,
+          player_name: row.player_name,
+          server: row.server,
+          point: row.point,
+        });
+      }
+    }
+    return winners;
+  }
+
   /**
    * Builds the empty payload returned when no stormy isles entry matches the request
    * @param page requested page number
@@ -1807,6 +1837,11 @@ export abstract class ApiEvents implements ApiHelper {
     );
   }
 
+  private static identifyWoaEvent(collectedAt: string): { id: string; date: string } {
+    const date = new Date(collectedAt).toISOString();
+    return { id: ApiHelper.encodeDate(date), date };
+  }
+
   private static async fetchWoaTrackingCoverage(
     clickhouseClient: NodeClickHouseClient,
     database: string,
@@ -1816,7 +1851,7 @@ export abstract class ApiEvents implements ApiHelper {
     /* ---------------------------------
      * Cache check
      * --------------------------------- */
-    const cachedKey = new CacheKeyBuilder('woa_coverage')
+    const cachedKey = new CacheKeyBuilder('woa_coverage:v2')
       .with(code)
       .withParams({ since: playerFirstEvent ?? undefined })
       .build();
@@ -1836,11 +1871,13 @@ export abstract class ApiEvents implements ApiHelper {
         SELECT
           min(created_at) AS first_tracked_event,
           uniqExact(created_at) AS tracked_events_count,
-          ${trackedSincePlayer} AS tracked_events_since_player
+          ${trackedSincePlayer} AS tracked_events_since_player,
+          arraySlice(arrayReverseSort(groupUniqArray(created_at)), 1, {recentLimit:UInt32}) AS recent_events
         FROM ${database}.${ApiEvents.CLICKHOUSE_WOA_TABLE_NAME}
       `,
       query_params: {
         since: playerFirstEvent ?? '',
+        recentLimit: ApiEvents.WOA_RECENT_EVENTS_LIMIT,
       },
     });
     const json = await rawResult.json();
@@ -1854,6 +1891,7 @@ export abstract class ApiEvents implements ApiHelper {
       first_tracked_event: trackedEventsCount > 0 ? new Date(row.first_tracked_event).toISOString() : null,
       tracked_events_count: trackedEventsCount,
       tracked_events_since_player: row ? Number(row.tracked_events_since_player) : 0,
+      recent_events: (row?.recent_events ?? []).map((collectedAt) => this.identifyWoaEvent(collectedAt)),
     };
     void ApiHelper.updateCache(cachedKey, coverage, ApiEvents.WOA_CACHE_TTL);
     return coverage;
@@ -2081,7 +2119,6 @@ export abstract class ApiEvents implements ApiHelper {
     clickhouseClient: NodeClickHouseClient,
     game: EventGame,
     playerId: number,
-    server: string | null,
   ): Promise<{ data: unknown[] }> {
     const rawResult = await clickhouseClient.query({
       query: `
@@ -2097,11 +2134,12 @@ export abstract class ApiEvents implements ApiHelper {
           fetch_date,
           castle_position_x,
           castle_position_y
-        FROM ${EventGames.liveRankingTable(game)}
-        WHERE ${server === null ? '' : 'server = {server:String} AND '}player_id = {playerId:UInt32}
+        FROM ${OUTER_REALMS_HISTORY_TABLE}
+        WHERE game = {game:String} AND player_id = {playerId:UInt32}
         ORDER BY fetch_date DESC
+        LIMIT 1 BY fetch_date
       `,
-      query_params: { playerId, ...(server === null ? {} : { server }) },
+      query_params: { game, playerId },
     });
     return (await rawResult.json()) as { data: unknown[] };
   }
@@ -2111,7 +2149,7 @@ export abstract class ApiEvents implements ApiHelper {
    */
   private static isOuterRealmsRankingStale(board: OuterRealmsBoard, pageSize: number, isFiltered: boolean): boolean {
     const collectedRecently =
-      board.collectedAt.getTime() >= Date.now() - ApiEvents.OUTER_REALMS_LIVE_WINDOW_MINUTES * 60 * 1000;
+      board.collectedAt.getTime() >= Date.now() - RunningEvents.OUTER_REALMS_WINDOW_MINUTES * 60 * 1000;
     if (isFiltered) return pageSize > 0 && !collectedRecently;
     return pageSize === 0 || !collectedRecently;
   }
@@ -2332,34 +2370,5 @@ export abstract class ApiEvents implements ApiHelper {
         return Number(row.event_num);
     }
     return null;
-  }
-
-  private static async readEventWinners(
-    eventPgDbpool: pg.Pool,
-    entries: { type: string; event_num: number }[],
-    game: EventGame,
-  ): Promise<Map<string, EventWinner>> {
-    const winners = new Map<string, EventWinner>();
-    for (const tablePrefix of Object.values(EVENT_TABLE_PREFIXES)) {
-      const eventNumbers = entries.filter((entry) => entry.type === tablePrefix).map((entry) => entry.event_num);
-      if (eventNumbers.length === 0) continue;
-      const { rows } = await eventPgDbpool.query<EventWinnerRow>(
-        `SELECT DISTINCT ON (event_num) event_num, player_id, player_name, server, point
-          FROM ${tablePrefix}_ranking
-          WHERE event_num = ANY($1::int[]) AND rank = 1
-          ORDER BY event_num, point DESC`,
-        [eventNumbers],
-      );
-      for (const row of rows) {
-        const code = row.player_id ? EventGames.serverOfSuffix(row.server, game)?.code : undefined;
-        winners.set(`${tablePrefix}:${row.event_num}`, {
-          player_id: code ? `${row.player_id}${code}` : null,
-          player_name: row.player_name,
-          server: row.server,
-          point: row.point,
-        });
-      }
-    }
-    return winners;
   }
 }

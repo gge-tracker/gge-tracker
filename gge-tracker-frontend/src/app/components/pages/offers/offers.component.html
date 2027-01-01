@@ -16,23 +16,43 @@
           <div class="offers-toolbar">
             <div class="offers-toolbar__group offers-toolbar__group--profile">
               <div class="offers-field offers-field--level">
-                <app-search-bar [attrListInput]="[]" [searchInput]="level" [inputType]="'number'" [name]="'offer-level'"
-                  [min]="1" [max]="maxLevel" [placeholderInput]="'Niveau' | translate" [hasContent]="true"
-                  (searchEmitter)="onLevelChange($event)">
+                <app-search-bar
+                  [attrListInput]="[]"
+                  [searchInput]="level"
+                  [inputType]="'number'"
+                  [name]="'offer-level'"
+                  [min]="1"
+                  [max]="maxLevel"
+                  [placeholderInput]="'Niveau' | translate"
+                  [hasContent]="true"
+                  (searchEmitter)="onLevelChange($event)"
+                >
                   {{ 'Niveau' | translate }}
                 </app-search-bar>
               </div>
               <div class="offers-field offers-field--legend">
-                <app-search-bar [attrListInput]="[]" [searchInput]="legendaryLevel" [inputType]="'number'"
-                  [name]="'offer-legend-level'" [min]="0" [max]="maxLegendaryLevel"
-                  [placeholderInput]="'Niveau légendaire' | translate" [hasContent]="true"
-                  (searchEmitter)="onLegendLevelChange($event)">
+                <app-search-bar
+                  [attrListInput]="[]"
+                  [searchInput]="legendaryLevel"
+                  [inputType]="'number'"
+                  [name]="'offer-legend-level'"
+                  [min]="0"
+                  [max]="maxLegendaryLevel"
+                  [placeholderInput]="'Niveau légendaire' | translate"
+                  [hasContent]="true"
+                  (searchEmitter)="onLegendLevelChange($event)"
+                >
                   {{ 'Niveau légendaire' | translate }}
                 </app-search-bar>
               </div>
               <div class="offers-field offers-field--currency">
-                <app-currency-picker [items]="currencyOptions" [selected]="currency" [suggested]="serverCurrency"
-                  [disabled]="isBusy" (selectEmitter)="changeCurrency($event)"></app-currency-picker>
+                <app-currency-picker
+                  [items]="currencyOptions"
+                  [selected]="currency"
+                  [suggested]="serverCurrency"
+                  [disabled]="isBusy"
+                  (selectEmitter)="changeCurrency($event)"
+                ></app-currency-picker>
               </div>
               <button class="offers-btn offers-btn--accent" [disabled]="isBusy" (click)="refresh()">
                 <svg [lucideIcon]="RefreshCw" [class]="refreshDataAnimationSpinner ? 'lucide spin' : 'lucide'"></svg>
@@ -42,9 +62,15 @@
 
             <div class="offers-toolbar__group offers-toolbar__group--filters">
               <div class="offers-field offers-field--search">
-                <app-search-bar [attrListInput]="[]" [searchInput]="search" [inputType]="'string'"
-                  [name]="'offer-search'" [placeholderInput]="'Rechercher' | translate" [hasContent]="true"
-                  (searchEmitter)="onSearchChange($event)">
+                <app-search-bar
+                  [attrListInput]="[]"
+                  [searchInput]="search"
+                  [inputType]="'string'"
+                  [name]="'offer-search'"
+                  [placeholderInput]="'Rechercher' | translate"
+                  [hasContent]="true"
+                  (searchEmitter)="onSearchChange($event)"
+                >
                   <svg class="lucide" [lucideIcon]="Search"></svg>
                 </app-search-bar>
                 @if (search) {
@@ -54,8 +80,12 @@
                 }
               </div>
               <div class="offers-field offers-field--sort">
-                <app-select [items]="sorts" [name]="'offer-sort'" [selectedItem]="orderBy"
-                  (selectEmitter)="changeSort($event)"></app-select>
+                <app-select
+                  [items]="sorts"
+                  [name]="'offer-sort'"
+                  [selectedItem]="orderBy"
+                  (selectEmitter)="changeSort($event)"
+                ></app-select>
               </div>
             </div>
           </div>
@@ -185,6 +215,13 @@
                 }
                 @if (offer.isPurchased) {
                 <span class="offer-badge">{{ 'Acheté' | translate }}</span>
+                }
+                @if (offer.requiresPurchase) {
+                <span class="offer-badge offer-badge--exclusive"
+                  [attr.title]="'Offre réservée aux comptes ayant déjà fait un achat' | translate">
+                  <i class="fa-solid fa-lock"></i>
+                  {{ 'Achat requis' | translate }}
+                </span>
                 }
               </div>
             </div>

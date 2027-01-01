@@ -12,7 +12,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
-import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
 import { ModalTableColumn, ModalTableComponent } from '@ggetracker-components/modal-table/modal-table.component';
 import {
   ApiCartoAlliance,
@@ -59,6 +58,14 @@ interface BuildingMarker {
   basePx: number;
 }
 
+type BuildingKey = 'monument' | 'laboratory' | 'capital' | 'royalTower' | 'city';
+
+interface BuildingType {
+  key: BuildingKey;
+  label: string;
+  icon: string;
+}
+
 interface HeatmapCell {
   pp: number;
   players: string[];
@@ -93,6 +100,13 @@ const LEGEND_PALETTE = [
   '#a1887f',
   '#d50000',
 ];
+const BUILDING_TYPES: BuildingType[] = [
+  { key: 'monument', label: 'Monument', icon: '/assets/square-monument.png' },
+  { key: 'laboratory', label: 'Laboratoire', icon: '/assets/square-labo.png' },
+  { key: 'capital', label: 'Capitale', icon: '/assets/square-capital.png' },
+  { key: 'royalTower', label: 'Tour royale', icon: '/assets/square-royal-tower.png' },
+  { key: 'city', label: 'Cité marchande', icon: '/assets/square-trade.png' },
+];
 const DENSITY_STOPS: [number, number, number][] = [
   [59, 15, 112],
   [140, 41, 129],
@@ -111,7 +125,6 @@ const DENSITY_STOPS: [number, number, number][] = [
     FormsModule,
     TranslatePipe,
     ModalTableComponent,
-    ModalFormGroupComponent,
     LayeredSceneComponent,
   ],
   standalone: true,
@@ -125,7 +138,6 @@ export class ServerCartographyComponent extends GenericComponent implements Afte
   @ViewChild('mapStage', { static: true })
   public mapStageRef!: ElementRef<HTMLDivElement>;
   public map!: L.Map;
-  public showUnallied = false;
   public isFullscreen = false;
   public cursorCoords: string | null = null;
   public maxIntensity = 0;
@@ -181,7 +193,11 @@ export class ServerCartographyComponent extends GenericComponent implements Afte
     city: 0,
     patriarch: 0,
   };
-  public filters = this.getFilters();
+  public readonly buildingTypes = BUILDING_TYPES;
+  public readonly legendPalette = LEGEND_PALETTE;
+  public buildingsExpanded = false;
+  public colorEditing: string | null = null;
+  public allianceToAdd = '';
 
   public readonly monumentsColumns: ModalTableColumn[] = [
     { label: 'Type de patrimoine', sortKey: 'type' },
@@ -246,6 +262,7 @@ export class ServerCartographyComponent extends GenericComponent implements Afte
       this.selectedWorld = world;
       this.colorByKey.clear();
       this.hiddenLegendKeys.clear();
+      this.colorEditing = null;
       this.hiddenTiers.clear();
       this.alliances = [];
       this.initMap();
@@ -297,8 +314,67 @@ export class ServerCartographyComponent extends GenericComponent implements Afte
     return this.worlds.find((world) => world.id === this.selectedWorld) ?? this.worlds[0];
   }
 
-  public get disabledFilterCount(): number {
-    return Object.values(this.formFilters).filter((enabled) => !enabled).length;
+  public get isMultiAlliance(): boolean {
+    return this.watchModeAlliance !== WatchModeStats.SPECIFIC_ALLIANCE;
+  }
+
+  public get showUnallied(): boolean {
+    return this.legends.some((legend) => legend.name === UNALLIED_KEY);
+  }
+
+  public get hasHiddenLegendItems(): boolean {
+    return this.legends.some((legend) => this.hiddenLegendKeys.has(legend.name));
+  }
+
+  public get editedColorHex(): string {
+    const legend = this.legends.find((entry) => entry.name === this.colorEditing);
+    return legend ? this.rgbToHex(legend.color) : '#000000';
+  }
+
+  public legendLabel(name: string): string {
+    return name === UNALLIED_KEY ? this.translateService.instant('Sans alliance') : name;
+  }
+
+  public toggleColorEditor(name: string): void {
+    this.colorEditing = this.colorEditing === name ? null : name;
+  }
+
+  public pickColor(name: string, hex: string): void {
+    this.changeItemColor(name, hex);
+  }
+
+  public toggleBuilding(key: BuildingKey): void {
+    this.formFilters[key] = !this.formFilters[key];
+    this.applyFilters();
+  }
+
+  public setAllLegendItemsVisible(visible: boolean): void {
+    this.hiddenLegendKeys = visible ? new Set() : new Set(this.legends.map((legend) => legend.name));
+    this.applyFilters();
+  }
+
+  public isolateLegendItem(name: string): void {
+    const others = this.legends.map((legend) => legend.name).filter((key) => key !== name);
+    const alreadyIsolated = !this.hiddenLegendKeys.has(name) && others.every((key) => this.hiddenLegendKeys.has(key));
+    this.hiddenLegendKeys = alreadyIsolated ? new Set() : new Set(others);
+    this.applyFilters();
+  }
+
+  public submitAllianceToAdd(): void {
+    const alliance = this.allianceToAdd.trim();
+    if (!alliance) return;
+    this.allianceToAdd = '';
+    void this.loadNewAlliance(alliance);
+  }
+
+  public toggleUnallied(event: Event): void {
+    const checkbox = event.target as HTMLInputElement;
+    checkbox.checked = this.showUnallied;
+    if (this.showUnallied) {
+      void this.removeItem(UNALLIED_KEY);
+    } else {
+      void this.loadNewAlliance(UNALLIED_KEY);
+    }
   }
 
   public isTypeVisible(group: 'castle' | 'outpost' | 'building'): boolean {
@@ -529,6 +605,7 @@ export class ServerCartographyComponent extends GenericComponent implements Afte
       (entry) => entry.name !== allianceOrPlayerName && entry.alliance_name !== allianceOrPlayerName,
     );
     this.hiddenLegendKeys.delete(allianceOrPlayerName);
+    if (this.colorEditing === allianceOrPlayerName) this.colorEditing = null;
     const deepCopyCastles = structuredClone(castles);
     this.initMap();
     this.castles = deepCopyCastles;
@@ -539,74 +616,6 @@ export class ServerCartographyComponent extends GenericComponent implements Afte
       this.isInLoading = false;
       this.cdr.detectChanges();
     }, 10);
-  }
-
-  public getFilters(): Array<{
-    icon: string;
-    alt: string;
-    title: string;
-    id: string;
-    model: string;
-    label: string;
-  }> {
-    return [
-      {
-        icon: '/assets/square-outpost.png',
-        alt: 'Avant-poste',
-        title: 'Afficher ou non les avant-postes',
-        id: 'outpostFilter',
-        model: 'outpost',
-        label: 'Afficher les avant-postes',
-      },
-      {
-        icon: '/assets/square-castle.png',
-        alt: 'Château',
-        title: 'Afficher ou non les châteaux',
-        id: 'castleFilter',
-        model: 'castle',
-        label: 'Afficher les châteaux',
-      },
-      {
-        icon: '/assets/square-monument.png',
-        alt: 'Monument',
-        title: 'Afficher ou non les monuments',
-        id: 'monumentFilter',
-        model: 'monument',
-        label: 'Afficher les monuments',
-      },
-      {
-        icon: '/assets/square-labo.png',
-        alt: 'Laboratoire',
-        title: 'Afficher ou non les laboratoires',
-        id: 'laboratoryFilter',
-        model: 'laboratory',
-        label: 'Afficher les laboratoires',
-      },
-      {
-        icon: '/assets/square-capital.png',
-        alt: 'Capitale',
-        title: 'Afficher ou non les capitales',
-        id: 'capitalFilter',
-        model: 'capital',
-        label: 'Afficher les capitales',
-      },
-      {
-        icon: '/assets/square-royal-tower.png',
-        alt: 'Tour royale',
-        title: 'Afficher ou non les tours royales',
-        id: 'royalTowerFilter',
-        model: 'royalTower',
-        label: 'Afficher les tours royales',
-      },
-      {
-        icon: '/assets/square-trade.png',
-        alt: 'Cité marchande',
-        title: 'Afficher ou non les cités marchandes',
-        id: 'cityFilter',
-        model: 'city',
-        label: 'Afficher les cités marchandes',
-      },
-    ];
   }
 
   public saveLink(): void {
@@ -649,24 +658,19 @@ export class ServerCartographyComponent extends GenericComponent implements Afte
       (entry) => String(entry.alliance_name).toLowerCase() === alliance.toLowerCase(),
     );
     if (targetedAlliance.length > 0) {
-      this.toastService.add(ErrorType.NO_ALLIANCE_FOUND, 5000);
+      this.toastService.add(ErrorType.ALLIANCE_ADDED, 5000, 'info');
       return;
     }
     this.isInLoading = true;
     this.cdr.detectChanges();
     const response = await this.apiRestService.getCartoAllianceByName(alliance, this.selectedWorld);
     if (!response.success || response.data.length === 0) {
-      this.toastService.add(ErrorType.NO_ALLIANCE_FOUND, 50_000);
+      this.toastService.add(ErrorType.NO_ALLIANCE_FOUND, 5000);
       this.isInLoading = false;
       this.cdr.detectChanges();
       return;
     } else {
       this.toastService.add(ErrorType.ALLIANCE_ADDED, 5000, 'info');
-    }
-    if (alliance === '1') {
-      // Alliance "1" is the unallied players, not the name of the alliance.
-      // So, we toggle the showUnallied property
-      this.showUnallied = !this.showUnallied;
     }
     const data = response.data;
     const castles = this.mapCastleFromData(data);

@@ -52,17 +52,26 @@ function logStep(msg: string): void {
   console.log(`${timestampTag()} ${colors.cyan('[STEP]')} ${msg}`);
 }
 
+function stormBridgeUrl(server: ServerConfig): string {
+  return `${BASE_API_HOST}/${server.stormAccount ?? server.zone}/`;
+}
+
 export function parseServersConf(): ServerConfig[] {
   const servers = readScrapingServers().filter((server) => server.storm);
   logInfo(`Loaded ${servers.length} servers from config`);
   return servers;
 }
 
-async function processServer(server: ServerConfig, index: string, total: number): Promise<string | null> {
+interface StormRun {
+  failure: string | null;
+  paused: boolean;
+}
+
+async function processServer(server: ServerConfig, index: string, total: number): Promise<StormRun> {
   logStep(`[${index}/${total}] Updating ${server.name}`);
 
   const backend = new GenericFetchAndSaveBackend(
-    `${BASE_API_HOST}/${server.zone}/`,
+    stormBridgeUrl(server),
     {},
     {
       host: 'postgres',
@@ -78,16 +87,20 @@ async function processServer(server: ServerConfig, index: string, total: number)
 
   try {
     const health = await backend.updateStormMap();
+    if (health === 'paused') {
+      logInfo(`${server.name} skipped: a dungeon scan is using its account`);
+      return { failure: null, paused: true };
+    }
     if (health !== 'blind') {
       logInfo(`${server.name} updated`);
-      return null;
+      return { failure: null, paused: false };
     }
     const reason = backend.lastJobFailure?.failureReason ?? 'the season probe went unanswered';
     logWarn(`${server.name} could not be refreshed: ${reason}`);
-    return reason;
+    return { failure: reason, paused: false };
   } catch (err) {
     logError(`${server.name} failed: ${(err as Error).message}`);
-    return (err as Error).message;
+    return { failure: (err as Error).message, paused: false };
   } finally {
     await safeCloseConnections(backend);
   }
@@ -108,13 +121,15 @@ async function runOnce(): Promise<void> {
   let skipped = 0;
   await runInLanes(servers, WORKER_LANES, async (server, index) => {
     const cleanIndex: string = `${index + 1}`.padStart(servers.length.toString().length, ' ');
-    if (isSocketDown(bridge, server.zone)) {
-      reportDisconnectedAccount(server.name, `${BASE_API_HOST}/${server.zone}/`, 'storm sweep');
+    if (isSocketDown(bridge, server.stormAccount ?? server.zone)) {
+      reportDisconnectedAccount(server.name, stormBridgeUrl(server), 'storm sweep');
       skipped++;
       return;
     }
-    const failure = await processServer(server, cleanIndex, servers.length);
-    if (failure === null) {
+    const { failure, paused } = await processServer(server, cleanIndex, servers.length);
+    if (paused) {
+      skipped++;
+    } else if (failure === null) {
       blindSweeps.recordSuccess(server);
       success++;
     } else {

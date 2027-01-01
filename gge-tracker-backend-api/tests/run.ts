@@ -16,6 +16,7 @@ import { runSemantic } from './suites/semantic';
 import { runOracle } from './suites/oracle';
 import { runDungeons } from './suites/dungeons';
 import { runVicinity } from './suites/vicinity';
+import { runAllianceActivity } from './suites/alliance-activity';
 import { runSnapshot } from './suites/snapshot';
 import { runSecurity } from './suites/security';
 import { runRobustness } from './suites/robustness';
@@ -32,6 +33,7 @@ const SUITES: Record<string, (r: Report, s: Awaited<ReturnType<typeof bootstrap>
   oracle: runOracle,
   dungeons: runDungeons,
   vicinity: runVicinity,
+  'alliance-activity': runAllianceActivity,
   snapshot: runSnapshot,
   security: runSecurity,
   robustness: runRobustness,
@@ -42,7 +44,7 @@ const SUITES: Record<string, (r: Report, s: Awaited<ReturnType<typeof bootstrap>
 };
 
 const ALL_SUITES = Object.keys(SUITES);
-const DEFAULT_SUITES = ['openapi', 'coverage', 'functional', 'semantic', 'oracle', 'dungeons', 'vicinity', 'snapshot', 'security', 'robustness', 'ratelimit', 'timing'];
+const DEFAULT_SUITES = ['openapi', 'coverage', 'functional', 'semantic', 'oracle', 'dungeons', 'vicinity', 'alliance-activity', 'snapshot', 'security', 'robustness', 'ratelimit', 'timing'];
 
 function parseSuites(argv: string[]): string[] {
   const names = argv.filter((a) => !a.startsWith('--'));

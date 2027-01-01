@@ -13,11 +13,13 @@ BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 SERVER="$1"
 
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
 
 load_server_config "$SERVER"
+load_scraper_env
 LOG_SUFFIX=$SERVER
 
-script -q -c "docker run -it --rm --network backend --env-file=$BASE_SCRIPT_DIR/.env \
+script -q -c "docker run -it --rm --network backend $SCRAPER_ENV_ARGS \
     --name ic-dungeon-update-$SERVER \
     -e ID_SERVER=$ID_SERVER \
     -e PG_DB=$PG_DB \
@@ -25,5 +27,5 @@ script -q -c "docker run -it --rm --network backend --env-file=$BASE_SCRIPT_DIR/
     -e CONNECTION_LIMIT=$CONNECTION_LIMIT \
     --memory="300m" \
     --memory-swap="300m" \
-    --cpus="0.1" \
+    ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \
     gge-tracker-internal-scraping dist/dungeon-update.js" /dev/null

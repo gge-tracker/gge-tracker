@@ -2,7 +2,9 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameSwitchComponent } from '@ggetracker-components/game-switch/game-switch.component';
+import { PaginationComponent } from '@ggetracker-components/pagination/pagination.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { ApiEventlist, ApiEventWinner, ErrorType, EventType } from '@ggetracker-interfaces/empire-ranking';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { EventGame, eventGameQueryParameters, resolveEventGame } from '@ggetracker-services/event-game.utilities';
@@ -38,17 +40,25 @@ interface EventDetail {
   eventNumber: number;
 }
 
+const ALL_GUIDE_TOPICS: readonly EventType[] = [EventType.OUTER_REALM, EventType.BEYOND_THE_HORIZON];
+const GUIDE_TOPICS_BY_LIST: Record<EventType, readonly EventType[]> = {
+  [EventType.OUTER_REALM]: [EventType.OUTER_REALM],
+  [EventType.BEYOND_THE_HORIZON]: [EventType.BEYOND_THE_HORIZON],
+};
+
 @Component({
   standalone: true,
   selector: 'app-events',
   imports: [
     DecimalPipe,
+    PaginationComponent,
     TranslatePipe,
     FormatNumberPipe,
     RouterLink,
     EventCardComponent,
     EventFinalScoresComponent,
     GameSwitchComponent,
+    GuideVideosComponent,
   ],
   templateUrl: './events.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -85,6 +95,10 @@ export class EventsComponent extends GenericComponent {
 
   public onEventClick(event: EventList): void {
     void this.router.navigate(this.eventLink(event.type, event.id));
+  }
+
+  public get guideTopics(): readonly EventType[] {
+    return this.listType ? GUIDE_TOPICS_BY_LIST[this.listType] : ALL_GUIDE_TOPICS;
   }
 
   public variantKeyOf(event: EventList): string | null {
@@ -145,6 +159,7 @@ export class EventsComponent extends GenericComponent {
 
   private async loadList(): Promise<void> {
     this.cardLoading = true;
+    if (this.events.length === 0) this.isInLoading = true;
     try {
       const response = await this.apiRestService.getEventList(this.page, this.listType ?? undefined, this.game);
       if (!response.success) throw new Error(response.error);

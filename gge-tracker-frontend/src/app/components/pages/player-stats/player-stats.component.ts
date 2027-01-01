@@ -3,6 +3,7 @@ import { EventGame } from '@ggetracker-services/event-game.utilities';
 import { encodeEventLinkCode } from '@ggetracker-services/event-link-code.utilities';
 import { ChronicleCtaComponent } from '@ggetracker-components/chronicle-discovery/chronicle-cta.component';
 import { ChronicleIntroComponent } from '@ggetracker-components/chronicle-discovery/chronicle-intro.component';
+import { LIVE_LOOT_SLOT_MINUTES, lootWeekGrid, lootWeekSamples } from './loot-week-overlay';
 import { DatePipe, NgClass, NgStyle, NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
@@ -35,6 +36,7 @@ import {
   ApiResponse,
   ApiWoaEventPlayerAggregates,
   ApiWoaEventPlayerCoverage,
+  ApiWoaEventReference,
   CastleQuantity,
   CastleType,
   ChartOptions,
@@ -47,6 +49,7 @@ import {
   OuterEventData,
   PlayerStatsTabs,
   PlayersUpdates,
+  ProfilePopularity,
   RankingFameTitle,
   Top3EventPlayers,
   WoaEventList,
@@ -68,9 +71,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import type { ApexFormatterOpts } from 'apexcharts';
 import { ApexAxisChartSeries, XAxisAnnotations } from 'ng-apexcharts';
 import { ModalTableColumn, ModalTableComponent } from '@ggetracker-components/modal-table/modal-table.component';
+import { PlayerTab, PlayerTabsComponent } from './player-tabs/player-tabs.component';
 import { PlayerStatsCardComponent } from './player-stats-card/player-stats-card.component';
 import { StatsPanelComponent } from './stats-panel/stats-panel.component';
 import { AllianceHistoryComponent } from './alliance-history/alliance-history.component';
+import { WoaHistoryComponent } from './woa-history/woa-history.component';
 import { combineLatest, firstValueFrom } from 'rxjs';
 import { LucideCalendarCheck, LucideSquareUser } from '@ggetracker-components/icon/lucide-icons';
 import { EventCardComponent } from '@ggetracker-pages/events/event-card/event-card.component';
@@ -80,6 +85,8 @@ import { CHART_LOCALES } from '@ggetracker-services/chart-locales';
 
 const MS_PER_HOUR = 3_600_000;
 const HOURS_PER_WEEK = 168;
+const MINUTES_PER_DAY = 1440;
+const MS_PER_DAY = 86_400_000;
 const HOURS_PER_DAY = 24;
 // Below three recorded runs the card list already says everything a summary could
 const WOA_SUMMARY_MIN_EVENTS = 3;
@@ -107,8 +114,10 @@ type FillDataState = 'idle' | 'loading' | 'loaded' | 'error';
     NgStyle,
     EventCardComponent,
     ModalTableComponent,
+    PlayerTabsComponent,
     StatsPanelComponent,
     AllianceHistoryComponent,
+    WoaHistoryComponent,
     ChronicleCtaComponent,
     ChronicleIntroComponent,
   ],
@@ -172,6 +181,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   public nextFameTitle: RankingFameTitle | null = null;
   public fameProgressStrokeOffset: number = 0;
   public playerName?: string;
+  public popularity: ProfilePopularity | null = null;
   public lootReset: LootReset = DEFAULT_LOOT_RESET;
   public allianceName?: string;
   public allianceId?: number;
@@ -209,6 +219,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     patriarch: 0,
   };
   public woaHistory: WoaEventList[] = [];
+  public woaRecentEvents: ApiWoaEventReference[] = [];
   public woaSummary: WoaPlayerSummary | null = null;
   public monumentsList: Monument[] = [];
   public aquamarineSnapshots: ApiAquamarineSnapshot[] = [];
@@ -218,14 +229,20 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   public woaLoadState: FillDataState = 'idle';
   public gloryLoadState: FillDataState = 'idle';
   public readonly currentI18nTitleKey = 'titles.playerTitle_';
-  public tabs: { key: PlayerStatsTabs; label: string; assetIcon?: string }[] = [
+  public readonly tabs: readonly PlayerTab<PlayerStatsTabs>[] = [
     { key: 'overview', label: "Vue d'ensemble", assetIcon: 'players.png' },
-    { key: 'loot', label: 'Points de pillage hebdomadaire', assetIcon: 'loot.png' },
-    { key: 'alliances', label: 'Alliances', assetIcon: 'alliance.png' },
+    { key: 'loot', label: 'Pillage', title: 'Pillage hebdomadaire', assetIcon: 'loot.png' },
+    { key: 'alliances', label: 'Alliances', assetIcon: 'tools/alliances.webp', iconScale: 1.16 },
     { key: 'castles', label: 'Châteaux', assetIcon: 'tools/castles.webp' },
-    { key: 'glory', label: 'Points de gloire', assetIcon: 'glory.png' },
-    { key: 'events', label: 'Événements', assetIcon: 'tools/events.webp' },
-    { key: 'woa', label: 'Roue des richesses inimaginables', assetIcon: 'tools/woa.webp' },
+    { key: 'glory', label: 'Points de gloire', assetIcon: 'glory.png', iconScale: 1.12 },
+    { key: 'events', label: 'Événements', assetIcon: 'tools/events.webp', iconScale: 0.94 },
+    {
+      key: 'woa',
+      label: 'player-tab-wheel',
+      title: 'Roue des richesses inimaginables',
+      assetIcon: 'tools/woa.webp',
+      iconScale: 0.92,
+    },
     { key: 'aquamarine', label: 'Îles orageuses', assetIcon: 'tools/aquamarine.webp' },
   ];
   public chartVisibles = {
@@ -254,12 +271,13 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   public eventSummary: Record<ApiPlayerStatsType, ApiPlayerStatsSummaryEvent> | null = null;
   public eventOccurrences: Record<string, ApiPlayerEventOccurrence[]> = {};
   public seriesState: Record<string, 'idle' | 'loading' | 'loaded' | 'empty' | 'error'> = {};
-
   public readonly monumentsColumns: ModalTableColumn[] = [
     { label: 'Type de patrimoine', sortKey: 'type' },
     { label: 'Royaume', sortKey: 'kingdom' },
     { label: 'Position', sortKey: 'position' },
   ];
+
+  private liveLootReadings: { time: number; loot: number }[] = [];
   private readonly EVENT_SERIES_DEFAULT_LIMIT = 5;
   private readonly EVENT_OVERLAY_VISIBLE = 3;
 
@@ -285,6 +303,25 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
   ];
   private seriesWindow: Partial<Record<ApiPlayerStatsType, number>> = {};
   private outerEventsGame: EventGame = 'ep';
+
+  private animationFrames: Partial<Record<keyof IRankingStatsPlayer, number>> = {};
+  private readonly followService = inject(FollowService);
+  private readonly languageService = inject(LanguageService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly worlds = [
+    { name: 'Le Grand Empire', id: 0 },
+    { name: 'Le Glacier éternel', id: 2 },
+    { name: 'Les Sables brûlants', id: 1 },
+    { name: 'Les Pics du feu', id: 3 },
+    { name: 'Les Îles orageuses', id: 4 },
+  ];
+  private observer!: IntersectionObserver;
+  @ViewChildren('chartContainer', { read: ElementRef }) private readonly chartContainers!: QueryList<ElementRef>;
+  private readonly tabsContainer = viewChild<string, ElementRef<HTMLElement>>('tabsContainer', { read: ElementRef });
+
+  constructor() {
+    super();
+  }
 
   public get aquamarineSnapshotsForMonth(): ApiAquamarineSnapshot[] {
     return this.aquamarineSnapshots.filter((s) => s.collected_at.slice(0, 7) === this.aquamarineMonth);
@@ -317,25 +354,6 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       .filter((m): m is ApiAquamarineMetric => m !== undefined);
   }
 
-  private animationFrames: Partial<Record<keyof IRankingStatsPlayer, number>> = {};
-  private readonly followService = inject(FollowService);
-  private readonly languageService = inject(LanguageService);
-  private readonly cdr = inject(ChangeDetectorRef);
-  private readonly worlds = [
-    { name: 'Le Grand Empire', id: 0 },
-    { name: 'Le Glacier éternel', id: 2 },
-    { name: 'Les Sables brûlants', id: 1 },
-    { name: 'Les Pics du feu', id: 3 },
-    { name: 'Les Îles orageuses', id: 4 },
-  ];
-  private observer!: IntersectionObserver;
-  @ViewChildren('chartContainer', { read: ElementRef }) private readonly chartContainers!: QueryList<ElementRef>;
-  private readonly tabsContainer = viewChild<ElementRef<HTMLElement>>('tabsContainer');
-
-  constructor() {
-    super();
-  }
-
   public ngAfterViewInit(): void {
     this.observer = new IntersectionObserver(
       (entries) => {
@@ -362,13 +380,25 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     });
   }
 
-  public get peaceDisabledAtInDays(): number | null {
-    if (this.stats?.peaceDisabledAt) {
-      const now = new Date();
-      const diff = this.stats.peaceDisabledAt.getTime() - now.getTime();
-      return Math.ceil(diff / (1000 * 60 * 60 * 24));
-    }
-    return null;
+  public get peaceRemainingMs(): number | null {
+    if (!this.stats?.peaceDisabledAt) return null;
+    const remaining = this.stats.peaceDisabledAt.getTime() - Date.now();
+    return remaining > 0 ? remaining : null;
+  }
+
+  public get peaceRemainingBadge(): string {
+    const remaining = this.peaceRemainingMs ?? 0;
+    if (remaining >= MS_PER_DAY) return String(Math.ceil(remaining / MS_PER_DAY));
+    if (remaining >= MS_PER_HOUR) return `${Math.ceil(remaining / MS_PER_HOUR)}h`;
+    return `${Math.ceil(remaining / 60_000)}m`;
+  }
+
+  public get peaceRemainingText(): string {
+    const remaining = this.peaceRemainingMs ?? 0;
+    const format = new Intl.RelativeTimeFormat(this.languageService.getCurrentLang(), { style: 'long' });
+    if (remaining >= MS_PER_DAY) return format.format(Math.round(remaining / MS_PER_DAY), 'day');
+    if (remaining >= MS_PER_HOUR) return format.format(Math.round(remaining / MS_PER_HOUR), 'hour');
+    return format.format(Math.ceil(remaining / 60_000), 'minute');
   }
 
   public openAllianceHistory(): void {
@@ -458,17 +488,9 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     return state === 'empty' || (state === 'loaded' && !this.charts[chartName]);
   }
 
-  public navigateToEvent(event: OuterEventData | WoaEventList): void {
-    if ('event_num' in event) {
-      if (event.type === EventType.OUTER_REALM || event.type === EventType.BEYOND_THE_HORIZON) {
-        void this.router.navigate(['/events', event.type, encodeEventLinkCode(this.outerEventsGame, event.event_num)]);
-      }
-    } else {
-      const resultByPage = 15;
-      const calculatedPage = Math.ceil((event.rank ?? 1) / resultByPage);
-      void this.router.navigate([event.type], {
-        queryParams: { date: event.date.toISOString(), page: calculatedPage },
-      });
+  public navigateToEvent(event: OuterEventData): void {
+    if (event.type === EventType.OUTER_REALM || event.type === EventType.BEYOND_THE_HORIZON) {
+      void this.router.navigate(['/events', event.type, encodeEventLinkCode(this.outerEventsGame, event.event_num)]);
     }
   }
 
@@ -526,14 +548,16 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
           this.isInLoading = true;
           this.cdr.detectChanges();
           const response: ApiResponse<ApiPlayerStatsSummary> =
-            await this.apiRestService.getPlayerStatsSummaryByPlayerId(playerId);
+            await this.apiRestService.getPlayerStatsSummaryByPlayerId(playerId, history.state?.fromMostViewed === true);
           if (!response || response.success === false || !playerId || Number.isNaN(playerId) || playerId <= 0) {
             throw new Error('Invalid player ID or unable to load player data');
           }
           const data = response.data;
           this.mightPeriod = 'week';
           this.playerName = data.player_name;
+          this.popularity = data.popularity ?? null;
           this.lootReset = lootResetOf(data.loot_reset, data.timezone_offset);
+          void this.loadLiveLoot(playerId);
           this.addStructuredPlayerData({
             name: this.playerName,
             url: `gge-tracker.com/player/${playerId}`,
@@ -546,6 +570,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
           this.top100Glory = data.glory_points_100;
         }
         const formattedFragment = this.formatFragment(fragment);
+        this.currentTab = formattedFragment;
+        this.cdr.markForCheck();
         if (formattedFragment !== 'overview') {
           this.clearChartsObservers();
         }
@@ -565,6 +591,10 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       return fragment as PlayerStatsTabs;
     }
     return 'overview';
+  }
+
+  public get isOnCurrentServer(): boolean {
+    return this.stats?.server === this.apiRestService.serverService.currentServer?.name;
   }
 
   public get projectedFame(): number {
@@ -842,6 +872,19 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     this.eventSeriesExpanded[chartName] = true;
     this.reinitEventChart(chartName);
     this.cdr.detectChanges();
+  }
+
+  private async loadLiveLoot(playerId: string): Promise<void> {
+    const response = await this.apiRestService.getPlayerLiveLoot(playerId);
+    if (!response.success || !response.data.enabled || response.data.readings.length === 0) return;
+    this.liveLootReadings = response.data.readings.map((reading) => ({
+      time: Date.parse(reading.read_at),
+      loot: reading.loot,
+    }));
+    if (this.data['player_loot_history']?.length) {
+      this.initLootHistoryData();
+      this.cdr.detectChanges();
+    }
   }
 
   /**
@@ -1533,7 +1576,6 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       },
       trendPercent,
       coverageStart: coverageStartIso ? new Date(coverageStartIso) : null,
-      trackedEvents: Number(coverage.tracked_events_since_player),
     };
   }
 
@@ -1888,6 +1930,12 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     return hours;
   }
 
+  private generateWeekSlots(start: number, slotCount: number, slotMinutes: number): string[] {
+    return Array.from({ length: slotCount }, (_, slot) =>
+      new Date(start + slot * slotMinutes * 60_000).toISOString().slice(0, 16).replace('T', ' '),
+    );
+  }
+
   private fillLootData(weekHours: string[], dates: string[], points: number[]): (number | null)[] {
     const valueByHour = new Map<string, number>();
     for (const [index, hour] of dates.entries()) {
@@ -1974,12 +2022,24 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     });
     const points = lootPoints.map((p) => Number(p.point));
     const allWeeksData = allWeeksHours.map((weekHours) => this.fillLootData(weekHours, dates, points));
+    const currentWeekStart = weekStarts.at(-1)!;
+    const liveSamples = this.liveLootReadings
+      .filter((reading) => reading.time >= currentWeekStart)
+      .map((reading) => ({ offsetMinutes: (reading.time - currentWeekStart) / 60_000, value: reading.loot }));
+    const slotMinutes = liveSamples.length > 0 ? LIVE_LOOT_SLOT_MINUTES : 60;
+    // A week holding a clock change lasts 167 or 169 hours; the overlay chart shows 168
+    const slotsPerWeek = (HOURS_PER_WEEK * 60) / slotMinutes;
+    const overlayWeeks = allWeeksData.map((hourlyWeek, index) =>
+      lootWeekGrid(
+        lootWeekSamples(hourlyWeek, index === allWeeksData.length - 1 ? liveSamples : []),
+        slotMinutes,
+        slotsPerWeek,
+      ),
+    );
     const colors = ['#bfb58f', '#cc9a12'];
-    const series = allWeeksData.map((fullWeek, index) => {
+    const series = overlayWeeks.map((weekData, index) => {
       const weekStartDate = new Date(weekStarts[index]);
-      const maxPoint = Math.max(...fullWeek.filter((p): p is number => p !== null));
-      // A week holding a clock change lasts 167 or 169 hours; the overlay chart shows 168
-      const weekData = fullWeek.slice(0, HOURS_PER_WEEK);
+      const maxPoint = Math.max(...weekData.filter((p): p is number => p !== null));
       maxPoints.push({
         week: weekStartDate.toISOString().slice(0, 10),
         points: maxPoint,
@@ -2045,8 +2105,8 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       if (weekSerie.data.length === 0) return;
       if (seriesHeatmap.length >= 25) return; // Limit to 25 weeks for UI performance
       const dailyMax = new Map<number, number>();
-      weekSerie.data.forEach((point: number | null, hourIndex: number) => {
-        const dayIndex = Math.floor(hourIndex / 24);
+      weekSerie.data.forEach((point: number | null, slotIndex: number) => {
+        const dayIndex = Math.floor((slotIndex * slotMinutes) / MINUTES_PER_DAY);
         if (!dailyMax.has(dayIndex)) {
           dailyMax.set(dayIndex, 0);
         }
@@ -2105,14 +2165,7 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     this.initFinalScoresChartOption('loot-scores', weeklyScores, weeklyLabels, colors[1]);
     this.buildEventCharts('loot', weeklyScores.length);
     this.charts['loot'].xaxis.type = 'datetime';
-    const weekHoursReference = this.generateWeekHours(
-      new Date(weekStarts[0]),
-      new Date(weekStarts[0] + (HOURS_PER_WEEK - 1) * MS_PER_HOUR),
-    );
-    for (let index = 0; index < allWeeksHours.length; index++) {
-      allWeeksHours[index] = weekHoursReference;
-    }
-    this.charts['loot'].xaxis.categories = allWeeksHours.flat();
+    this.charts['loot'].xaxis.categories = this.generateWeekSlots(weekStarts[0], slotsPerWeek, slotMinutes);
     const labels = this.charts['loot'].xaxis.labels;
     if (labels) {
       labels.datetimeFormatter = {
@@ -2128,13 +2181,15 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
     const tooltipX = this.charts['loot'].tooltip.x;
     if (!tooltipX) return;
     tooltipX.formatter = function (_value, { dataPointIndex }: ApexFormatterOpts): string {
-      const dayName = days[(Math.floor(dataPointIndex / 24) + 1) % 7];
-      const hour = dataPointIndex % 24;
+      const minutesIntoWeek = dataPointIndex * slotMinutes;
+      const dayName = days[(Math.floor(minutesIntoWeek / MINUTES_PER_DAY) + 1) % 7];
+      const hour = Math.floor(minutesIntoWeek / 60) % 24;
+      const minute = (minutesIntoWeek % 60).toString().padStart(2, '0');
       if (needPMFormat) {
         const ampm = hour >= 12 ? 'PM' : 'AM';
-        return `${dayName} ${hour % 12 || 12}:00 ${ampm}`;
+        return `${dayName} ${hour % 12 || 12}:${minute} ${ampm}`;
       }
-      return `${dayName} ${hour.toString().padStart(2, '0')}h00`;
+      return `${dayName} ${hour.toString().padStart(2, '0')}h${minute}`;
     };
     this.charts['loot'].chart.animations = {
       enabled: false,
@@ -2338,10 +2393,13 @@ export class PlayerStatsComponent extends GenericComponent implements OnInit, Af
       void this.apiRestService.getWoaEventDataByPlayerId(this.playerId).then((response) => {
         if (response.success) {
           const data = response.data;
+          this.woaRecentEvents = data.coverage.recent_events ?? [];
           this.woaHistory = data.events.map((event) => ({
+            id: event.id,
             date: new Date(event.date),
             point: event.point,
             rank: event.rank,
+            participants: event.participants,
             type: 'woa',
             from: this.utilitiesService.calculateWoaEventBeginTime(new Date(event.date)),
             to: this.utilitiesService.calculateWoaEventEndTime(new Date(event.date)),

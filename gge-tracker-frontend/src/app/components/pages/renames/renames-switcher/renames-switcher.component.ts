@@ -1,9 +1,9 @@
-import { Component, OnDestroy, AfterViewInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { TitleCasePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subject } from 'rxjs';
-import { CURRENT } from '../rename.token';
-import { TitleCasePipe } from '@angular/common';
+
+export type RenameSubject = 'players' | 'alliances';
 
 @Component({
   imports: [TranslatePipe, TitleCasePipe],
@@ -13,28 +13,12 @@ import { TitleCasePipe } from '@angular/common';
   templateUrl: './renames-switcher.component.html',
   styleUrls: ['./renames-switcher.component.css'],
 })
-export class RenamesSwitcherComponent implements AfterViewInit, OnDestroy {
-  public current = inject(CURRENT, { optional: true });
-  public currentViewType?: 'players' | 'alliances';
+export class RenamesSwitcherComponent {
+  public readonly current = input.required<RenameSubject>();
 
-  private readonly destroy$ = new Subject<void>();
   private readonly router = inject(Router);
-  private readonly cdr = inject(ChangeDetectorRef);
 
-  public ngAfterViewInit(): void {
-    const inValue = this.current;
-    this.currentViewType = inValue as 'players' | 'alliances';
-    this.cdr.detectChanges();
-  }
-
-  public ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-
-  public go(type: 'players' | 'alliances'): void {
-    this.currentViewType = type;
-    void this.router.navigate(['/renames', type]);
-    this.cdr.markForCheck();
+  public go(subject: RenameSubject): void {
+    void this.router.navigate(['/renames', subject]);
   }
 }

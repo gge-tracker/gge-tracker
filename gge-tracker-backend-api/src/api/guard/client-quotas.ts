@@ -49,6 +49,8 @@ const REFUSAL_LOG_INTERVAL_MS = 3_600_000;
 // Castle routes that send a command from a game account on a cache miss
 const GAME_COMMAND_ROUTE = /^\/api\/v1\/castle\/(analysis|player|search)\//i;
 const CASTLE_ANALYSIS_ROUTE = /^\/api\/v1\/castle\/analysis\//i;
+// Live event rankings: each uncached answer sends ranking commands through the bridge, the occurrence list never does
+const REALTIME_ROUTE = /^\/api\/v1\/realtime\/(?!events\/[^/]+\/occurrences\/?$)/i;
 
 const positiveInteger = (value: string | undefined, fallback: number): number => {
   const parsed = Number(value);
@@ -82,12 +84,21 @@ export class ClientQuotas {
 
   public static readonly ANONYMOUS_DAILY_REQUESTS = positiveInteger(process.env.ANONYMOUS_DAILY_REQUESTS, 25_000);
 
+  public static readonly REALTIME_REQUESTS_PER_SECOND = {
+    anonymous: positiveInteger(process.env.REALTIME_REQUESTS_PER_SECOND, 3),
+    partner: positiveInteger(process.env.PARTNER_REALTIME_REQUESTS_PER_SECOND, 10),
+  };
+
   private readonly anonymousDaily = this.quota('anonymous-daily', ClientQuotas.ANONYMOUS_DAILY_REQUESTS, DAY_SECONDS);
   private readonly quotas = new Map<string, Quota>();
   private readonly lastRefusalLog = new Map<string, number>();
 
   public static isGameCommandRoute(path: string): boolean {
     return GAME_COMMAND_ROUTE.test(path);
+  }
+
+  public static isRealtimeRoute(path: string): boolean {
+    return REALTIME_ROUTE.test(path);
   }
 
   public static bridgeOf(path: string, kingdomId: unknown): Bridge | null {
@@ -106,7 +117,12 @@ export class ClientQuotas {
     };
   }
 
-  public async consume(client: QuotaClient, bridge: Bridge | null, userAgent: string): Promise<QuotaOutcome> {
+  public async consume(
+    client: QuotaClient,
+    bridge: Bridge | null,
+    userAgent: string,
+    realtime = false,
+  ): Promise<QuotaOutcome> {
     const outcome: QuotaOutcome = { refusal: null, daily: null };
     if (!client.isPartner) {
       const state = await this.consumeOne(this.anonymousDaily, client.key, userAgent);
@@ -115,6 +131,13 @@ export class ClientQuotas {
       } else if (state) {
         outcome.refusal = state;
         outcome.daily = { window: this.anonymousDaily.window, remaining: 0 };
+        return outcome;
+      }
+    }
+    if (realtime) {
+      const state = await this.consumeOne(this.realtimeQuota(client), client.key, userAgent);
+      if (state && !(state instanceof RateLimiterRes)) {
+        outcome.refusal = state;
         return outcome;
       }
     }
@@ -127,6 +150,13 @@ export class ClientQuotas {
       }
     }
     return outcome;
+  }
+
+  private realtimeQuota(client: QuotaClient): Quota {
+    const limits = ClientQuotas.REALTIME_REQUESTS_PER_SECOND;
+    return client.isPartner
+      ? this.sharedQuota('partner-realtime-second', limits.partner, 1)
+      : this.sharedQuota('realtime-second', limits.anonymous, 1);
   }
 
   private gameCommandQuotas(bridge: Bridge, client: QuotaClient): Quota[] {
@@ -175,14 +205,17 @@ export class ClientQuotas {
       this.logRefusal(quota, clientKey, userAgent);
       return {
         quota: quota.name,
-        error:
-          quota === this.anonymousDaily
-            ? RouteErrorMessagesEnum.DailyQuotaExceeded
-            : RouteErrorMessagesEnum.GameCommandQuotaExceeded,
+        error: this.refusalMessageOf(quota),
         window: quota.window,
         retryAfterSeconds: Math.max(1, Math.ceil(error.msBeforeNext / 1000)),
       };
     }
+  }
+
+  private refusalMessageOf(quota: Quota): RouteErrorMessagesEnum {
+    if (quota === this.anonymousDaily) return RouteErrorMessagesEnum.DailyQuotaExceeded;
+    if (quota.name.endsWith('realtime-second')) return RouteErrorMessagesEnum.RealtimeQuotaExceeded;
+    return RouteErrorMessagesEnum.GameCommandQuotaExceeded;
   }
 
   private logRefusal(quota: Quota, clientKey: string, userAgent: string): void {

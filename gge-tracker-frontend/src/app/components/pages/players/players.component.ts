@@ -1,5 +1,15 @@
+import { ScopeSwitchComponent } from '@ggetracker-components/scope-switch/scope-switch.component';
 import { NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  inject,
+  OnInit,
+  viewChild,
+  ViewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import { ModalFormGroupComponent } from '@ggetracker-components/modal-form-group/modal-form-group.component';
@@ -25,14 +35,17 @@ import { IconToggleComponent } from './icon-toggle/icon-toggle.component';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { ServerService } from '@ggetracker-services/server.service';
 import { GlobalPlayersComponent } from './global-players/global-players.component';
+import { MostViewedPlayersComponent } from './most-viewed-players/most-viewed-players.component';
+import { toPlayerRow } from './player-row';
 
-type PlayersScope = 'server' | 'global';
+type PlayersScope = 'server' | 'global' | 'viewed';
 
 type FilterField = 'honor' | 'loot' | 'level' | 'might' | 'mightAllTime' | 'fame' | 'castleCount' | 'allianceMight';
 
-type PlayersPreset = 'recruits' | 'recentlyLeft' | 'inactiveTargets';
+type PlayersPreset = 'recruits' | 'recentlyLeft' | 'switchedAlliance' | 'inactiveTargets';
 
 const RECENTLY_LEFT_DAYS = '7';
+const SWITCHED_ALLIANCE_DAYS = '7';
 
 interface FormFilters {
   minHonor: string;
@@ -58,6 +71,7 @@ interface FormFilters {
   inactiveFilter: string;
   ruinFilter: string;
   leftAllianceDays: string;
+  switchedAllianceDays: string;
   playerCastleDistance: string;
   allianceRankFilter: string[];
 }
@@ -68,6 +82,7 @@ interface FormFilters {
   providers: [FormatNumberPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ScopeSwitchComponent,
     NgClass,
     FormsModule,
     TableComponent,
@@ -78,6 +93,7 @@ interface FormFilters {
     NgSelectModule,
     ModalFormGroupComponent,
     GlobalPlayersComponent,
+    MostViewedPlayersComponent,
   ],
   templateUrl: './players.component.html',
   styleUrl: './players.component.css',
@@ -116,7 +132,9 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   public filtersOpened = false;
   public readonly REALM_ORDER = ['0', '2', '1', '3'];
   public players: Player[] = [];
+  public readonly scopes: readonly PlayersScope[] = ['server', 'global', 'viewed'];
   public scope: PlayersScope = 'server';
+  public heldPanelHeight: number | null = null;
   public page = 1;
   public maxPage?: number;
   public pageSize = PlayersComponent.DEFAULT_PAGE_SIZE;
@@ -185,6 +203,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     inactiveFilter: '1',
     ruinFilter: '-1',
     leftAllianceDays: '',
+    switchedAllianceDays: '',
     playerCastleDistance: '',
     allianceRankFilter: ['0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
     kingdomFilter: ['999'],
@@ -194,6 +213,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   public readonly ArrowBigRightDash = LucideArrowBigRightDash;
   public readonly serverService = inject(ServerService);
   public readonly recentlyLeftDays = RECENTLY_LEFT_DAYS;
+  public readonly switchedAllianceDays = SWITCHED_ALLIANCE_DAYS;
   public displayFormValues = {
     might: { min: '', max: '' },
     mightAllTime: { min: '', max: '' },
@@ -216,6 +236,8 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   };
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly localStorage = inject(LocalStorageService);
+  private readonly scopePanel = viewChild.required<ElementRef<HTMLElement>>('scopePanel');
+  private scopeVisit = 0;
   private readonly followService = inject(FollowService);
   private readonly formatNumberPipe = inject(FormatNumberPipe);
 
@@ -226,8 +248,10 @@ export class PlayersComponent extends GenericComponent implements OnInit {
 
   public ngOnInit(): void {
     if (globalThis.window === undefined) return;
-    if (this.route.snapshot.queryParams['scope'] === 'global') {
-      this.scope = 'global';
+    const scope = this.route.snapshot.queryParams['scope'];
+    if (scope === 'global' || scope === 'viewed') {
+      this.scope = scope;
+      this.isInLoading = false;
       return;
     }
     this.pageSize = this.readStoredPageSize();
@@ -267,16 +291,29 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   }
 
   public async switchScope(scope: PlayersScope): Promise<void> {
-    if (this.scope === scope || this.isInLoading) return;
+    if (this.scope === scope) return;
+    const visit = ++this.scopeVisit;
+    this.heldPanelHeight = scope === 'server' ? null : this.scopePanel().nativeElement.offsetHeight;
     this.scope = scope;
+    this.isInLoading = scope === 'server';
     this.search = '';
     this.page = 1;
     await this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: scope === 'global' ? { scope } : {},
+      queryParams: scope === 'server' ? {} : { scope },
     });
+    if (visit !== this.scopeVisit) return;
     this.cdr.detectChanges();
     if (scope === 'server') await this.init(1);
+  }
+
+  public async showAlliance(allianceName: string): Promise<void> {
+    this.releasePanelHeight();
+    this.scope = 'server';
+    this.searchType = 'alliance';
+    await this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    this.cdr.detectChanges();
+    await this.searchAlliance(allianceName);
   }
 
   public onGenericFocus(type: BoundType, field: FilterField): void {
@@ -308,32 +345,6 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       value == null || value === '' ? '' : this.utilitiesService.formatNumber(this.formatNumberPipe, Number(value));
   }
 
-  public async nextPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.cdr.detectChanges();
-    this.page++;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const players = data.data;
-    this.players = this.mapPlayersFromApi(players, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.isInLoading = false;
-    this.cdr.detectChanges();
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.isInLoading) return;
-    this.isInLoading = true;
-    this.cdr.detectChanges();
-    this.page--;
-    const data = await this.getGenericData();
-    this.responseTime = data.response;
-    const players = data.data;
-    this.players = this.mapPlayersFromApi(players, (index: number) => (this.page - 1) * this.pageSize + index + 1);
-    this.isInLoading = false;
-    this.cdr.detectChanges();
-  }
-
   public async clickOnAlliance(allianceName: string | null): Promise<void> {
     if (allianceName === null || (this.searchType === 'alliance' && this.search === allianceName)) return;
     this.search = allianceName;
@@ -350,9 +361,11 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       });
     }
     this.isInLoading = true;
+    const visit = this.scopeVisit;
     try {
       this.page = 1;
       const data = await this.getGenericData();
+      if (visit !== this.scopeVisit) return;
       this.responseTime = data.response;
       const players = data.data;
       this.searchType = 'alliance';
@@ -360,6 +373,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       this.isInLoading = false;
       this.cdr.detectChanges();
     } catch {
+      if (visit !== this.scopeVisit) return;
       this.isInLoading = false;
       this.toastService.add(ErrorType.NO_ALLIANCE_FOUND, 5000);
       this.cdr.detectChanges();
@@ -401,7 +415,9 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     }
     this.isInLoading = true;
     this.cdr.detectChanges();
+    const visit = this.scopeVisit;
     const response = await this.apiRestService.getPlayer(this.search);
+    if (visit !== this.scopeVisit) return;
     if (response.success === false || response.error) {
       this.toastService.add(ErrorType.NO_PLAYER_FOUND, 5000);
       this.isInLoading = false;
@@ -430,7 +446,9 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     if (this.isInLoading) return;
     this.isInLoading = true;
     this.page = page;
+    const visit = this.scopeVisit;
     const players = await this.getGenericData();
+    if (visit !== this.scopeVisit) return;
     this.responseTime = players.response;
     this.players = this.mapPlayersFromApi(players.data, (index: number) => (this.page - 1) * this.pageSize + index + 1);
     this.isInLoading = false;
@@ -472,13 +490,13 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       await this.onAddDistanceColumn();
     }
     await this.init();
-    this.searchForm.updateNbFilterActivated();
     this.popupIsInLoading = false;
+    if (this.scope === 'server') this.searchForm.updateNbFilterActivated();
   }
 
   public get activePreset(): PlayersPreset | null {
     const current = JSON.stringify({ ...this.formFilters, isFiltered: false });
-    const presets: PlayersPreset[] = ['recruits', 'recentlyLeft', 'inactiveTargets'];
+    const presets: PlayersPreset[] = ['recruits', 'recentlyLeft', 'switchedAlliance', 'inactiveTargets'];
     return presets.find((preset) => JSON.stringify(this.presetState(preset)) === current) ?? null;
   }
 
@@ -488,6 +506,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
 
   public onAllianceFilterChanged(value: string): void {
     if (value !== '0') this.formFilters.leftAllianceDays = '';
+    if (value !== '1') this.formFilters.switchedAllianceDays = '';
   }
 
   public togglePreset(preset: PlayersPreset): void {
@@ -580,7 +599,9 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       'allianceDistancePlayerName_' + this.apiRestService.serverService.currentServer?.name,
       this.formFilters.playerCastleDistance,
     );
+    const visit = this.scopeVisit;
     const data = await this.getGenericData();
+    if (visit !== this.scopeVisit) return;
     const players = data.data;
     this.responseTime = data.response;
     this.players = this.mapPlayersFromApi(players, (index: number) => (this.page - 1) * this.pageSize + index + 1);
@@ -625,14 +646,17 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     }
     this.localStorage.setItem('sort', this.sort);
     this.localStorage.setItem('reverse', this.reverse ? 'true' : 'false');
+    const visit = this.scopeVisit;
     try {
       const data = await this.getGenericData();
+      if (visit !== this.scopeVisit) return;
       const players = data.data;
       this.responseTime = data.response;
       this.players = this.mapPlayersFromApi(players, (index: number) => (this.page - 1) * this.pageSize + index + 1);
       this.isInLoading = false;
       this.cdr.detectChanges();
     } catch {
+      if (visit !== this.scopeVisit) return;
       this.isInLoading = false;
       this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
       this.cdr.detectChanges();
@@ -647,6 +671,10 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     this.followService.togglePlayer(player.playerId);
     player.isFavorite = this.followService.isFollowingPlayer(player.playerId);
     this.cdr.detectChanges();
+  }
+
+  public releasePanelHeight(): void {
+    this.heldPanelHeight = null;
   }
 
   public exportData(): void {
@@ -707,6 +735,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     base.inactiveFilter = '1';
     base.playerCastleDistance = '';
     base.leftAllianceDays = '';
+    base.switchedAllianceDays = '';
     base.allianceRankFilter = base.allianceRankFilter.map(() => '0');
     base.kingdomFilter = ['999'];
     base.isFiltered = false;
@@ -717,6 +746,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     const filters = {
       recruits: { allianceFilter: '0', banFilter: '0' },
       recentlyLeft: { allianceFilter: '0', banFilter: '0', leftAllianceDays: RECENTLY_LEFT_DAYS },
+      switchedAlliance: { allianceFilter: '1', banFilter: '0', switchedAllianceDays: SWITCHED_ALLIANCE_DAYS },
       inactiveTargets: {
         inactiveFilter: '0',
         protectionFilter: '0',
@@ -776,32 +806,9 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       { page: 1, player: '', alliance: '' },
     );
     const favoriePlayers = this.followService.followedPlayers();
-    return players.players.map((player, index) => {
-      return {
-        rank: rankFunction(index),
-        playerId: player.player_id,
-        playerName: player.player_name,
-        allianceName: player.alliance_name,
-        allianceId: player.alliance_id,
-        allianceRank: player.alliance_rank,
-        mightCurrent: player.might_current,
-        mightAllTime: player.might_all_time,
-        lootCurrent: player.loot_current ?? 0,
-        lootAllTime: player.loot_all_time ?? 0,
-        isFavorite: favoriePlayers.includes(player.player_id.toString()),
-        honor: player.honor,
-        maxHonor: player.max_honor,
-        peaceDisabledAt: player.peace_disabled_at,
-        updatedAt: player.updated_at,
-        level: player.level,
-        legendaryLevel: player.legendary_level,
-        currentFame: player.current_fame,
-        highestFame: player.highest_fame,
-        distance: player.calculated_distance,
-        remainingRelocationTime: player.remaining_relocation_time,
-        allianceHistory: player.alliance_history,
-      };
-    });
+    return players.players.map((player, index) =>
+      toPlayerRow(player, rankFunction(index), favoriePlayers.includes(player.player_id.toString())),
+    );
   }
 
   private constructFilters(): Record<string, string | number> {
@@ -815,6 +822,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
     }
     if (this.formFilters.playerCastleDistance) filters['playerNameForDistance'] = this.formFilters.playerCastleDistance;
     if (this.formFilters.leftAllianceDays) filters['leftAllianceDays'] = this.formFilters.leftAllianceDays;
+    if (this.formFilters.switchedAllianceDays) filters['switchedAllianceDays'] = this.formFilters.switchedAllianceDays;
     if (this.formFilters.allianceRankFilter.includes('1')) {
       filters['allianceRankFilter'] = this.formFilters.allianceRankFilter
         .map((value, index) => (value === '1' ? index : null))
@@ -827,6 +835,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   }
 
   private async getGenericData(): Promise<{ data: ApiPlayersResponse; response: number }> {
+    const visit = this.scopeVisit;
     try {
       return await this.apiRestService.getGenericData(
         this.apiRestService.getPlayers.bind(this.apiRestService),
@@ -838,7 +847,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
         this.pageSize,
       );
     } catch (error: unknown) {
-      this.isInLoading = false;
+      if (visit === this.scopeVisit) this.isInLoading = false;
       this.cdr.detectChanges();
       throw error; // Re-throw the error to be handled in the calling function
     }
@@ -859,10 +868,12 @@ export class PlayersComponent extends GenericComponent implements OnInit {
   }
 
   private async init(page = 1): Promise<void> {
+    const visit = this.scopeVisit;
     try {
       this.defaultFormFilters = structuredClone(this.formFilters);
       this.page = page;
       const players = await this.getGenericData();
+      if (visit !== this.scopeVisit) return;
       this.structuredPlayersData(players.data.players);
       this.responseTime = players.response;
       this.maxPage = players.data.pagination.total_pages;
@@ -870,6 +881,7 @@ export class PlayersComponent extends GenericComponent implements OnInit {
       this.isInLoading = false;
       this.cdr.detectChanges();
     } catch {
+      if (visit !== this.scopeVisit) return;
       this.isInLoading = false;
       if (this.formFilters.playerCastleDistance === '') {
         this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);

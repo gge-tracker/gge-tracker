@@ -36,21 +36,23 @@
               [ngTemplateOutlet]="rowTemplate()"
               [ngTemplateOutletContext]="{ $implicit: item }"
             />
+          } @empty {
+            <tr>
+              <td [attr.colspan]="columns().length">{{ 'Aucun résultat' | translate }}</td>
+            </tr>
           }
         </tbody>
       </table>
     </div>
 
     @if (totalPages > 1) {
-      <div class="pagination-modern d-flex justify-content-center align-items-center gap-2">
-        <button class="btn" (click)="changePage(-1)" [disabled]="currentPage <= 1">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-        <span class="page-indicator">{{ currentPage }} / {{ totalPages }}</span>
-        <button class="btn" (click)="changePage(1)" [disabled]="currentPage >= totalPages">
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
-      </div>
+      <app-pagination
+        class="modal-pager"
+        variant="compact"
+        [page]="currentPage"
+        [pageCount]="totalPages"
+        (pageChange)="goToPage($event)"
+      ></app-pagination>
     }
 
   </div>

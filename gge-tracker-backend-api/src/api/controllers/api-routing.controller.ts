@@ -20,13 +20,21 @@ import { ApiOffers } from '../routes/api-offers';
 import { ApiPlayers } from '../routes/api-players';
 import { ApiProfiles } from '../routes/api-profiles';
 import { ApiVicinity } from '../routes/api-vicinity';
+import { ApiLiveLoot } from '../routes/api-live-loot';
+import { ApiAllianceActivity } from '../routes/api-alliance-activity';
+import { ApiMostViewed } from '../routes/api-most-viewed';
 import { ApiSeo } from '../routes/api-seo';
 import { ApiChronicle } from '../routes/api-chronicle';
 import { ApiSeoPages } from '../routes/api-seo-pages';
 import { ApiSeoReleaseNotes } from '../routes/api-seo-release-notes';
 import { ApiReleaseNotes } from '../routes/api-release-notes';
+import { ApiVideos } from '../routes/api-videos';
+import { ApiEventFeed } from '../routes/api-event-feed';
+import { ApiGameUpdates } from '../routes/api-game-updates';
 import { ApiEventPodium } from '../routes/api-event-podium';
 import { ApiEventThresholds } from '../routes/api-event-thresholds';
+import { ApiRealtimeEvents } from '../routes/api-realtime-events';
+import { ApiRealtimeWorld } from '../routes/api-realtime-world';
 import { ApiGlobalRanking } from '../routes/api-global-ranking';
 import { ApiGrandTournament } from '../routes/api-grand-tournament';
 import { ApiKingdomsLeague } from '../routes/api-kingdoms-league';
@@ -249,6 +257,10 @@ export class ApiRoutingController {
     void ApiAllianceTournaments.getLatestStandings(request, response);
   }
 
+  public getEventFeed(request: express.Request, response: express.Response): void {
+    void ApiEventFeed.getFeed(request, response);
+  }
+
   public getEvents(request: express.Request, response: express.Response): void {
     void ApiEvents.getEvents(request, response);
   }
@@ -335,6 +347,10 @@ export class ApiRoutingController {
 
   public getDungeonsMeta(request: express.Request, response: express.Response): void {
     void ApiDungeons.getDungeonsMeta(request, response);
+  }
+
+  public getDungeonAttackers(request: express.Request, response: express.Response): void {
+    void ApiDungeons.getDungeonAttackers(request, response);
   }
 
   public getDungeonsByPlayerId(request: express.Request, response: express.Response): void {
@@ -479,8 +495,24 @@ export class ApiRoutingController {
     void ApiProfiles.getPlayerProfile(request, response);
   }
 
+  public getAllianceActivity(request: express.Request, response: express.Response): void {
+    void ApiAllianceActivity.getAllianceActivity(request, response);
+  }
+
   public getPlayerVicinity(request: express.Request, response: express.Response): void {
     void ApiVicinity.getPlayerVicinity(request, response);
+  }
+
+  public getPlayerLiveLoot(request: express.Request, response: express.Response): void {
+    void ApiLiveLoot.getPlayerLiveLoot(request, response);
+  }
+
+  public getMostViewedPlayers(request: express.Request, response: express.Response): void {
+    void ApiMostViewed.getMostViewedPlayers(request, response);
+  }
+
+  public getLiveLootRanking(request: express.Request, response: express.Response): void {
+    void ApiLiveLoot.getLiveLootRanking(request, response);
   }
 
   public getAllianceProfile(request: express.Request, response: express.Response): void {
@@ -496,7 +528,7 @@ export class ApiRoutingController {
   }
 
   public getPageSeoHead(request: express.Request, response: express.Response): void {
-    ApiSeoPages.getPageHead(request, response);
+    void ApiSeoPages.getPageHead(request, response);
   }
 
   public getPlayerShareCard(request: express.Request, response: express.Response): void {
@@ -531,12 +563,60 @@ export class ApiRoutingController {
     ApiReleaseNotes.getReleaseNotes(request, response);
   }
 
+  public getGameUpdates(request: express.Request, response: express.Response): void {
+    void ApiGameUpdates.getUpdates(request, response);
+  }
+
+  public getGameUpdate(request: express.Request, response: express.Response): void {
+    void ApiGameUpdates.getUpdate(request, response);
+  }
+
+  public getVideos(request: express.Request, response: express.Response): void {
+    void ApiVideos.getVideos(request, response);
+  }
+
+  public getVideoThumbnail(request: express.Request, response: express.Response): void {
+    void ApiVideos.getThumbnail(request, response);
+  }
+
   public getReleaseNotesShareCard(request: express.Request, response: express.Response): void {
     void ApiSeoReleaseNotes.getCard(request, response);
   }
 
+  public getLiveEvents(request: express.Request, response: express.Response): void {
+    void ApiEventThresholds.getLiveEvents(request, response);
+  }
+
   public getEventThresholds(request: express.Request, response: express.Response): void {
     void ApiEventThresholds.getThresholds(request, response);
+  }
+
+  public getRealtimeOverview(request: express.Request, response: express.Response): void {
+    void ApiRealtimeEvents.getOverview(request, response);
+  }
+
+  public getRealtimeRanking(request: express.Request, response: express.Response): void {
+    void ApiRealtimeEvents.getRanking(request, response);
+  }
+
+  public searchRealtimePlayer(request: express.Request, response: express.Response): void {
+    void ApiRealtimeEvents.searchPlayer(request, response);
+  }
+
+  public getRealtimeHourly(request: express.Request, response: express.Response): void {
+    void ApiRealtimeEvents.getHourly(request, response);
+  }
+
+  public getRealtimeOccurrences(request: express.Request, response: express.Response): void {
+    void ApiRealtimeEvents.getOccurrences(request, response);
+  }
+
+  public getRealtimeWorldRanking(request: express.Request, response: express.Response): void {
+    void ApiRealtimeWorld.getRanking(request, response);
+  }
+
+  public getRealtimeWorldHallOfFame(request: express.Request, response: express.Response): void {
+    void ApiRealtimeWorld.getHallOfFame(request, response);
   }
 
   public getEventPodiumCard(request: express.Request, response: express.Response): void {

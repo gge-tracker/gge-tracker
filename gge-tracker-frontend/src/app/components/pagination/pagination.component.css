@@ -1,0 +1,154 @@
+:host {
+  --pager-fg: #d6d6d6;
+  --pager-fg-strong: #fff;
+  --pager-fg-muted: rgba(214, 214, 214, 0.45);
+  --pager-bg: rgba(255, 255, 255, 0.03);
+  --pager-bg-hover: rgba(255, 255, 255, 0.07);
+  --pager-bg-active: rgba(255, 255, 255, 0.14);
+  --pager-border: rgba(255, 255, 255, 0.08);
+  --pager-border-active: rgba(255, 255, 255, 0.28);
+  --pager-focus: rgba(110, 170, 255, 0.7);
+  --pager-size: 2.25rem;
+  display: block;
+}
+
+.pager {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+  transition: opacity 0.2s ease;
+}
+
+.pager.is-loading {
+  opacity: 0.55;
+}
+
+.pager.is-loading button {
+  cursor: progress;
+}
+
+.pager-pages {
+  display: flex;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pager button,
+.pager-jump {
+  align-items: center;
+  backdrop-filter: blur(2px);
+  background: var(--pager-bg);
+  border: 1px solid var(--pager-border);
+  border-radius: 0.6rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  color: var(--pager-fg);
+  display: inline-flex;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  height: var(--pager-size);
+  justify-content: center;
+  line-height: 1;
+  min-width: var(--pager-size);
+  padding: 0 0.6rem;
+  user-select: none;
+}
+
+.pager button {
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.pager button:hover:not(:disabled) {
+  background: var(--pager-bg-hover);
+  color: var(--pager-fg-strong);
+}
+
+.pager button:focus-visible,
+.pager-jump:focus-visible {
+  outline: 2px solid var(--pager-focus);
+  outline-offset: 2px;
+}
+
+.pager button:disabled {
+  color: var(--pager-fg-muted);
+  cursor: default;
+  opacity: 0.5;
+}
+
+.pager .pager-step {
+  padding: 0;
+}
+
+.pager .pager-page.active,
+.pager .pager-page.active:hover {
+  background: var(--pager-bg-active);
+  border-color: var(--pager-border-active);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  color: var(--pager-fg-strong);
+  cursor: default;
+  font-weight: 700;
+}
+
+.pager .pager-gap {
+  color: var(--pager-fg-muted);
+  letter-spacing: 0.1em;
+}
+
+.pager .pager-indicator {
+  min-width: 5.5rem;
+}
+
+.pager-jump {
+  appearance: textfield;
+  color: var(--pager-fg-strong);
+  text-align: center;
+  width: 4.5rem;
+}
+
+.pager-jump::-webkit-inner-spin-button,
+.pager-jump::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.compact {
+  --pager-size: 1.9rem;
+}
+
+.compact button,
+.compact .pager-jump {
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 480px) {
+  :host {
+    --pager-size: 1.9rem;
+  }
+
+  .pager,
+  .pager-pages {
+    gap: 0.2rem;
+  }
+
+  .pager button {
+    font-size: 0.8rem;
+    padding: 0 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pager,
+  .pager button {
+    transition: none;
+  }
+}

@@ -42,9 +42,12 @@ RUN apt-get update && apt-get upgrade -y \
 COPY --from=build /app/dist /usr/share/nginx/html
 
 RUN useradd -r -d /var/www -s /sbin/nologin nginx \
-    && chown -R nginx:nginx /usr/share/nginx/html
-COPY ./nginx/nginx.conf /etc/nginx/sites-available/default
+    && sed -i '/^user /d; s|^pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
+    && chown -R nginx:nginx /usr/share/nginx/html /etc/nginx/sites-available /var/lib/nginx /var/log/nginx
+COPY --chown=nginx:nginx ./nginx/nginx.conf /etc/nginx/sites-available/default
 COPY --chmod=755 ./nginx/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
+USER nginx
 
 EXPOSE 80
 

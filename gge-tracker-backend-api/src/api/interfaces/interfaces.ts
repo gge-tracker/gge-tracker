@@ -63,6 +63,8 @@ export interface IServerDefinition {
     connectionLimit: number;
     dungeon: boolean;
     storm: boolean;
+    fastRefresh: boolean;
+    fastRefreshMinMinutes?: number;
   };
 }
 

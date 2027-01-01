@@ -8,8 +8,12 @@
 //  Copyrights (c) 2026 - gge-tracker.com & gge-tracker contributors
 //
 import { strict as assert } from 'node:assert';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { parseLootReset } from '../../src/loot-reset';
 import { fixtures, ranking } from '../harness/fixtures';
 import { pgError } from '../harness/fake-postgres';
 import { withLogSpy } from '../harness/log-spy';
@@ -55,15 +59,43 @@ describe('executeFillInOrder', () => {
       serveQuietHour(sandbox);
       await sandbox.backend.executeFillInOrder();
       const statements = sandbox.db.queries.map((query) => query.sql);
-      assert.equal(statements[0], 'UPDATE parameters SET value = NULL WHERE identifier <> ALL($1::text[])');
+      assert.equal(statements[0], 'SELECT pg_advisory_lock($1)', 'live promotions are locked out first');
+      assert.match(statements[1], /^INSERT INTO parameters/);
+      assert.deepEqual(sandbox.db.queries[1].params, ['players_write_lock', 1]);
+      assert.equal(statements[2], 'UPDATE parameters SET value = NULL WHERE identifier <> ALL($1::text[])');
       assert.ok(
-        /FROM players P LEFT JOIN alliances A/.test(statements[1]),
+        /FROM players P LEFT JOIN alliances A/.test(statements[3]),
         'the run compares against the database as it was before the sweep',
       );
       assert.ok(
-        statements.findIndex((sql) => /UPDATE parameters SET value = \$1/.test(sql)) > 1,
+        statements.findIndex((sql) => /UPDATE parameters SET value = \$1/.test(sql)) > 3,
         'the in-progress flag is raised only once that snapshot is taken',
       );
+    });
+  });
+
+  it('holds the players write lock on its own connection until the run flag is back to 0', async () => {
+    await withSandbox({}, async (sandbox) => {
+      serveQuietHour(sandbox);
+      await sandbox.backend.executeFillInOrder();
+      const statements = sandbox.db.queries.map((query) => query.sql);
+      const flagDown = statements.findLastIndex((sql) => /UPDATE parameters SET value = \$1/.test(sql));
+      const unlock = statements.indexOf('SELECT pg_advisory_unlock($1)');
+      assert.ok(unlock > flagDown, 'the lock outlives every write of the run');
+      assert.deepEqual(sandbox.db.queries[unlock].params, [7_265_004]);
+      const lockClient = sandbox.db.clients.find((client) => client.ended);
+      assert.ok(lockClient, 'the lock connection is closed, which frees the lock even if the unlock failed');
+    });
+  });
+
+  it('frees the players write lock when the run dies', async () => {
+    await withSandbox({}, async (sandbox) => {
+      serveQuietHour(sandbox);
+      sandbox.db.when(/FROM players P LEFT JOIN alliances A/, { error: new Error('database gone') });
+      await sandbox.backend.executeFillInOrder();
+      const statements = sandbox.db.queries.map((query) => query.sql);
+      assert.ok(statements.includes('SELECT pg_advisory_unlock($1)'));
+      assert.ok(!statements.some((sql) => /UPDATE parameters SET value = \$1/.test(sql)), 'the run never got going');
     });
   });
 
@@ -88,6 +120,21 @@ describe('executeFillInOrder', () => {
       serveQuietHour(sandbox);
       await sandbox.backend.executeFillInOrder();
       assert.equal(sandbox.redis.store.get('fill-version:FR1'), '1');
+    });
+  });
+
+  it('bumps the fill version under the API server name, not the scraping section', async () => {
+    const serversFile = join(mkdtempSync(join(tmpdir(), 'fill-version-')), 'servers.xml');
+    writeFileSync(
+      serversFile,
+      `<root><servers><server><name>WORLD1</name><kind>ep</kind><zone>EmpireEx_1</zone>
+        <scraping><section>LIVE</section></scraping></server></servers></root>`,
+    );
+    await withSandbox({ server: 'LIVE', env: { SERVERS_FILE: serversFile } }, async (sandbox) => {
+      serveQuietHour(sandbox);
+      await sandbox.backend.executeFillInOrder();
+      assert.equal(sandbox.redis.store.get('fill-version:WORLD1'), '1');
+      assert.equal(sandbox.redis.store.get('fill-version:LIVE'), undefined);
     });
   });
 
@@ -140,12 +187,12 @@ describe('executeFillInOrder', () => {
     });
   });
 
-  it('does not count an unhandled failure as a critical error', async () => {
+  it('counts an unhandled failure as a critical error', async () => {
     await withSandbox({}, async (sandbox) => {
       serveQuietHour(sandbox);
       sandbox.db.when(/FROM players P LEFT JOIN alliances A/, { error: pgError('42501', 'permission denied') });
       await sandbox.backend.executeFillInOrder();
-      assert.equal(sandbox.clickhouse.rows('logs.scrapes')[0].criticalErrors, 0);
+      assert.equal(sandbox.clickhouse.rows('logs.scrapes')[0].criticalErrors, 1);
     });
   });
 
@@ -158,7 +205,7 @@ describe('executeFillInOrder', () => {
         ['logs.scrapes'],
         'no history is written once the run is known to be incomplete',
       );
-      assert.equal(sandbox.clickhouse.rows('logs.scrapes')[0].criticalErrors, 2);
+      assert.equal(sandbox.clickhouse.rows('logs.scrapes')[0].criticalErrors, 1, 'one failure is counted once');
       assert.deepEqual(
         parameterTrail(sandbox).map(([identifier]) => identifier),
         [
@@ -217,5 +264,34 @@ describe('executeFillInOrder, when the bridge socket is down', () => {
       assert.equal(sandbox.bridge.statusReads, 1);
       assert.ok(parameterTrail(sandbox).some(([name]) => name === 'might'));
     });
+  });
+});
+
+describe('executeFillInOrder: the weekly loot reset', () => {
+  const PARIS_MIDNIGHT = Date.UTC(2026, 11, 27, 23, 0);
+
+  async function waitBefore(at: number): Promise<number[]> {
+    const waits: number[] = [];
+    await withSandbox({ now: new Date(at) }, async (sandbox) => {
+      serveQuietHour(sandbox);
+      sandbox.setState('lootReset', parseLootReset('Europe/Paris', 'MON 00:00'));
+      sandbox.setState('sleep', async (ms: number) => {
+        assert.equal(sandbox.db.queries.length, 0, 'the players lock is not held while waiting');
+        waits.push(ms);
+      });
+      sandbox.setState('holdPlayersWriteLock', async () => {
+        throw new Error('stop here');
+      });
+      await sandbox.backend.executeFillInOrder().catch(() => undefined);
+    });
+    return waits;
+  }
+
+  it('waits until 10 minutes after the reset before it reads anything', async () => {
+    assert.deepEqual(await waitBefore(PARIS_MIDNIGHT + 2 * 60_000), [8 * 60_000]);
+  });
+
+  it('does not wait at any other hour', async () => {
+    for (const minutes of [-10, 10, 62]) assert.deepEqual(await waitBefore(PARIS_MIDNIGHT + minutes * 60_000), []);
   });
 });

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSy
 import { join, resolve } from 'node:path';
 import { HttpResult } from './http';
 
-export type SnapshotMode = 'full' | 'shape' | 'fields' | 'none';
+export type SnapshotMode = 'full' | 'shape' | 'fields' | 'external' | 'none';
 
 const INSTRUMENTATION_FIELDS = new Set(['duration', 'diffs', 'generated_at']);
 
@@ -53,6 +53,10 @@ function countsAreStable(mode: SnapshotMode): boolean {
 export function digestOf(res: HttpResult, mode: SnapshotMode): Digest {
   const contentType = String(res.headers['content-type'] ?? '').split(';')[0].trim();
   const bytes = (res.raw ?? '').length;
+  if (mode === 'external') {
+    const kind = Array.isArray(res.body) ? 'array' : res.body && typeof res.body === 'object' ? 'object' : 'text';
+    return { status: res.status, contentType, kind, bytes: 0 };
+  }
   const base = { status: res.status, contentType, bytes: countsAreStable(mode) ? bytes : 0 };
 
   if (!contentType.includes('json') || res.body === undefined || res.body === null) {
@@ -96,6 +100,11 @@ export function digestOf(res: HttpResult, mode: SnapshotMode): Digest {
   return { ...base, kind: 'empty', hash };
 }
 
+// Only 'fields' records no count: its window empties once the frozen fixture is older than it
+function rollingWindowEmptied(before: Digest, after: Digest): boolean {
+  return before.count === undefined && after.count === undefined && after.rowKeys === undefined;
+}
+
 export function compare(before: Digest, after: Digest): string | undefined {
   if (before.status !== after.status) return `status ${before.status} -> ${after.status}`;
   if (before.contentType !== after.contentType) return `content-type ${before.contentType} -> ${after.contentType}`;
@@ -113,7 +122,7 @@ export function compare(before: Digest, after: Digest): string | undefined {
   };
   const envelope = keyDiff('envelope', before.keys, after.keys);
   if (envelope) return envelope;
-  const row = keyDiff('row fields', before.rowKeys, after.rowKeys);
+  const row = rollingWindowEmptied(before, after) ? undefined : keyDiff('row fields', before.rowKeys, after.rowKeys);
   if (row) return row;
 
   if (before.hash !== after.hash) {

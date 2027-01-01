@@ -74,7 +74,7 @@ export function summarizeAttacks(attacks: DungeonAttack[], periodDays: number, n
   return {
     total: attacks.length,
     averagePerDay: attacks.length / coveredDays,
-    activeDays: activeDays.size,
+    activeDays: Math.min(activeDays.size, coveredDays),
     coveredDays,
     lastAttackAt: attacks[0]?.attackedAt ?? null,
     realmCounts,

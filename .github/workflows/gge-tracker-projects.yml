@@ -2,11 +2,19 @@ name: gge-tracker Projects CI
 
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "feature/**" ]
+  push:
+    branches: [ "feature/**" ]
   workflow_dispatch:
 
 permissions:
+  contents: read
   pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # ---------------------------
   # Backend CI
@@ -17,7 +25,7 @@ jobs:
       run:
         working-directory: gge-tracker-backend-api
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Detect backend changes
         id: changes
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -25,22 +33,24 @@ jobs:
           filters: |
             backend:
               - 'gge-tracker-backend-api/**'
-      - name: Skip if no backend changes
-        if: steps.changes.outputs.backend != 'true'
-        run: echo "No backend changes detected, skipping backend job." && exit 0
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        if: steps.changes.outputs.backend == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
       - name: Install dependencies
+        if: steps.changes.outputs.backend == 'true'
         run: npm ci --ignore-scripts
       - name: Lint
+        if: steps.changes.outputs.backend == 'true'
         run: npm run lint
       - name: Build TypeScript + Swagger
+        if: steps.changes.outputs.backend == 'true'
         run: |
           node_modules/.bin/tsc
           node_modules/.bin/swagger-jsdoc -d ./src/documentation.js
       - name: Docker Build (check only)
+        if: steps.changes.outputs.backend == 'true'
         run: docker build --target build -t backend-check -f Dockerfile.prod .
   # ---------------------------
   # Frontend CI
@@ -51,7 +61,7 @@ jobs:
       run:
         working-directory: gge-tracker-frontend
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Detect frontend changes
         id: changes
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -59,20 +69,22 @@ jobs:
           filters: |
             frontend:
               - 'gge-tracker-frontend/**'
-      - name: Skip if no frontend changes
-        if: steps.changes.outputs.frontend != 'true'
-        run: echo "No frontend changes detected, skipping frontend job." && exit 0
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        if: steps.changes.outputs.frontend == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
       - name: Install dependencies
+        if: steps.changes.outputs.frontend == 'true'
         run: npm ci --ignore-scripts
       - name: Lint
+        if: steps.changes.outputs.frontend == 'true'
         run: npm run lint
       - name: Angular Build
+        if: steps.changes.outputs.frontend == 'true'
         run: npm run build -- --output-path=dist --configuration=production
       - name: Docker Build
+        if: steps.changes.outputs.frontend == 'true'
         run: docker build --target build -t frontend-check .
   # ---------------------------
   # Fresh clone: the README installation, then the API harness against the fixture
@@ -80,7 +92,7 @@ jobs:
   gge_tracker_fresh_clone:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Detect stack changes
         id: changes
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -95,12 +107,17 @@ jobs:
               - 'gge-tracker-tools/dev-setup.sh'
       - name: Setup Node.js
         if: steps.changes.outputs.stack == 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
       - name: Prepare the clone
         if: steps.changes.outputs.stack == 'true'
         run: ./gge-tracker-tools/dev-setup.sh
+      # Before the containers start: their node_modules volume would create the folder as root
+      - name: Install the harness
+        if: steps.changes.outputs.stack == 'true'
+        working-directory: gge-tracker-backend-api
+        run: npm ci --ignore-scripts
       - name: Let the backend container write to the checkout
         if: steps.changes.outputs.stack == 'true'
         run: chmod -R a+rwX gge-tracker-backend-api
@@ -114,8 +131,10 @@ jobs:
         if: steps.changes.outputs.stack == 'true'
         run: |
           docker compose up -d --build backend-express-rest-api-mocked
+          answers() { [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'gge-server: FR1' "http://localhost:3002/api/v1$1")" = 200 ]; }
+          # The first /assets/items call of a fresh clone downloads the game files
           for attempt in $(seq 1 90); do
-            [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'gge-server: FR1' http://localhost:3002/api/v1/players)" = 200 ] && exit 0
+            answers /players && answers /assets/items && exit 0
             sleep 2
           done
           docker logs backend-container-mocked
@@ -127,7 +146,6 @@ jobs:
           TEST_API_BASE_URL: http://localhost:3002/api/v1
           TEST_TRACE_FAILURES: '1'
         run: |
-          npm ci --ignore-scripts
           npx ts-node --project tests/tsconfig.json tests/run.ts openapi coverage functional semantic oracle dungeons snapshot
       - name: Backend logs on failure
         if: failure() && steps.changes.outputs.stack == 'true'

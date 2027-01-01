@@ -5,6 +5,7 @@ import { ApiHelper } from '../helper/api-helper';
 import { DEFAULT_LOOT_RESET, lootWeekEnd } from '../helper/loot-reset';
 import { qNumber } from '../helper/parse-query';
 import { NodeClickHouseClient } from '@clickhouse/client/dist/client';
+import { ProfilePopularity } from '../services/profile-popularity';
 
 interface PlayerStatisticsOptions {
   events: string[] | null;
@@ -322,10 +323,12 @@ export abstract class ApiStatistics implements ApiHelper {
        * --------------------------------- */
       const language = ApiHelper.ggeTrackerManager.getServerNameFromRequestId(playerId);
       const cacheVersion = (await ApiHelper.redisClient.get(`fill-version:${language}`)) || '1';
-      const cacheKey = `statistics:players:${language}:${cacheVersion}:${playerId}:summary`;
+      const liveVersion = await ApiHelper.getLiveAwareVersion(ApiHelper.redisClient, language);
+      const cacheKey = `statistics:players:${language}:${liveVersion}:${playerId}:summary`;
+      const popularity = ProfilePopularity.levelOf(playerId);
       const cachedData = await ApiHelper.redisClient.get(cacheKey);
       if (cachedData) {
-        response.status(ApiHelper.HTTP_OK).send(JSON.parse(cachedData));
+        response.status(ApiHelper.HTTP_OK).send({ ...JSON.parse(cachedData), popularity });
         return;
       }
 
@@ -373,7 +376,7 @@ export abstract class ApiStatistics implements ApiHelper {
         loot_reset: ApiHelper.ggeTrackerManager.getServerLootResetInfoByCode(code),
       };
       void ApiHelper.updateCache(cacheKey, data);
-      response.status(ApiHelper.HTTP_OK).send(data);
+      response.status(ApiHelper.HTTP_OK).send({ ...data, popularity });
     } catch (error) {
       const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);
       response.status(code).send({ error: message });
@@ -722,12 +725,12 @@ export abstract class ApiStatistics implements ApiHelper {
         LIMIT 1;
       `;
       const query_global_rank = `
-        SELECT
-          global_rank
-        FROM global_ranking
-        WHERE id = $1
-        AND region = $2
-        LIMIT 1;
+        SELECT (
+          SELECT COUNT(*) + 1 FROM global_players other WHERE other.might_current > player.might_current
+        ) AS global_rank
+        FROM global_players player
+        WHERE player.id = $1
+        AND player.region = $2;
       `;
 
       /* ---------------------------------

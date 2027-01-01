@@ -1,7 +1,15 @@
 **/node_modules
 **/logs/*.log
-connect.sh
 tmp/
-.env
-docs/
 /backups/
+
+# Secrets and per-machine configuration
+.env
+.env.*
+!.env.example
+*.local.yml
+*.local.yaml
+*.bak-*
+*.age
+
+docs/

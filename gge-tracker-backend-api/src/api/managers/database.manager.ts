@@ -37,7 +37,7 @@ export class DatabaseManager {
    * @returns A new instance of `pg.Pool` configured with the provided database name and environment variables for connection details
    */
   protected createPostgresPool(databaseName: string): pg.Pool {
-    return new pg.Pool({
+    const pool = new pg.Pool({
       host: process.env.POSTGRES_HOST,
       user: process.env.POSTGRES_USER,
       password: process.env.POSTGRES_PASSWORD,
@@ -48,6 +48,10 @@ export class DatabaseManager {
       connectionTimeoutMillis: 10 * 1000,
       keepAlive: true,
     });
+    pool.on('error', (error) => {
+      console.warn(`[DB] Idle PostgreSQL client of ${databaseName} discarded:`, error.message);
+    });
+    return pool;
   }
 
   /**

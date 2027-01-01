@@ -1,19 +1,19 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
 import {
+  GLOBAL_GAMES,
   GlobalRangeField,
   GlobalRankingFiltersComponent,
 } from '@ggetracker-components/global-ranking-filters/global-ranking-filters.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
 import { TableComponent } from '@ggetracker-components/table/table.component';
 import { ApiGlobalPlayer, ErrorType } from '@ggetracker-interfaces/empire-ranking';
+import { CountdownPipe } from '@ggetracker-pipes/countdown.pipe';
 import { FormatNumberPipe } from '@ggetracker-pipes/format-number.pipe';
 import { ServerService } from '@ggetracker-services/server.service';
 import { TranslatePipe } from '@ngx-translate/core';
-
-type GlobalGame = 'all' | 'ep' | 'e4k';
 
 @Component({
   selector: 'app-global-players',
@@ -22,6 +22,7 @@ type GlobalGame = 'all' | 'ep' | 'e4k';
   imports: [
     NgClass,
     DatePipe,
+    CountdownPipe,
     RouterLink,
     TranslatePipe,
     FormatNumberPipe,
@@ -35,11 +36,7 @@ type GlobalGame = 'all' | 'ep' | 'e4k';
 export class GlobalPlayersComponent extends GenericComponent implements OnInit {
   private static readonly DEFAULT_SORT = 'might_current';
   private static readonly PAGE_SIZE = 12;
-  public readonly games: { value: GlobalGame; label: string; icon?: string }[] = [
-    { value: 'all', label: 'Tous' },
-    { value: 'ep', label: 'Empire', icon: 'fa-solid fa-desktop' },
-    { value: 'e4k', label: 'E4K', icon: 'fa-solid fa-mobile-screen-button' },
-  ];
+  public readonly loaded = output<void>();
   public readonly filterFields: GlobalRangeField[] = [
     {
       icon: '/assets/pp1.png',
@@ -84,9 +81,7 @@ export class GlobalPlayersComponent extends GenericComponent implements OnInit {
   public players: ApiGlobalPlayer[] = [];
   public page = 1;
   public maxPage = 1;
-  public playerCount = 0;
   public search = '';
-  public game: GlobalGame = 'all';
   public rangeFilters: Record<string, string> = {};
   public filterBadge: Record<string, string | boolean> = { isFiltered: true };
   public sort = GlobalPlayersComponent.DEFAULT_SORT;
@@ -99,7 +94,6 @@ export class GlobalPlayersComponent extends GenericComponent implements OnInit {
     const parameters = this.route.snapshot.queryParams;
     this.page = Number(parameters['page']) || 1;
     this.search = parameters['name'] ?? '';
-    this.game = this.games.some((game) => game.value === parameters['game']) ? parameters['game'] : 'all';
     if (this.headers.some((header) => header[0] === parameters['sort'] && !header[3])) {
       this.sort = parameters['sort'];
     }
@@ -110,13 +104,6 @@ export class GlobalPlayersComponent extends GenericComponent implements OnInit {
 
   public rankOf(index: number): number {
     return (this.page - 1) * GlobalPlayersComponent.PAGE_SIZE + index + 1;
-  }
-
-  public async selectGame(game: GlobalGame): Promise<void> {
-    if (this.isInLoading || this.game === game) return;
-    this.game = game;
-    this.page = 1;
-    await this.load();
   }
 
   public async applyRangeFilters(filters: Record<string, string>): Promise<void> {
@@ -161,7 +148,7 @@ export class GlobalPlayersComponent extends GenericComponent implements OnInit {
       'Players',
       headers,
       rows,
-      `players_global_${this.game}_page_${this.page}_${new Date().toISOString()}.xlsx`,
+      `players_global_${this.rangeFilters['game'] ?? 'all'}_page_${this.page}_${new Date().toISOString()}.xlsx`,
     );
   }
 
@@ -204,18 +191,17 @@ export class GlobalPlayersComponent extends GenericComponent implements OnInit {
     if (!response.success) {
       this.toastService.add(ErrorType.ERROR_OCCURRED, 5000);
       this.cdr.detectChanges();
+      this.loaded.emit();
       return;
     }
     const { players, pagination } = response.data;
     this.players = players;
     this.maxPage = Math.max(pagination.total_pages, 1);
-    this.playerCount = pagination.total_items_count;
     if (this.page > this.maxPage) this.page = this.maxPage;
     void this.updateGenericParamsInUrl(
       {
         page: this.page,
         name: this.search,
-        game: this.game,
         sort: this.sort,
         order: this.reverse ? 'desc' : 'asc',
         ...this.rangeFilterParams(),
@@ -223,19 +209,18 @@ export class GlobalPlayersComponent extends GenericComponent implements OnInit {
       {
         page: 1,
         name: '',
-        game: 'all',
         sort: GlobalPlayersComponent.DEFAULT_SORT,
         order: 'desc',
         ...this.rangeFilterDefaults(),
       },
     );
     this.cdr.detectChanges();
+    this.loaded.emit();
   }
 
   private filters(): Record<string, string> {
     const filters: Record<string, string> = { ...this.rangeFilters };
     if (this.search) filters['playerName'] = this.search;
-    if (this.game !== 'all') filters['game'] = this.game;
     return filters;
   }
 
@@ -249,6 +234,7 @@ export class GlobalPlayersComponent extends GenericComponent implements OnInit {
     for (const key of this.rangeFilterKeys()) {
       if (parameters[key]) filters[key] = String(parameters[key]);
     }
+    if (!GLOBAL_GAMES.some((game) => game.value === filters['game'])) delete filters['game'];
     return filters;
   }
 
@@ -261,6 +247,6 @@ export class GlobalPlayersComponent extends GenericComponent implements OnInit {
   }
 
   private rangeFilterKeys(): string[] {
-    return this.filterFields.flatMap((field) => [field.min.key, field.max.key]);
+    return ['game', ...this.filterFields.flatMap((field) => [field.min.key, field.max.key])];
   }
 }

@@ -5,6 +5,8 @@ import { LocalStorageService } from './local-storage.service';
 import { environment } from 'environments/environment';
 import { stripTrailingDigits } from './text-format.utilities';
 
+export type ServerKind = 'ep' | 'e4k' | 'partner';
+
 export interface ServerEntry {
   enabled: boolean;
   storm: boolean;
@@ -12,6 +14,11 @@ export interface ServerEntry {
   advancedCastle: boolean;
   ggeServerName: string;
   name: string;
+  kind: ServerKind;
+  country: string;
+  label: string;
+  code: string;
+  shortCode: string;
   flagUrl?: string;
 }
 
@@ -26,6 +33,8 @@ export interface ServerEntry {
   providedIn: 'root',
 })
 export class ServerService {
+  private static readonly RECENT_SERVERS_KEY = 'recentServers';
+  private static readonly MAX_RECENT_SERVERS = 4;
   public currentServer?: ServerEntry;
   public xmlServers: ServerEntry[] = [];
 
@@ -123,6 +132,7 @@ export class ServerService {
   private readonly localStorage = inject(LocalStorageService);
 
   public changeServer(server: string): void {
+    this.rememberRecentServer(server);
     this.localStorage.setItem('server', server);
     globalThis.location.reload();
   }
@@ -143,6 +153,12 @@ export class ServerService {
 
   public get servers(): string[] {
     return this.xmlServers.filter((s) => s.enabled).map((s) => s.name);
+  }
+
+  public get recentServers(): ServerEntry[] {
+    return this.readRecentServerNames()
+      .map((name) => this.xmlServers.find((s) => s.name === name && s.enabled))
+      .filter((s): s is ServerEntry => s !== undefined);
   }
 
   public get mappedServersToGgeServerName(): Record<string, string> {
@@ -172,6 +188,28 @@ export class ServerService {
     }
   }
 
+  public forgetRecentServer(server: string): void {
+    const recent = this.readRecentServerNames().filter((name) => name !== server);
+    this.localStorage.setItem(ServerService.RECENT_SERVERS_KEY, JSON.stringify(recent));
+  }
+
+  private rememberRecentServer(server: string): void {
+    const names = [server, this.currentServer?.name, ...this.readRecentServerNames()].filter(
+      (name): name is string => !!name,
+    );
+    const recent = [...new Set(names)].slice(0, ServerService.MAX_RECENT_SERVERS);
+    this.localStorage.setItem(ServerService.RECENT_SERVERS_KEY, JSON.stringify(recent));
+  }
+
+  private readRecentServerNames(): string[] {
+    try {
+      const parsed: unknown = JSON.parse(this.localStorage.getItem(ServerService.RECENT_SERVERS_KEY) ?? '[]');
+      return Array.isArray(parsed) ? parsed.filter((name): name is string => typeof name === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
   private parseServers(xml: string): ServerEntry[] {
     const document = new DOMParser().parseFromString(xml, 'application/xml');
     const parserError = document.querySelector('parsererror');
@@ -187,7 +225,8 @@ export class ServerService {
       const advancedCastle = node.querySelector('advanced-castle')?.textContent?.trim() === 'true';
       const ggeServerName = node.querySelector('gge-server-name')?.textContent?.trim() ?? '';
       const name = node.querySelector('name')?.textContent?.trim() ?? '';
-      const flagUrl = this.getFlagUrl(name);
+      const kind = this.readKind(node, name);
+      const code = name.replaceAll('_', ' ');
       return {
         enabled,
         storm,
@@ -195,8 +234,20 @@ export class ServerService {
         advancedCastle,
         ggeServerName,
         name,
-        flagUrl,
+        kind,
+        country: node.querySelector('country')?.textContent?.trim() ?? '',
+        label: ggeServerName.replace(/^Empire Four Kingdoms - /, '') || code,
+        code,
+        shortCode: code.replace(/^(E4K|PARTNER) /, ''),
+        flagUrl: this.getFlagUrl(name),
       };
     });
+  }
+
+  private readKind(node: Element, name: string): ServerKind {
+    const kind = node.querySelector('kind')?.textContent?.trim();
+    if (kind === 'ep' || kind === 'e4k' || kind === 'partner') return kind;
+    if (name.startsWith('E4K_')) return 'e4k';
+    return name.startsWith('PARTNER') ? 'partner' : 'ep';
   }
 }

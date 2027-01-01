@@ -1,8 +1,15 @@
-<app-layered-scene scene="fortresses" class="dungeon-scene" />
+<app-layered-scene
+  scene="fortresses"
+  class="dungeon-scene"
+/>
 <div class="container my-3 dungeons">
   <header class="dungeon-hero">
     <h1>{{ 'Forteresses' | translate }}</h1>
   </header>
+  <app-guide-videos
+    class="mb-3"
+    [topics]="['fortresses']"
+  />
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
       <div class="search container-fluid mb-2">
@@ -26,14 +33,31 @@
             }
             }
           </div>
-          <app-view-switch [view]="view" (viewChange)="setView($event)" />
+          @if (isServerAllowed) {
+          <button type="button" class="dungeon-attackers-btn" data-bs-toggle="modal" data-bs-target="#dungeonHistoryModal"
+            [title]="'Attaquants récents' | translate" [attr.aria-label]="'Attaquants récents' | translate"
+            (click)="openAttackers()">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+            <span>{{ 'Attaquants récents' | translate }}</span>
+          </button>
+          }
+          <app-view-switch
+            [view]="view"
+            (viewChange)="setView($event)"
+          />
         </div>
         @if (view === 'list') {
         <div class="dungeon-toolbar">
           <div class="dungeon-toolbar__search">
-            <app-search-bar [attrListInput]="[]" [searchInput]="filterByPlayerName"
-              (searchEmitter)="filterByPlayerName = $event" [inputType]="'string'" [name]="'player-name'"
-              [placeholderInput]="'Nom du joueur' | translate" [hasContent]="true">
+            <app-search-bar
+              [attrListInput]="[]"
+              [searchInput]="filterByPlayerName"
+              (searchEmitter)="filterByPlayerName = $event"
+              [inputType]="'string'"
+              [name]="'player-name'"
+              [placeholderInput]="'Nom du joueur' | translate"
+              [hasContent]="true"
+            >
               {{ 'Pseudonyme' | translate }}
             </app-search-bar>
             <button class="dungeon-icon-btn dungeon-icon-btn--accent" [title]="'Rechercher' | translate"
@@ -52,9 +76,12 @@
           <div class="dungeon-toolbar__group">
             @if (displayedStates && displayedStates.length > 0) {
             <div class="dungeon-toolbar__select">
-              <app-select [items]="displayedStates" [name]="'dungeon-state'"
+              <app-select
+                [items]="displayedStates"
+                [name]="'dungeon-state'"
                 [selectedItem]="filterByAttackCooldown ? filterByAttackCooldown.toString() : '0'"
-                (selectEmitter)="changeState($event)"></app-select>
+                (selectEmitter)="changeState($event)"
+              ></app-select>
             </div>
             }
             <button class="dungeon-btn" data-bs-toggle="modal" data-bs-target="#sortModal"
@@ -78,33 +105,51 @@
         </div>
         }
         @if (serverService.currentServer && !allowedServers.includes(serverService.currentServer.name)) {
-        <app-server-unavailable-notice class="my-2" [server]="serverService.currentServer.name" />
+        <app-server-unavailable-notice
+          class="my-2"
+          [server]="serverService.currentServer.name"
+        />
         }
         @if (view === 'list' && dungeonsMeta && dungeonsMeta.last_scan_at) {
         <div class="dungeons-status">
           <i class="fa-solid fa-satellite-dish"></i>
-          <span>{{ 'Dernier scan' | translate | punctuation: ':' }} {{ dungeonsMeta.last_scan_at | date:'short' }}</span>
+          <span>{{ 'Dernier scan' | translate | punctuation: ':' }} <app-time-ago [at]="dungeonsMeta.last_scan_at" /></span>
         </div>
         }
         @if (view === 'map') {
           @if (isServerAllowed) {
-          <app-dungeon-map class="d-block mt-2" [kingdomId]="mapRealmId" [originPlayerName]="nearPlayerName"
-            [originX]="positionX" [originY]="positionY" [focusTarget]="mapFocus"
-            [lastScanAt]="dungeonsMeta?.last_scan_at ?? null" (originChange)="onMapOriginChange($event)"
-            (attackHistoryRequested)="openAttackHistory($event)" />
+          <app-dungeon-map
+            class="d-block mt-2"
+            [kingdomId]="mapRealmId"
+            [originPlayerName]="nearPlayerName"
+            [originX]="positionX"
+            [originY]="positionY"
+            [focusTarget]="mapFocus"
+            [lastScanAt]="dungeonsMeta?.last_scan_at ?? null"
+            (originChange)="onMapOriginChange($event)"
+            (attackHistoryRequested)="openAttackHistory($event)"
+          />
           }
         } @else {
         <div class="flex flex-col justify-between gap-6 mt-2">
-          <app-table [sort]="''" [reverse]="false" [isInLoading]="isInLoading" [maxPage]="maxPage!" [page]="page"
-            [search]="''" [headers]="headers" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()"
-            (nextPage)="nextPage()">
+          <app-table
+            [sort]="''"
+            [reverse]="false"
+            [isInLoading]="isInLoading"
+            [maxPage]="maxPage!"
+            [page]="page"
+            [search]="''"
+            [headers]="headers"
+            [columnWidths]="columnWidths"
+            (pageChange)="navigateTo($event)"
+          >
             @if (dungeons.length === 0 && !isInLoading) {
             <tr>
-              <td colspan="10" class="no-data">{{ 'Aucun résultat' | translate }}</td>
+              <td [attr.colspan]="columnWidths.length" class="no-data">{{ 'Aucun résultat' | translate }}</td>
             </tr>
             }
             @for (dungeon of dungeons; track dungeon) {
-            <tr [ngClass]="{'table-custom': isInCooldown(dungeon)}">
+            <tr class="dungeon-row" [ngClass]="{'table-custom': isInCooldown(dungeon), 'dungeon-row--attacked': isAttacked(dungeon)}">
               <td class="col-rank">
                 <span class="mobile-only">#</span>
                 {{ dungeon.rank }}
@@ -151,8 +196,8 @@
               <td class="col-stat">
                 <span class="cell-label">{{ 'Attaqué par' | translate }}</span>
                 @if (isInCooldown(dungeon)) {
-                <span>
-                  {{ dungeon.playerName }}
+                <span class="dungeon-attacker">
+                  <span class="dungeon-attacker__name" [title]="dungeon.playerName">{{ dungeon.playerName }}</span>
                   <button type="button" class="pointer modal-info button-reset"
                     [title]="'Cliquez pour plus d\'informations' | translate"
                     (click)="selectAttackHistoryPlayer(dungeon.playerId, dungeon.playerName)"
@@ -171,6 +216,15 @@
                 <span>{{ dungeon.availableDurationSeconds | duration }}</span>
                 } @else {
                 -
+                }
+              </td>
+              <td class="col-mark">
+                @if (isAttacked(dungeon) || !isInCooldown(dungeon)) {
+                <span class="cell-label">{{ 'Attaquée' | translate }}</span>
+                <app-attack-mark-toggle
+                  [attacked]="isAttacked(dungeon)"
+                  (toggled)="toggleAttacked(dungeon)"
+                />
                 }
               </td>
             </tr>
@@ -292,13 +346,36 @@
         <div class="modal-header">
           <h5 class="modal-title" id="dungeonHistoryModalLabel">
             <i class="fa-solid fa-clock-rotate-left"></i>
+            @if (historyPlayerId === null) {
+            <span class="text-truncate">{{ 'Attaquants récents' | translate }}</span>
+            } @else {
             <span class="text-truncate">{{ 'Historique des attaques' | translate }} - {{ selectedPlayerName }}</span>
+            }
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"
             [attr.aria-label]="'Fermer' | translate"></button>
         </div>
         <div class="modal-body">
-          <app-dungeon-attack-history [playerId]="historyPlayerId" (locate)="locateOnMap($event)" />
+          @if (attackersOpenCount > 0) {
+          <app-dungeon-attackers
+            [class.d-none]="historyPlayerId !== null"
+            [openCount]="attackersOpenCount"
+            [(period)]="attackPeriod"
+            (attackerSelected)="selectAttackHistoryPlayer(+$event.playerId, $event.playerName)"
+          />
+          }
+          @if (historyPlayerId !== null) {
+          <button type="button" class="dungeon-history-back" (click)="backToAttackers()">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span>{{ 'Attaquants récents' | translate }}</span>
+          </button>
+          }
+          <app-dungeon-attack-history
+            [class.d-none]="historyPlayerId === null"
+            [playerId]="historyPlayerId"
+            [(period)]="attackPeriod"
+            (locate)="locateOnMap($event)"
+          />
         </div>
       </div>
     </div>

@@ -10,7 +10,7 @@
 import { fromDiscord, maskedLink } from './discord-link';
 import { DiscordApiMessageBody } from './interfaces';
 import { GenericFetchAndSaveBackend } from './main';
-import { outerRealmsAnnouncement } from './outer-realms-announcement';
+import { OuterRealmsEdition, outerRealmsAnnouncement, readOuterRealmsEnd } from './outer-realms-announcement';
 import {
   OuterRealmsUniverse,
   outerRealmsGameOf,
@@ -159,23 +159,41 @@ async function notifyOuterRealmsEvent(
   }
 }
 
+async function readRunningEditionEnd(generic: GenericFetchAndSaveBackend, liveZone: string): Promise<number | null> {
+  try {
+    const response = await generic.fetchUrl(`${BASE_DOMAIN_URL}/${liveZone}/sei/null`, 'GET', null);
+    return readOuterRealmsEnd(response.data?.content, Date.now());
+  } catch (error) {
+    console.error('Unable to read when the Outer Realms event ends:', error);
+    return null;
+  }
+}
+
 async function announceNewOuterRealmsEvent(
   generic: GenericFetchAndSaveBackend,
   universe: OuterRealmsUniverse,
+  liveZone: string,
   scoringSystemType: 'collector' | 'might' | 'rankSwap' | null,
 ): Promise<void> {
-  const currentTSIDValue = await generic.getRedisValue(universe.temporaryServerIdKey);
-  const announcedTSIDValue = await generic.getRedisValue(universe.announcedTsidKey);
-  const decision = outerRealmsAnnouncement(currentTSIDValue, announcedTSIDValue);
-  console.log('Current TSID:', currentTSIDValue, '- last announced:', announcedTSIDValue, '- decision:', decision);
-  if (decision === 'none' || !currentTSIDValue) return;
+  const current: OuterRealmsEdition = {
+    tsid: await generic.getRedisValue(universe.temporaryServerIdKey),
+    endsAt: await readRunningEditionEnd(generic, liveZone),
+  };
+  const announced: OuterRealmsEdition = {
+    tsid: await generic.getRedisValue(universe.announcedTsidKey),
+    endsAt: Number(await generic.getRedisValue(universe.announcedEndKey)) || null,
+  };
+  const decision = outerRealmsAnnouncement(current, announced);
+  console.log('Current edition:', current, '- last announced:', announced, '- decision:', decision);
+  if (decision === 'none' || !current.tsid) return;
   const channelId = universe.eventsChannelId();
   if (decision === 'announce' && DISCORD_OR_API_URL && channelId) {
     if (!scoringSystemType) return;
     const posted = await notifyOuterRealmsEvent(generic, DISCORD_OR_API_URL, channelId, universe, scoringSystemType);
     if (!posted) return;
   }
-  await generic.setRedisValue(universe.announcedTsidKey, currentTSIDValue);
+  await generic.setRedisValue(universe.announcedTsidKey, current.tsid);
+  await generic.setRedisValue(universe.announcedEndKey, String(current.endsAt ?? ''));
 }
 
 async function createOuterRealmsInstance(): Promise<void> {
@@ -203,7 +221,7 @@ async function createOuterRealmsInstance(): Promise<void> {
       UNIVERSE.game,
     );
     console.log('Scoring system type detected:', scoringSystemType);
-    await announceNewOuterRealmsEvent(generic, UNIVERSE, scoringSystemType);
+    await announceNewOuterRealmsEvent(generic, UNIVERSE, liveZone, scoringSystemType);
   } catch (error) {
     console.error('Error fetching Empire API Realtime status:', error);
   }
@@ -238,6 +256,7 @@ function getDiscordApiMessageBody(
   const pageUrl = fromDiscord(`https://gge-tracker.com/live/outer-realms${outerRealmsLinkQuery(universe.game)}`);
   return {
     channelId,
+    publish: true,
     embeds: [
       {
         title: 'Outer Realms Notification',

@@ -37,8 +37,12 @@ import { LocalStorageService } from '@ggetracker-services/local-storage.service'
 import { RealmCastleLocatorService } from '@ggetracker-services/realm-castle-locator.service';
 import { ToastService } from '@ggetracker-services/toast.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideCircle, LucideCircleCheck } from '@ggetracker-components/icon/lucide-icons';
+import { AttackMarksService, AttackMarkTarget } from '@ggetracker-services/attack-marks.service';
 
 type DungeonState = 'ready' | 'soon' | 'cooldown';
+type DungeonCategory = DungeonState | 'marked';
 
 interface DungeonItem {
   id: string;
@@ -80,14 +84,16 @@ const REFRESH_MS = 120_000;
 const TICK_MS = 20_000;
 const NEAREST_LIMIT = 6;
 const DUNGEON_RADIUS = 4.2;
-const STATE_ORDER: DungeonState[] = ['ready', 'soon', 'cooldown'];
-const STATE_LABELS: Record<DungeonState, string> = {
+const CATEGORY_ORDER: DungeonCategory[] = ['ready', 'marked', 'soon', 'cooldown'];
+const CATEGORY_LABELS: Record<DungeonCategory, string> = {
   ready: 'Attaquable',
+  marked: 'Attaquée',
   soon: 'Bientôt attaquable (< 1h)',
   cooldown: 'En recharge',
 };
-const STATE_COLORS: Record<DungeonState, string> = {
+const CATEGORY_COLORS: Record<DungeonCategory, string> = {
   ready: REALM_MAP_STATE_COLORS.ready,
+  marked: '#3b82f6',
   soon: REALM_MAP_STATE_COLORS.soon,
   cooldown: REALM_MAP_STATE_COLORS.cooldown,
 };
@@ -95,7 +101,15 @@ const STATE_COLORS: Record<DungeonState, string> = {
 @Component({
   selector: 'app-dungeon-map',
   standalone: true,
-  imports: [RealmMapShellComponent, TranslatePipe, DecimalPipe, DatePipe, CooldownPipe, DurationPipe],
+  imports: [
+    RealmMapShellComponent,
+    TranslatePipe,
+    DecimalPipe,
+    DatePipe,
+    CooldownPipe,
+    DurationPipe,
+    LucideDynamicIcon,
+  ],
   templateUrl: './dungeon-map.component.html',
   styleUrls: ['../../../realm-map/realm-map-detail.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -112,6 +126,8 @@ export class DungeonMapComponent implements OnInit {
 
   public readonly rings = [50, 100, 200];
   public readonly extent = REALM_WORLD_EXTENT;
+  public readonly Circle = LucideCircle;
+  public readonly CircleCheck = LucideCircleCheck;
   public readonly dungeons = signal<DungeonItem[]>([]);
   public readonly loading = signal(false);
   public readonly selectedId = signal<string | null>(null);
@@ -134,6 +150,7 @@ export class DungeonMapComponent implements OnInit {
   private readonly shell = viewChild.required(RealmMapShellComponent);
   private readonly apiRestService = inject(ApiRestService);
   private readonly locator = inject(RealmCastleLocatorService);
+  private readonly attackMarks = inject(AttackMarksService);
   private readonly localStorage = inject(LocalStorageService);
   private readonly toastService = inject(ToastService);
   private readonly translateService = inject(TranslateService);
@@ -256,6 +273,14 @@ export class DungeonMapComponent implements OnInit {
     return wait <= SOON_MS ? 'soon' : 'cooldown';
   }
 
+  public isAttacked(dungeon: DungeonItem): boolean {
+    return this.attackMarks.isAttacked('dungeon', this.markTarget(dungeon));
+  }
+
+  public toggleAttacked(dungeon: DungeonItem): void {
+    this.attackMarks.toggle('dungeon', this.markTarget(dungeon));
+  }
+
   public distanceTo(dungeon: DungeonItem): number | null {
     const origin = this.origin();
     return origin ? this.wrappedDistance(dungeon, origin) : null;
@@ -265,6 +290,15 @@ export class DungeonMapComponent implements OnInit {
     if (dungeon.attackerId && dungeon.attackerName) {
       this.attackHistoryRequested.emit({ playerId: dungeon.attackerId, playerName: dungeon.attackerName });
     }
+  }
+
+  private categoryOf(dungeon: DungeonItem): DungeonCategory {
+    const state = this.stateOf(dungeon);
+    return state === 'ready' && this.isAttacked(dungeon) ? 'marked' : state;
+  }
+
+  private markTarget(dungeon: DungeonItem): AttackMarkTarget {
+    return { key: dungeon.id, availableAt: dungeon.availableAt };
   }
 
   private isAttackedByOrigin(dungeon: DungeonItem): boolean {
@@ -282,7 +316,7 @@ export class DungeonMapComponent implements OnInit {
   private focusOn(target: DungeonMapFocus): void {
     this.handledFocusId = target.id;
     const dungeon = this.dungeons().find((item) => item.id === target.id);
-    for (const key of ['dungeon', dungeon ? `dungeon:${this.stateOf(dungeon)}` : null]) {
+    for (const key of ['dungeon', dungeon ? `dungeon:${this.categoryOf(dungeon)}` : null]) {
       if (key && this.hidden().has(key)) this.toggleKey(key);
     }
     this.selectedId.set(target.id);
@@ -312,16 +346,16 @@ export class DungeonMapComponent implements OnInit {
     const highlightAttacked = !hidden.has('dungeon:attacked');
     const title = this.translate('Forteresse');
     return this.dungeons()
-      .filter((dungeon) => !hidden.has(`dungeon:${this.stateOf(dungeon)}`))
+      .filter((dungeon) => !hidden.has(`dungeon:${this.categoryOf(dungeon)}`))
       .map((dungeon): RealmMapPoint => {
-        const state = this.stateOf(dungeon);
+        const category = this.categoryOf(dungeon);
         return {
           id: dungeon.id,
           x: dungeon.x,
           y: dungeon.y,
           shape: 'circle',
-          color: STATE_COLORS[state],
-          emphasis: this.emphasisOf(state),
+          color: CATEGORY_COLORS[category],
+          emphasis: this.emphasisOf(category),
           radius: DUNGEON_RADIUS,
           highlighted: highlightAttacked && this.isAttackedByOrigin(dungeon),
           title,
@@ -333,19 +367,19 @@ export class DungeonMapComponent implements OnInit {
   private buildLegend(): RealmMapLegendGroup[] {
     this.languageTick();
     const hidden = this.hidden();
-    const counts = new Map<DungeonState, number>();
+    const counts = new Map<DungeonCategory, number>();
     this.dungeons().forEach((dungeon) => {
-      const state = this.stateOf(dungeon);
-      counts.set(state, (counts.get(state) ?? 0) + 1);
+      const category = this.categoryOf(dungeon);
+      counts.set(category, (counts.get(category) ?? 0) + 1);
     });
-    const items: RealmMapLegendItem[] = STATE_ORDER.filter((state) => counts.has(state)).map((state) => ({
-      key: `dungeon:${state}`,
-      label: this.translate(STATE_LABELS[state]),
-      color: STATE_COLORS[state],
+    const items: RealmMapLegendItem[] = CATEGORY_ORDER.filter((category) => counts.has(category)).map((category) => ({
+      key: `dungeon:${category}`,
+      label: this.translate(CATEGORY_LABELS[category]),
+      color: CATEGORY_COLORS[category],
       shape: 'circle',
-      emphasis: this.emphasisOf(state),
-      count: counts.get(state) ?? 0,
-      hidden: hidden.has(`dungeon:${state}`),
+      emphasis: this.emphasisOf(category),
+      count: counts.get(category) ?? 0,
+      hidden: hidden.has(`dungeon:${category}`),
     }));
     const attacked = this.dungeons().filter((dungeon) => this.isAttackedByOrigin(dungeon)).length;
     const origin = this.origin();
@@ -379,7 +413,7 @@ export class DungeonMapComponent implements OnInit {
     if (!origin || hidden.has('dungeon') || hidden.has('dungeon:ready')) return [];
     const icon = this.realm().icon;
     return this.dungeons()
-      .filter((dungeon) => this.stateOf(dungeon) === 'ready')
+      .filter((dungeon) => this.categoryOf(dungeon) === 'ready')
       .map((dungeon) => ({
         id: dungeon.id,
         x: dungeon.x,
@@ -387,20 +421,20 @@ export class DungeonMapComponent implements OnInit {
         label: `${dungeon.x} : ${dungeon.y}`,
         icon,
         distance: this.wrappedDistance(dungeon, origin),
-        color: STATE_COLORS.ready,
+        color: CATEGORY_COLORS.ready,
         shape: 'circle' as const,
       }))
       .sort((a, b) => a.distance - b.distance)
       .slice(0, NEAREST_LIMIT);
   }
 
-  private emphasisOf(state: DungeonState): RealmMapEmphasis {
-    return state === 'cooldown' ? 'faded' : 'solid';
+  private emphasisOf(category: DungeonCategory): RealmMapEmphasis {
+    return category === 'cooldown' ? 'faded' : 'solid';
   }
 
   private stateText(dungeon: DungeonItem): string {
     const state = this.stateOf(dungeon);
-    if (state === 'ready') return this.translate('Attaquable');
+    if (state === 'ready') return this.translate(this.isAttacked(dungeon) ? 'Attaquée' : 'Attaquable');
     const time = new Date(dungeon.availableAt).toLocaleTimeString(this.translateService.currentLang() ?? undefined, {
       hour: '2-digit',
       minute: '2-digit',

@@ -5,6 +5,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { XMLParser } from 'fast-xml-parser';
 import { LootReset, parseLootReset } from '../../src/api/helper/loot-reset';
+import { fromDotEnv } from './dotenv';
 
 export interface ServerEntry {
   key: string;
@@ -21,7 +22,9 @@ export interface ServerEntry {
   line: number;
 }
 
-const SERVERS_FILE = process.env.SERVERS_FILE || path.resolve(__dirname, '..', '..', 'config', 'servers.xml');
+const SERVERS_CONFIG_DIR =
+  process.env.SERVERS_CONFIG_DIR || fromDotEnv('SERVERS_CONFIG_DIR') || path.resolve(__dirname, '..', '..', 'config');
+const SERVERS_FILE = process.env.SERVERS_FILE || path.join(SERVERS_CONFIG_DIR, 'servers.xml');
 const API_CHANNEL = (process.env.API_CHANNEL || 'public').trim().toLowerCase();
 const parser = new XMLParser({ ignoreAttributes: true, parseTagValue: false, trimValues: true });
 const KINGDOM_FEATURES = ['advanced-castle', 'storm', 'fortress'];

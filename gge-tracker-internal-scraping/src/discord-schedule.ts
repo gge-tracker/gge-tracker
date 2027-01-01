@@ -29,7 +29,11 @@ export function scheduleDiscordPost(apiUrl: string, message: ScheduledMessage, l
   for (const embed of message.embeds) embed.timestamp = mark.toISOString();
   const post = waitUntil(mark)
     .then(() =>
-      axios.post(apiUrl, message, { headers: { 'Content-Type': 'application/json' }, timeout: SEND_TIMEOUT_MS }),
+      axios.post(
+        apiUrl,
+        { ...message, publish: true },
+        { headers: { 'Content-Type': 'application/json' }, timeout: SEND_TIMEOUT_MS },
+      ),
     )
     .then(() => Utils.logMessage(` [info] ${label} posted on Discord at ${mark.toISOString()}`))
     .catch((error: unknown) => Utils.logWarning(`Unable to post ${label} on Discord`, error))

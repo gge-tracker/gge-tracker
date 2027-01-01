@@ -1,0 +1,69 @@
+<app-block-title
+  [title]="gallery().title | gameLabel"
+  [count]="gallery().entries.length"
+  [hint]="(gallery().hint ?? '') | translate"
+/>
+<ul class="gallery">
+  @for (item of shown(); track $index) {
+    <li>
+      <button
+        type="button"
+        class="tile"
+        [disabled]="!hasDetails(item)"
+        [attr.aria-expanded]="hasDetails(item) ? item === selected() : null"
+        (click)="toggle(item)">
+        <span class="picture">
+          @if (item.frame && !item.look) {
+            <app-build-item-box
+              class="is-large"
+              [art]="item.art"
+              [frame]="item.frame"
+            />
+          } @else {
+            <app-game-art
+              [art]="item.look ?? item.art"
+              [name]="item.name"
+            />
+            @if (item.frame) {
+              <app-build-item-box
+                [art]="item.art"
+                [frame]="item.frame"
+              />
+            }
+          }
+        </span>
+        <span class="item-name">{{ item.name }}</span>
+        @if (item.note) {
+          <span class="item-note">{{ item.note | gameLabel }}</span>
+        }
+        @if (item.lead) {
+          <span class="item-lead">{{ item.lead }}</span>
+        }
+        @if (moreEffects(item); as count) {
+          <span class="item-more">{{ 'gameUpdates.moreEffects' | translate: { count } }}</span>
+        }
+      </button>
+    </li>
+    @if (item === selected()) {
+      <li class="details">
+        <app-item-details
+          [item]="item"
+          (closed)="selected.set(null)"
+        />
+      </li>
+    }
+  }
+  @if (hidden().length > 0) {
+    <li>
+      <button type="button" class="tile" (click)="isOpen.set(true)">
+        <span class="more-picture">
+          @for (item of hidden().slice(0, 4); track $index) {
+            <app-game-art [art]="item.look ?? item.art" />
+          }
+          <strong>+{{ hidden().length }}</strong>
+        </span>
+        <span class="item-name">{{ 'Tout afficher' | translate }}</span>
+      </button>
+    </li>
+  }
+</ul>

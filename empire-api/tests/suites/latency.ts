@@ -6,6 +6,7 @@ import { config } from '../config.js';
 import { MockGgeServer } from '../lib/mock-server.js';
 import { createEmpireSocket, disposeSocket, isConnected, waitFor } from '../lib/harness.js';
 import { GgeEmpireSocket } from '../../src/utils/ws/empire-socket.js';
+import { answerBudgetKey } from '../../src/utils/answer-budget-key.js';
 
 const FLOOR_MS = 1000;
 const CEILING_MS = 3000;
@@ -139,6 +140,21 @@ export async function runLatency(report: Report): Promise<void> {
       section.expect('every command that answered publishes its own budget', {
         ok: published.get('gaa') === nearby.answerBudgetMs('gaa') && published.get('hgh') === serverBudget,
         detail: [...published].map(([command, budget]) => `${command}=${budget}ms`).join(' '),
+      });
+
+      const stormTile = answerBudgetKey('gaa', { KID: 4, AX1: 594, AY1: 594, AX2: 694, AY2: 694 });
+      const stormQuarter = answerBudgetKey('gaa', { KID: 4, AX1: 594, AY1: 594, AX2: 644, AY2: 644 });
+      const dungeonCheck = answerBudgetKey('gaa', { KID: 1, AX1: 300, AY1: 300, AX2: 300, AY2: 300 });
+      for (let sample = 0; sample < 100; sample++) nearby.recordCommandAnswer(dungeonCheck, 5);
+      for (let sample = 0; sample < ANSWER_MIN_SAMPLES; sample++) nearby.recordCommandAnswer(stormTile, 700);
+      section.expect('a wide map area keeps its own budget, not the one of the one-tile checks', {
+        ok:
+          stormTile === 'gaa:wide' &&
+          stormQuarter === 'gaa:wide' &&
+          dungeonCheck === 'gaa' &&
+          answerBudgetKey('hgh', { LT: 6 }) === 'hgh' &&
+          nearby.answerBudgetMs(stormTile) === 2100,
+        detail: `tile=${stormTile} quarter=${stormQuarter} dungeon=${dungeonCheck} wide=${nearby.answerBudgetMs(stormTile)}ms`,
       });
     } finally {
       disposeSocket(nearby);

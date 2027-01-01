@@ -1,0 +1,61 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":semanticCommitTypeAll(chore)"],
+  "baseBranchPatterns": ["/^feature\\/dev-rc/"],
+  "timezone": "Europe/Paris",
+  "schedule": ["before 8am on monday"],
+  "prConcurrentLimit": 8,
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "vulnerabilityAlerts": { "labels": ["security"], "schedule": ["at any time"] },
+  "osvVulnerabilityAlerts": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Trivy binary, version and checksum together",
+      "managerFilePatterns": ["/^gge-tracker-tools/trivy\\.sh$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nTRIVY_VERSION=(?<currentValue>\\S+)\\nTRIVY_SHA256=(?<currentDigest>[a-f0-9]{64})"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Images built here, never published",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["frontend-angular", "backend-express-rest-api", "backend-express-rest-api-prod", "empire-api"],
+      "enabled": false
+    },
+    {
+      "description": "One pull request a week for every minor npm update",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "lockFileMaintenance"],
+      "groupName": "npm minor updates"
+    },
+    {
+      "description": "Rebuilt base images have no reliable release date, so they skip the 7 days",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "minimumReleaseAge": null,
+      "groupName": "docker image rebuilds"
+    },
+    {
+      "description": "A major starts only when ticked in the dependency dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Merging one of these recreates a database: always alone",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres", "clickhouse/clickhouse-server", "redis"],
+      "groupName": null,
+      "labels": ["database"]
+    },
+    {
+      "description": "ClickHouse LTS releases only",
+      "matchPackageNames": ["clickhouse/clickhouse-server"],
+      "allowedVersions": "/^\\d+\\.[38]\\./"
+    }
+  ]
+}

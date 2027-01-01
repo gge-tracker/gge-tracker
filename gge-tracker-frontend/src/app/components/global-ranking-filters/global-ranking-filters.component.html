@@ -8,6 +8,22 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" [attr.aria-label]="'Fermer' | translate"></button>
       </div>
       <div class="modal-body">
+        <div class="filter-switch-list game-switch">
+          <div class="filter-switch">
+            <span class="filter-switch-label">
+              <img src="/assets/tools/cartography.webp" alt="">{{ 'Serveur' | translate }}
+            </span>
+            <div class="filter-switch-options" role="radiogroup" [attr.aria-label]="'Serveur' | translate">
+              @for (option of gameOptions; track option.value) {
+                <input type="radio" class="filter-switch-input" [id]="modalId() + 'Game' + option.value"
+                  [name]="modalId() + 'Game'" [checked]="(values['game'] ?? '') === option.value"
+                  (change)="selectGame(option.value)">
+                <label class="filter-switch-option" [class.is-filter]="option.value !== ''"
+                  [for]="modalId() + 'Game' + option.value">{{ option.label | translate }}</label>
+              }
+            </div>
+          </div>
+        </div>
         <div class="filters-grid">
           @for (field of fields(); track field.min.key) {
             <app-modal-form-group class="compact">

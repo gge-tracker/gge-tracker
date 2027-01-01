@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PunctuationPipe } from '@ggetracker-pipes/punctuation.pipe';
 import { GameSwitchComponent } from '@ggetracker-components/game-switch/game-switch.component';
 import { EventGame } from '@ggetracker-services/event-game.utilities';
+import { PeriodOption, PeriodPickerComponent } from '@ggetracker-components/period-picker/period-picker.component';
 
 export interface TimelineEvent {
   event_id: number;
@@ -27,7 +28,7 @@ const hoursBetween = (from: string, to: string): number => Math.round((Date.pars
 @Component({
   selector: 'app-event-timeline',
   standalone: true,
-  imports: [PunctuationPipe, DatePipe, TranslatePipe, GameSwitchComponent],
+  imports: [PunctuationPipe, DatePipe, TranslatePipe, GameSwitchComponent, PeriodPickerComponent],
   templateUrl: './event-timeline.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './event-timeline.component.css',
@@ -86,6 +87,15 @@ export class EventTimelineComponent {
     return live && typical && typical > this.liveHour() ? Date.parse(live.start) + typical * HOUR_MS : null;
   });
 
+  public readonly editionOptions = computed<PeriodOption[]>(() =>
+    this.editions().map((edition) => ({
+      value: String(edition.id),
+      start: edition.start,
+      end: edition.end,
+      live: edition === this.liveEdition(),
+    })),
+  );
+
   public readonly selectedEdition = computed<Edition | null>(
     () => this.editions().find((edition) => edition.hours.includes(this.currentDate())) ?? null,
   );
@@ -108,10 +118,6 @@ export class EventTimelineComponent {
       const edition = this.selectedEdition();
       this.previewIndex.set(edition ? Math.max(0, edition.hours.indexOf(this.currentDate())) : 0);
     });
-  }
-
-  public isLive(edition: Edition): boolean {
-    return edition === this.liveEdition();
   }
 
   public selectEdition(id: string): void {

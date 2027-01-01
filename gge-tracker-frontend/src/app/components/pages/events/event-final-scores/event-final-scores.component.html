@@ -60,6 +60,8 @@
     }
   </section>
 
+  <app-guide-videos [topics]="[eventType()]" />
+
   @if (podium.length > 0) {
     <section class="fs-podium" [attr.aria-label]="'Podium' | translate">
       @for (place of podium; track place.player.rank) {
@@ -94,8 +96,13 @@
   }
 
   @if (mine; as me) {
-    <app-my-standing class="fs-mine" nameId="final-scores-my-name" [label]="'home.you' | translate" [name]="me.playerName"
-      [figures]="myFigures">
+    <app-my-standing
+      class="fs-mine"
+      nameId="final-scores-my-name"
+      [label]="'home.you' | translate"
+      [name]="me.playerName"
+      [figures]="myFigures"
+    >
       <img standingBadge [src]="serverService.getFlagUrl(me.server)" [alt]="me.server" height="28">
       <ng-container standingActions>
         <button type="button" class="fs-button" (click)="showMyRow()">
@@ -151,13 +158,25 @@
           </select>
         </label>
       </header>
-      <app-search-form [isInLoading]="isDataLoading" [formFilters]="null" [inputTip]="'Rechercher le joueur' | translate"
-        [searchTypes]="{ player: true, alliance: false }" (searchPlayer)="searchPlayer($event)">
+      <app-search-form
+        [isInLoading]="isDataLoading"
+        [formFilters]="null"
+        [inputTip]="'Rechercher le joueur' | translate"
+        [searchTypes]="{ player: true, alliance: false }"
+        (searchPlayer)="searchPlayer($event)"
+      >
       </app-search-form>
       <div class="fs-table" [class.is-loading]="isTableLoading">
-        <app-table [sort]="''" [reverse]="false" [isInLoading]="isDataLoading" [maxPage]="maxPage" [page]="page"
-          [search]="search" [headers]="tableHeaders" (navigateToPage)="changePage($event)"
-          (previousPage)="changePage(page - 1)" (nextPage)="changePage(page + 1)">
+        <app-table
+          [sort]="''"
+          [reverse]="false"
+          [isInLoading]="isDataLoading"
+          [maxPage]="maxPage"
+          [page]="page"
+          [search]="search"
+          [headers]="tableHeaders"
+          (pageChange)="changePage($event)"
+        >
           @if (players.length === 0 && !isDataLoading) {
             <tr>
               <td colspan="5" class="fs-empty">{{ 'Aucun joueur trouvé' | translate }}</td>

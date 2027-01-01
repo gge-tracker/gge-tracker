@@ -81,6 +81,7 @@ interface OfferCard {
   rewards: OfferReward[];
   isSpecial: boolean;
   isPurchased: boolean;
+  requiresPurchase: boolean;
   availability: OfferAvailabilityBadge | null;
 }
 
@@ -555,6 +556,7 @@ export class OffersComponent extends GenericComponent implements OnInit, AfterVi
       rewards,
       isSpecial: offer.special === true,
       isPurchased: offer.purchased === true,
+      requiresPurchase: offer.requirements?.includes('purchaseHistory') === true,
       availability: availability && this.buildAvailabilityBadge(availability),
     };
   }

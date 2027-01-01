@@ -1,0 +1,146 @@
+:host {
+  align-content: start;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  display: grid;
+  gap: 12px;
+  height: 100%;
+  padding: 14px;
+}
+
+.head {
+  align-items: start;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.head app-zoom-art {
+  --art-size: 84px;
+  --badge-opacity: 0;
+}
+
+.name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin: 2px 0 0;
+}
+
+.text {
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  margin: 3px 0 0;
+}
+
+.levels {
+  background: rgba(251, 191, 36, 0.14);
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+.levels::first-letter {
+  text-transform: uppercase;
+}
+
+.effects {
+  color: var(--better);
+  display: grid;
+  font-size: 0.86rem;
+  font-weight: 600;
+  gap: 3px;
+  line-height: 1.35;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stats {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  margin: 0;
+}
+
+.stat {
+  align-items: center;
+  background: rgba(11, 15, 18, 0.5);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  column-gap: 9px;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  padding: 7px 10px;
+}
+
+.stat.is-best {
+  background: rgba(251, 191, 36, 0.09);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.stat app-game-art,
+.stat i {
+  grid-row: 1 / 3;
+}
+
+.stat app-game-art {
+  --art-size: 28px;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.stat i {
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.stat dt {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 500;
+  hyphens: auto;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.stat dd {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.at-level {
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+@media (max-width: 575px) {
+  .head {
+    gap: 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .head app-zoom-art {
+    --art-size: 72px;
+  }
+
+  .levels {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: -6px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -10,6 +10,8 @@
   --offers-accent-hover: #f0cd6c;
   --offers-accent-ink: #2f2405;
   --offers-gem: #ff6f8b;
+  --offers-exclusive: #a596ff;
+  --offers-exclusive-ink: #160d3d;
   --offers-radius: 14px;
   --offers-radius-sm: 11px;
   --offers-body-h: 232px;
@@ -481,6 +483,19 @@
 .offer-badge--special {
   background: var(--offers-gem);
   color: #2a0510;
+}
+
+.offer-badge--exclusive {
+  align-items: center;
+  background: var(--offers-exclusive);
+  color: var(--offers-exclusive-ink);
+  cursor: help;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.offer-badge--exclusive i {
+  font-size: 0.62rem;
 }
 
 .offer-card__body {

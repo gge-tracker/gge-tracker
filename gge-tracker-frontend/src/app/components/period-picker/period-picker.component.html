@@ -1,0 +1,123 @@
+<div class="pp" [class.pp--open]="isOpen()" [class.pp--hour]="precision() === 'hour'" (keydown)="onKeydown($event)">
+  <span class="pp-label" [id]="id + '-label'">{{ label() }}</span>
+
+  <div class="pp-control">
+    @if (stepper()) {
+    <button type="button" class="pp-step" [disabled]="disabled() || !older()" (click)="step(older())"
+      [title]="'Précédent' | translate" [attr.aria-label]="label() + ' · ' + ('Précédent' | translate)">
+      <svg class="lucide" [lucideIcon]="ChevronLeft" [size]="16"></svg>
+    </button>
+    }
+
+    <button #trigger type="button" class="pp-trigger" role="combobox" aria-haspopup="listbox"
+      [disabled]="disabled() || options().length === 0" [attr.aria-expanded]="isOpen()"
+      [attr.aria-controls]="id + '-list'" [attr.aria-labelledby]="id + '-label ' + id + '-value'"
+      [attr.aria-activedescendant]="activeOptionId()" (click)="toggle()">
+      <span class="pp-icon" [class.pp-icon--live]="current()?.live" aria-hidden="true">
+        <svg class="lucide" [lucideIcon]="icon()" [size]="16"></svg>
+      </span>
+      <span class="pp-value" [id]="id + '-value'">
+        @if (current(); as selected) {
+        <span class="pp-value-main">
+          @switch (precision()) {
+          @case ('hour') {
+          <span class="pp-value-day">{{ selected.start | date: 'EEE d MMM' }}&ngsp;</span>
+          <strong class="pp-time">{{ selected.start | date: 'HH:mm' }}</strong>
+          }
+          @case ('day') {
+          {{ selected.start | date: 'EEE d MMM y' }}
+          }
+          @default {
+          {{ selected.start | date: 'd MMM' }}@if (selected.end) { – {{ selected.end | date: 'd MMM y' }}}
+          }
+          }
+        </span>
+        @if (selected.caption || (selected.live && precision() !== 'hour')) {
+        <span class="pp-value-sub">
+          @if (selected.live && precision() !== 'hour') {
+          <span class="pp-live">{{ 'En cours' | translate }}</span>
+          }
+          {{ selected.caption }}
+        </span>
+        }
+        } @else {
+        <span class="pp-value-main pp-value-empty">—</span>
+        }
+      </span>
+      <svg class="lucide pp-caret" [lucideIcon]="ChevronDown" [size]="16" aria-hidden="true"></svg>
+    </button>
+
+    @if (stepper()) {
+    <button type="button" class="pp-step" [disabled]="disabled() || !newer()" (click)="step(newer())"
+      [title]="'Suivant' | translate" [attr.aria-label]="label() + ' · ' + ('Suivant' | translate)">
+      <svg class="lucide" [lucideIcon]="ChevronRight" [size]="16"></svg>
+    </button>
+    }
+  </div>
+
+  @if (isOpen()) {
+  <div #list class="pp-panel" popover="manual" [id]="id + '-list'" role="listbox" [attr.aria-labelledby]="id + '-label'">
+    @for (group of groups(); track group.key) {
+    <div class="pp-group" role="group" [attr.aria-labelledby]="id + '-group-' + group.key">
+      <div class="pp-group-head" [id]="id + '-group-' + group.key">
+        @if (precision() === 'hour') {
+        @if (isToday(group.anchor)) {
+        {{ "Aujourd'hui" | translate }}
+        } @else {
+        {{ group.anchor | date: (isCurrentYear(group.anchor) ? 'EEEE d MMMM' : 'EEEE d MMMM y') }}
+        }
+        } @else {
+        {{ group.anchor | date: 'y' }}
+        }
+      </div>
+
+      @if (precision() === 'hour') {
+      <div class="pp-hours">
+        @for (option of group.options; track option.value) {
+        <div class="pp-hour" role="option" [id]="id + '-option-' + option.index"
+          [class.pp-hour--on]="option.value === value()" [class.pp-hour--active]="option.index === activeIndex()"
+          [attr.aria-selected]="option.value === value()" (mousemove)="activeIndex.set(option.index)"
+          (click)="pick(option.value)">
+          {{ option.start | date: 'HH:mm' }}
+          @if (option.live) {
+          <span class="pp-dot" aria-hidden="true"></span>
+          }
+        </div>
+        }
+      </div>
+      } @else {
+      @for (option of group.options; track option.value) {
+      <div class="pp-option" role="option" [id]="id + '-option-' + option.index"
+        [class.pp-option--on]="option.value === value()" [class.pp-option--active]="option.index === activeIndex()"
+        [attr.aria-selected]="option.value === value()" (mousemove)="activeIndex.set(option.index)"
+        (click)="pick(option.value)">
+        <span class="pp-leaf" aria-hidden="true">
+          <span class="pp-leaf-month">{{ option.start | date: 'MMM' }}</span>
+          <span class="pp-leaf-day">{{ option.start | date: 'd' }}</span>
+        </span>
+        <span class="pp-option-text">
+          <span class="pp-option-main">
+            @if (precision() === 'day') {
+            {{ option.start | date: 'EEEE d MMMM' }}
+            } @else {
+            {{ option.start | date: 'd MMM' }}@if (option.end) { – {{ option.end | date: 'd MMM' }}}
+            }
+          </span>
+          @if (option.caption || option.live) {
+          <span class="pp-option-sub">
+            @if (option.live) {
+            <span class="pp-live">{{ 'En cours' | translate }}</span>
+            }
+            {{ option.caption }}
+          </span>
+          }
+        </span>
+        <svg class="lucide pp-check" [lucideIcon]="Check" [size]="15" aria-hidden="true"></svg>
+      </div>
+      }
+      }
+    </div>
+    }
+  </div>
+  }
+</div>

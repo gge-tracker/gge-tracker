@@ -2,6 +2,7 @@ import * as express from 'express';
 import { ApiHelper } from '../helper/api-helper';
 import { HttpCache } from '../helper/http-cache';
 import { SeoHead } from '../helper/seo-head';
+import { GameUpdateReports } from '../services/game-update-reports';
 import { ApiEventThresholds } from './api-event-thresholds';
 import { ApiSeoReleaseNotes } from './api-seo-release-notes';
 
@@ -117,6 +118,11 @@ export abstract class ApiSeoPages implements ApiHelper {
       title: 'Release notes',
       description: 'The latest changes to GGE Tracker',
     },
+    '/game-updates': {
+      title: 'Goodgame Empire updates',
+      description:
+        'What every Goodgame Empire update changes, read from the game files: chest odds, costs, rewards, troops, equipment and new content',
+    },
     '/legal': {
       title: 'Legal notice',
       description: 'Legal notice and terms of use of gge-tracker.com',
@@ -136,13 +142,13 @@ export abstract class ApiSeoPages implements ApiHelper {
     'berimond-invasion': 'Berimond invasion',
   };
 
-  public static getPageHead(request: express.Request, response: express.Response): void {
+  public static async getPageHead(request: express.Request, response: express.Response): Promise<void> {
     try {
       const path = String(request.query.path ?? '');
-      const page = Object.hasOwn(this.PAGES, path) ? this.PAGES[path] : null;
+      const page = Object.hasOwn(this.PAGES, path) ? this.PAGES[path] : await this.gameUpdateHead(path);
       const event = path === '/event-thresholds' ? this.eventSlug(request.query.event) : null;
       const etag = HttpCache.etagFromCacheKey(
-        `seo-page:${page ? path : 'unknown'}:${event ?? ''}:${ApiSeoReleaseNotes.CONTENT_DIGEST}:${SeoHead.siteUrl()}:${SeoHead.apiUrl()}`,
+        `seo-page:${page ? `${path}:${page.title}` : 'unknown'}:${event ?? ''}:${ApiSeoReleaseNotes.CONTENT_DIGEST}:${SeoHead.siteUrl()}:${SeoHead.apiUrl()}`,
       );
       if (
         HttpCache.handleConditional(request, response, { etag, dataVersion: null, maxAgeSeconds: this.MAX_AGE_SECONDS })
@@ -157,6 +163,21 @@ export abstract class ApiSeoPages implements ApiHelper {
       response.status(code).send({ error: message });
       ApiHelper.logError(error, 'getSeoPageHead', request);
     }
+  }
+
+  private static async gameUpdateHead(path: string): Promise<PageHead | null> {
+    const version = /^\/game-updates\/([\d.]+)$/.exec(path)?.[1];
+    const update = version ? await GameUpdateReports.shared.find(version) : null;
+    if (!update) return null;
+    const changes = `${update.factCount} change${update.factCount === 1 ? '' : 's'}`;
+    const images =
+      update.imageCount > 0
+        ? ` and ${update.imageCount} new or updated image${update.imageCount === 1 ? '' : 's'}`
+        : '';
+    return {
+      title: `Goodgame Empire ${update.version}: ${update.headline}`,
+      description: `${changes}${images} found in version ${update.version} of the Goodgame Empire files. Unofficial, by the community`,
+    };
   }
 
   private static eventSlug(raw: unknown): string | null {

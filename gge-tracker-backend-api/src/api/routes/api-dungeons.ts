@@ -21,6 +21,7 @@ export abstract class ApiDungeons implements ApiHelper {
   };
   private static readonly SCAN_CACHE_TTL_SECONDS = 900;
   private static readonly META_CACHE_TTL_SECONDS = 60;
+  private static readonly ATTACK_HISTORY_CACHE_TTL_SECONDS = 300;
   private static readonly DEFAULT_PAGE_SIZE = 15;
   private static readonly MAX_PAGE_SIZE = 4000;
   private static readonly DEFAULT_PLAYER_HISTORY_DAYS = 30;
@@ -180,6 +181,73 @@ export abstract class ApiDungeons implements ApiHelper {
     }
   }
 
+  /**
+   * Returns every player who attacked a dungeon of the current server in the last days, latest attack first
+   */
+  public static async getDungeonAttackers(request: express.Request, response: express.Response): Promise<void> {
+    try {
+      if (!this.validateRequest(request, response)) return;
+      const lastDays = this.parseLastDays(request.query.lastDays);
+      if (lastDays === null) {
+        response.status(ApiHelper.HTTP_BAD_REQUEST).send({ error: RouteErrorMessagesEnum.InvalidLastDaysParameter });
+        return;
+      }
+
+      const cacheKey = `${request['language']}:dungeons:attackers:lastDays:${lastDays}`;
+      if (await this.serveCached(response, cacheKey)) return;
+
+      const rows = await this.executePgQuery(
+        request['pg_pool'] as pg.Pool,
+        `
+          WITH attackers AS (
+            SELECT
+              player_id,
+              COUNT(*)::int AS attack_count,
+              LEAST(COUNT(DISTINCT attacked_at::date), $1::int)::int AS active_days,
+              MAX(attacked_at) AS last_attack_at
+            FROM dungeons_history
+            WHERE attacked_at >= NOW() - make_interval(days => $1)
+            GROUP BY player_id
+          )
+          SELECT
+            P.id,
+            P.name,
+            P.level,
+            P.legendary_level,
+            P.might_current,
+            AL.name AS alliance_name,
+            A.attack_count,
+            A.active_days,
+            A.last_attack_at
+          FROM attackers A
+          JOIN players P ON P.id = A.player_id
+          LEFT JOIN alliances AL ON AL.id = P.alliance_id
+          ORDER BY A.last_attack_at DESC, P.id ASC
+        `,
+        [lastDays],
+        'getDungeonAttackers',
+        request,
+      );
+      const attackers = rows.map((row) => ({
+        player_id: ApiHelper.addCountryCode(row.id, request['code']),
+        player_name: row.name,
+        player_level: row.level,
+        player_legendary_level: row.legendary_level,
+        player_might: row.might_current,
+        alliance_name: row.alliance_name,
+        attack_count: row.attack_count,
+        active_days: row.active_days,
+        last_attack_at: row.last_attack_at,
+      }));
+      void ApiHelper.updateCache(cacheKey, { attackers }, this.ATTACK_HISTORY_CACHE_TTL_SECONDS);
+      response.status(ApiHelper.HTTP_OK).send({ attackers });
+    } catch (error) {
+      const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);
+      response.status(code).send({ error: message });
+      ApiHelper.logError(error, 'getDungeonAttackers', request);
+    }
+  }
+
   public static async getDungeonsByPlayer(request: express.Request, response: express.Response): Promise<void> {
     try {
       /* ---------------------------------
@@ -240,7 +308,7 @@ export abstract class ApiDungeons implements ApiHelper {
         position_y: result.position_y,
         attacked_at: result.attacked_at,
       }));
-      await ApiHelper.updateCache(cacheKey, { dungeons }, 3600);
+      await ApiHelper.updateCache(cacheKey, { dungeons }, this.ATTACK_HISTORY_CACHE_TTL_SECONDS);
       response.status(ApiHelper.HTTP_OK).send({ dungeons });
     } catch (error) {
       const { code, message } = ApiHelper.getHttpMessageResponse(ApiHelper.HTTP_INTERNAL_SERVER_ERROR);

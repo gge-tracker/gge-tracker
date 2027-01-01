@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.head {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.head app-zoom-art {
+  --art-size: 230px;
+}
+
+.name {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 1.4rem;
+  font-weight: 800;
+  gap: 6px 10px;
+  margin: 0;
+}
+
+.tag {
+  --tag: #cbd5e1;
+  background: color-mix(in srgb, var(--tag) 18%, transparent);
+  border-radius: 7px;
+  color: var(--tag);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+}
+
+.tag[data-rarity="legendary"] {
+  --tag: #ff8a3d;
+}
+
+.tag[data-rarity="epic"] {
+  --tag: #c79be6;
+}
+
+.tag[data-rarity="rare"] {
+  --tag: #93c46e;
+}
+
+.tag.is-enemy {
+  --tag: var(--worse);
+}
+
+.summary {
+  color: var(--ink-soft);
+  font-size: 0.98rem;
+  margin: 4px 0 0;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.stats div {
+  align-items: baseline;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  display: flex;
+  gap: 10px;
+  padding: 7px 13px;
+}
+
+.stats dt {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.stats dd {
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  margin: 0;
+}
+
+.quote {
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-style: italic;
+  margin: 14px 0 0;
+}
+
+.story {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  margin: 10px 0 0;
+}
+
+.part {
+  margin-top: 24px;
+}
+
+@media (max-width: 767px) {
+  .head {
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .head app-zoom-art {
+    --art-size: 170px;
+    justify-self: center;
+  }
+}

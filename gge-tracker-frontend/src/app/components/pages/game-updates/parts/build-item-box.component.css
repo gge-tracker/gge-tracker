@@ -1,0 +1,30 @@
+:host {
+  background: center / contain no-repeat;
+  display: block;
+  flex-shrink: 0;
+  height: var(--box-size, 64px);
+  position: relative;
+  width: var(--box-size, 64px);
+}
+
+img {
+  left: 50%;
+  max-height: 55%;
+  max-width: 55%;
+  position: absolute;
+  top: 55%;
+  transform: translate(-50%, -50%);
+}
+
+.level {
+  background: url("/assets/ci/level.png") center / cover;
+  bottom: 0;
+  color: #fff;
+  font-size: calc(var(--box-size, 64px) * 0.14);
+  height: calc(var(--box-size, 64px) * 0.27);
+  left: 0;
+  line-height: calc(var(--box-size, 64px) * 0.27);
+  position: absolute;
+  text-align: center;
+  width: calc(var(--box-size, 64px) * 0.27);
+}

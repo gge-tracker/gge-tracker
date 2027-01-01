@@ -1,0 +1,47 @@
+@if (pageCount() > 1) {
+  <nav class="pager" [class.compact]="variant() === 'compact'" [class.is-loading]="loading()"
+    [attr.aria-label]="'Pagination' | translate" [attr.aria-busy]="loading()">
+    <button type="button" class="pager-step" [disabled]="page() <= 1" (click)="go(page() - 1)"
+      [attr.aria-label]="'Précédent' | translate" [title]="'Précédent' | translate">
+      <svg [lucideIcon]="ChevronLeft" [size]="16" aria-hidden="true"></svg>
+    </button>
+
+    @if (variant() === 'compact') {
+      @if (editing() === 'indicator') {
+        <ng-container *ngTemplateOutlet="jump"></ng-container>
+      } @else {
+        <button type="button" class="pager-indicator" (click)="openJump('indicator')"
+          [attr.aria-label]="'Aller à la page' | translate" [title]="'Aller à la page' | translate">
+          {{ page() }} / {{ pageCount() }}
+        </button>
+      }
+    } @else {
+      <ol class="pager-pages">
+        @for (slot of slots(); track slot.kind === 'page' ? slot.page : slot.id) {
+          <li>
+            @if (slot.kind === 'page') {
+              <button type="button" class="pager-page" [class.active]="slot.page === page()"
+                [attr.aria-current]="slot.page === page() ? 'page' : null" (click)="go(slot.page)">{{ slot.page }}</button>
+            } @else if (editing() === slot.id) {
+              <ng-container *ngTemplateOutlet="jump"></ng-container>
+            } @else {
+              <button type="button" class="pager-page pager-gap" (click)="openJump(slot.id)"
+                [attr.aria-label]="'Aller à la page' | translate" [title]="'Aller à la page' | translate">…</button>
+            }
+          </li>
+        }
+      </ol>
+    }
+
+    <button type="button" class="pager-step" [disabled]="page() >= pageCount()" (click)="go(page() + 1)"
+      [attr.aria-label]="'Suivant' | translate" [title]="'Suivant' | translate">
+      <svg [lucideIcon]="ChevronRight" [size]="16" aria-hidden="true"></svg>
+    </button>
+  </nav>
+}
+
+<ng-template #jump>
+  <input #jumpInput class="pager-jump" type="number" inputmode="numeric" enterkeyhint="go" min="1"
+    [max]="pageCount()" [value]="page()" [attr.aria-label]="'Aller à la page' | translate"
+    (keydown.enter)="commitJump(jumpInput.value)" (keydown.escape)="cancelJump()" (blur)="cancelJump()">
+</ng-template>

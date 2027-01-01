@@ -23,6 +23,10 @@ export class ShareLinkComponent {
   public readonly isImageLoaded = signal(false);
   public readonly canShareNatively = typeof globalThis.navigator?.share === 'function';
 
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly toastService = inject(ToastService);
+  private readonly translateService = inject(TranslateService);
+
   public get pageUrl(): string {
     const origin = globalThis.location?.origin ?? 'https://gge-tracker.com';
     return `${origin}/${this.subject()}/${this.subjectId()}`;
@@ -31,10 +35,6 @@ export class ShareLinkComponent {
   public get imageUrl(): string {
     return `${ApiRestService.apiUrl}assets/og/${this.subject()}/${this.subjectId()}.jpg`;
   }
-
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private readonly toastService = inject(ToastService);
-  private readonly translateService = inject(TranslateService);
 
   public open(): void {
     this.isImageLoaded.set(false);

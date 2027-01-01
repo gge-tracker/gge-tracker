@@ -13,18 +13,20 @@ BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 SERVER="$1"
 
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
 . "$BASE_SCRIPT_DIR/scripts/lib/fill-pause.sh"
 
 fill_pause_active && exit 0
 
 load_server_config "$SERVER"
+load_scraper_env
 LOG_SUFFIX=$SERVER
 
 OUTER_REALMS_SERVER="ORREALTIME"
 load_server_config "$OUTER_REALMS_SERVER" TARGET_
 TARGET_LOG_SUFFIX="$OUTER_REALMS_SERVER"
 
-exec docker run --rm --init --network backend --env-file=$BASE_SCRIPT_DIR/.env \
+exec docker run --rm --init --network backend $SCRAPER_ENV_ARGS \
     --name ic-fetch-token-$SERVER \
     -e ID_SERVER=$ID_SERVER \
     -e PG_DB=$PG_DB \
@@ -37,5 +39,5 @@ exec docker run --rm --init --network backend --env-file=$BASE_SCRIPT_DIR/.env \
     -e TARGET_CLICKHOUSE_DB=$TARGET_CLICKHOUSE_DB \
     -e TARGET_LOG_SUFFIX=$TARGET_LOG_SUFFIX \
     -e TARGET_CONNECTION_LIMIT=$TARGET_CONNECTION_LIMIT \
-    --cpus="0.5" \
+    ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \
     gge-tracker-internal-scraping dist/outer-realms-token-scrapper.js

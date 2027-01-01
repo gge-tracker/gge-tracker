@@ -17,6 +17,7 @@ import {
   fieldDifferences,
   keyOf,
   normalizeDungeon,
+  readAttackers,
   readDungeonTruth,
   readPlayerAttacksWithDungeonJoin,
   readPlayerCooldowns,
@@ -635,7 +636,7 @@ async function checkUnsupportedServer(ctx: Context): Promise<void> {
     ctx.section.skip('a server without dungeons is refused', 'no enabled server without the fortress feature');
     return;
   }
-  for (const path of ['/dungeons?page=1', '/dungeons/meta']) {
+  for (const path of ['/dungeons?page=1', '/dungeons/meta', '/dungeons/attackers']) {
     const result = await request({ path, headers: { 'gge-server': unsupported.key } });
     judge(ctx.section, `${path} on ${unsupported.key}, which has no dungeons, is refused`, statusProblems(result, 400), '400', 'HTTP 400');
   }
@@ -721,6 +722,62 @@ async function checkPlayerHistory(ctx: Context): Promise<void> {
     const result = await playerHistory(id, lastDays);
     judge(ctx.section, `/dungeons/player: ${label}`, statusProblems(result, 400), '400 - lastDays is documented as 1 to 365', 'HTTP 400');
   }
+}
+
+function attackers(ctx: Context, lastDays?: number | string): Promise<HttpResult> {
+  return request({ path: '/dungeons/attackers' + queryString({ lastDays }), headers: ctx.seeds.serverHeader() });
+}
+
+async function attackerProblems(ctx: Context, result: HttpResult, lastDays: number): Promise<string[]> {
+  const rows: any[] = Array.isArray(result.body?.attackers) ? result.body.attackers : [];
+  const expected = await readAttackers(ctx.db, lastDays);
+  const signature = (...fields: unknown[]): string => fields.join('|');
+  const actual = new Set(
+    rows.map((row) => signature(row.player_id, row.player_name, row.alliance_name, row.attack_count, row.active_days, Date.parse(row.last_attack_at))),
+  );
+  const wanted = expected.map((a) => signature(`${a.id}${ctx.server.code}`, a.name, a.allianceName, a.attacks, a.activeDays, a.lastAttackMs));
+  const problems = [...statusProblems(result, 200), ...wanted.filter((row) => !actual.has(row)).map((row) => `missing ${row}`)];
+  if (rows.length !== expected.length) problems.push(`${rows.length} attackers, expected ${expected.length}`);
+  const newestFirst = rows.every((row, index) => index === 0 || Date.parse(rows[index - 1].last_attack_at) >= Date.parse(row.last_attack_at));
+  if (!newestFirst) problems.push('not ordered by last_attack_at descending');
+  return problems;
+}
+
+async function checkAttackers(ctx: Context): Promise<void> {
+  const [range] = await ctx.db.query(
+    `SELECT floor(extract(epoch from (LOCALTIMESTAMP - percentile_disc(0.5) WITHIN GROUP (ORDER BY attacked_at))) / 86400)::int AS median FROM dungeons_history`,
+    [],
+    'attackers-range',
+  );
+  for (const lastDays of new Set([365, Math.min(365, Math.max(1, range.median ?? 30))])) {
+    const result = await attackers(ctx, lastDays);
+    judge(
+      ctx.section,
+      `/dungeons/attackers?lastDays=${lastDays} lists every player who attacked in the window`,
+      await attackerProblems(ctx, result, lastDays),
+      'one row per known player with an attack in the window: attacks, active days and last attack from dungeons_history, latest first',
+      `${result.body?.attackers?.length} attackers`,
+    );
+  }
+  for (const lastDays of [0, 366, -5, 'abc']) {
+    judge(ctx.section, `/dungeons/attackers: lastDays=${lastDays} is refused`, statusProblems(await attackers(ctx, lastDays), 400), '400', 'HTTP 400');
+  }
+}
+
+async function checkScenarioAttackers(ctx: Context, seeded: SeededScenario): Promise<void> {
+  const result = await attackers(ctx);
+  const listed = new Map((result.body?.attackers ?? []).map((row: any) => [row.player_id, row]));
+  const problems = await attackerProblems(ctx, result, 30);
+  const { heavy, once, never, ghost } = seeded.players;
+  for (const player of [heavy, once]) if (!listed.has(`${player.id}${ctx.server.code}`)) problems.push(`${player.name} missing`);
+  for (const player of [never, ghost]) if (listed.has(`${player.id}${ctx.server.code}`)) problems.push(`${player.id} should not be listed`);
+  judge(
+    ctx.section,
+    'scenario: /dungeons/attackers without lastDays covers 30 days, on or off cooldown',
+    problems,
+    'both seeded attackers; neither the player who never attacked nor the attacker missing from players',
+    `${listed.size} attackers`,
+  );
 }
 
 interface ScenarioView {
@@ -899,7 +956,7 @@ async function runScenario(ctx: Context, cache: IsolatedCache | undefined): Prom
   try {
     const seeded = await seedScenario(ctx.db, players);
     const truth = await readDungeonTruth(ctx.db, [SCENARIO_KID]);
-    await cache.forgetPlayerHistories();
+    await cache.forgetAttackHistories();
     const probe = await list(ctx, { page: 1, filterByKid: `[${SCENARIO_KID}]` });
     if (probe.body?.pagination?.total_items_count !== SCENARIO.length) {
       ctx.section.skip(name, `the API does not read ${ctx.db.name} on ${fixtureHost()}: it lists ${probe.body?.pagination?.total_items_count} seeded dungeons`);
@@ -909,6 +966,7 @@ async function runScenario(ctx: Context, cache: IsolatedCache | undefined): Prom
     await checkScenarioRows(ctx, seeded, truth);
     await checkScenarioCooldowns(ctx, seeded);
     await checkScenarioPlayerHistory(ctx, seeded);
+    await checkScenarioAttackers(ctx, seeded);
   } finally {
     await removeScenario(ctx.db);
   }
@@ -974,6 +1032,7 @@ export async function runDungeons(report: Report, seeds: Seeds): Promise<void> {
     await checkNearPlayer(ctx);
     await checkMeta(ctx);
     await checkPlayerHistory(ctx);
+    await checkAttackers(ctx);
     await runScenario(ctx, isolated?.cache);
   } finally {
     await isolated?.close();

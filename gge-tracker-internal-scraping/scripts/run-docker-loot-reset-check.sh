@@ -13,11 +13,13 @@
 BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
 
+load_scraper_env
 docker rm -f ic-loot-reset-check >/dev/null 2>&1
-docker run --network backend --env-file=$BASE_SCRIPT_DIR/.env \
+docker run --network backend $SCRAPER_ENV_ARGS \
     --name ic-loot-reset-check \
     -v "$SERVERS_CONFIG_DIR:/app/config:ro" \
     -e LOOT_RESET_CHECK_DAYS="${LOOT_RESET_CHECK_DAYS:-15}" \
-    --cpus="0.5" \
+    ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \
     gge-tracker-internal-scraping dist/loot-reset-check.js

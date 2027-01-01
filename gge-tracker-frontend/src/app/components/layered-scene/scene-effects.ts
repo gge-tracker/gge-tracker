@@ -1,8 +1,8 @@
 import { Container, CreateJs, DisplayObject } from './scene-libraries';
+import { Point, inside } from './scene-geometry';
 import { Cues, TAU, cycleStart, season } from './scene-motion';
 import { glowDot } from './scene-particles';
-
-type Point = [number, number];
+import { Fireflies, WindowSnow } from './scene-weather';
 
 export interface SceneEffectsDescription {
   depth: number;
@@ -12,6 +12,8 @@ export interface SceneEffectsDescription {
   fireworks?: Point[];
   meteorsFrom?: Point;
   glint?: Point;
+  snowfall?: Point[];
+  fireflies?: Point[][];
 }
 
 export interface Hotspot {
@@ -128,16 +130,6 @@ function meteorStreak(): HTMLCanvasElement {
   return canvas;
 }
 
-function inside(polygon: Point[], x: number, y: number): boolean {
-  let within = false;
-  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
-    const [ax, ay] = polygon[index];
-    const [bx, by] = polygon[previous];
-    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) within = !within;
-  }
-  return within;
-}
-
 function pulse(age: number, length: number): number {
   return age >= 0 && age <= length ? Math.sin((Math.PI * age) / length) : 0;
 }
@@ -153,6 +145,7 @@ export class SceneEffects {
   private readonly patrol: { torch: DisplayObject; halo: DisplayObject; route: Point[]; lengths: number[] } | null =
     null;
   private readonly glint: DisplayObject | null = null;
+  private readonly weather: (WindowSnow | Fireflies)[] = [];
   private readonly seen: Record<string, number> = {};
   private nextMeteorAt = 6 + Math.random() * 6;
 
@@ -246,7 +239,10 @@ export class SceneEffects {
       this.glint.y = glintY;
     }
 
-    if (season() === 'winter') {
+    if (description.snowfall) this.weather.push(new WindowSnow(createjs, this.far, description.snowfall));
+    if (description.fireflies) this.weather.push(new Fireflies(createjs, this.far, description.fireflies));
+
+    if (season() === 'winter' && !description.snowfall) {
       const flake = glowDot('rgba(240, 246, 255, 1)');
       for (let index = 0; index < SNOWFLAKES; index++) {
         const node = bitmap(flake, this.near);
@@ -263,6 +259,7 @@ export class SceneEffects {
   }
 
   public update(seconds: number, cues: Cues, focus: Readonly<Record<string, number>>): void {
+    for (const weather of this.weather) weather.update(seconds);
     for (const halo of this.halos) halo.node.alpha = 0.32 * (focus[halo.cue] ?? 0);
     for (const twinkle of this.twinkles) {
       const flash = Math.pow(Math.max(0, Math.sin((seconds * TAU) / twinkle.period + twinkle.phase)), 10);

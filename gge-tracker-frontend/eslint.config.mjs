@@ -3,8 +3,10 @@ import angularTemplate from "@angular-eslint/eslint-plugin-template";
 import tseslint from "@typescript-eslint/eslint-plugin";
 import prettierPlugin from "eslint-plugin-prettier";
 import eslintPluginUnicorn from "eslint-plugin-unicorn";
+import perfectionist from "eslint-plugin-perfectionist";
 import angularTemplateParser from "@angular-eslint/template-parser";
 import tsParser from "@typescript-eslint/parser";
+import componentAttributesPerLine from "./eslint-rules/component-attributes-per-line.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -177,8 +179,11 @@ export default [
     },
     plugins: {
       "@angular-eslint/template": angularTemplate,
+      local: { rules: { "component-attributes-per-line": componentAttributesPerLine } },
     },
     rules: {
+      "local/component-attributes-per-line": "error",
+      "@angular-eslint/template/alt-text": "error",
       "@angular-eslint/template/banana-in-box": "error",
       "@angular-eslint/template/no-negated-async": "error",
     },
@@ -195,11 +200,14 @@ export default [
     },
     plugins: {
       "@typescript-eslint": tseslint,
+      perfectionist,
     },
     rules: {
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
       "@typescript-eslint/explicit-function-return-type": "warn",
       "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: false }],
+      "@typescript-eslint/require-array-sort-compare": "error",
       "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
       "@typescript-eslint/explicit-member-accessibility": [
         "error",
@@ -210,26 +218,32 @@ export default [
           },
         },
       ],
-      "@typescript-eslint/member-ordering": [
-        "warn",
+      "perfectionist/sort-classes": [
+        "error",
         {
-          default: [
-            "signature",
-            "public-static-field",
-            "protected-static-field",
-            "private-static-field",
-
-            "public-instance-field",
-            "protected-instance-field",
-            "private-instance-field",
+          type: "unsorted",
+          ignoreCallbackDependenciesPatterns: [
+            "^computed$",
+            "^effect$",
+            "^linkedSignal$",
+            "^resource$",
+            "^afterRenderEffect$",
+          ],
+          groups: [
+            "index-signature",
+            "public-static-property",
+            "protected-static-property",
+            "private-static-property",
+            "public-property",
+            "protected-property",
+            "private-property",
             "constructor",
-            "public-static-method",
-            "protected-static-method",
-            "private-static-method",
-
-            "public-instance-method",
-            "protected-instance-method",
-            "private-instance-method",
+            ["public-static-method", "public-static-function-property"],
+            ["protected-static-method", "protected-static-function-property"],
+            ["private-static-method", "private-static-function-property"],
+            ["public-method", "public-function-property", "public-get-method", "public-set-method"],
+            ["protected-method", "protected-function-property", "protected-get-method", "protected-set-method"],
+            ["private-method", "private-function-property", "private-get-method", "private-set-method"],
           ],
         },
       ],

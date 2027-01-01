@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { DivisionBadgeComponent } from '@ggetracker-components/division-badge/division-badge.component';
 import { EventTimelineComponent } from '@ggetracker-components/event-timeline/event-timeline.component';
 import { GenericComponent } from '@ggetracker-components/generic/generic.component';
+import { GuideVideosComponent } from '@ggetracker-components/guide-videos/guide-videos.component';
 import { MyStandingComponent } from '@ggetracker-components/my-standing/my-standing.component';
 import { LayeredSceneComponent } from '@ggetracker-components/layered-scene/layered-scene.component';
 import { SearchFormComponent } from '@ggetracker-components/search-form/search-form.component';
@@ -58,6 +59,7 @@ interface RiftRaidRow extends ApiRiftRaidAlliance {
     EventTimelineComponent,
     LayeredSceneComponent,
     MyStandingComponent,
+    GuideVideosComponent,
   ],
   templateUrl: './rift-raid.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -189,15 +191,6 @@ export class RiftRaidComponent extends GenericComponent implements OnInit {
 
   public async navigateTo(page: number): Promise<void> {
     await this.refresh(page);
-  }
-
-  public async previousPage(): Promise<void> {
-    if (this.pagination.current_page > 1) await this.refresh(this.pagination.current_page - 1);
-  }
-
-  public async nextPage(): Promise<void> {
-    if (this.pagination.current_page < this.pagination.total_pages)
-      await this.refresh(this.pagination.current_page + 1);
   }
 
   public async analyzeAlliance(alliance: RiftRaidRow): Promise<void> {

@@ -1,9 +1,11 @@
 <div class="renames-switcher">
-  <button class="switch-btn" [class.active]="currentViewType === 'players'" (click)="go('players')">
+  <button type="button" class="switch-btn" [class.active]="current() === 'players'"
+    [attr.aria-pressed]="current() === 'players'" (click)="go('players')">
     {{ 'joueurs' | translate | titlecase }}
   </button>
 
-  <button class="switch-btn" [class.active]="currentViewType === 'alliances'" (click)="go('alliances')">
+  <button type="button" class="switch-btn" [class.active]="current() === 'alliances'"
+    [attr.aria-pressed]="current() === 'alliances'" (click)="go('alliances')">
     {{ 'alliances' | translate | titlecase }}
   </button>
 </div>

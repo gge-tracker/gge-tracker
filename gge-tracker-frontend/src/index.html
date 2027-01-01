@@ -52,7 +52,22 @@
   </script>
   <script>
     (function () {
-      var scenes = { '/': 'tavern', '/dungeons': 'fortresses', '/event-thresholds': 'climb', '/movements': 'movements', '/storm-tracker': 'archipelago', '/rift-raid': 'rift' };
+      var seasons = ['winter', 'spring', 'summer', 'autumn'];
+      var zone = '';
+      try {
+        zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      } catch (error) {
+        zone = '';
+      }
+      var southern = /^(Australia|Antarctica)\/|^Pacific\/(Auckland|Chatham|Noumea|Fiji)$|^America\/(Argentina\/|Buenos_Aires|Sao_Paulo|Santiago|Punta_Arenas|Montevideo|Asuncion|Campo_Grande|Cuiaba|La_Paz|Lima)|^Africa\/(Johannesburg|Maseru|Mbabane|Windhoek|Gaborone|Maputo|Harare|Lusaka)$|^Indian\/(Antananarivo|Mauritius|Reunion)$/.test(zone);
+      var today = new Date();
+      var day = (today.getMonth() + 1) * 100 + today.getDate();
+      var current = seasons[(Math.floor(((today.getMonth() + 1) % 12) / 3) + (southern ? 2 : 0)) % 4];
+      if (current === 'autumn' && day >= 1024 && day <= 1102) current = 'halloween';
+      var asked = new URLSearchParams(location.search).get('season');
+      var season = seasons.concat('halloween').indexOf(asked) === -1 ? current : asked;
+      document.documentElement.dataset.season = season;
+      var scenes = { '/': 'tavern-' + season, '/dungeons': 'fortresses', '/event-thresholds': 'climb', '/movements': 'movements', '/storm-tracker': 'archipelago', '/rift-raid': 'rift' };
       var scene = scenes[location.pathname.replace(/(.)\/$/, '$1')];
       if (!scene) return;
       var root = '/assets/scenes/' + scene + '/';

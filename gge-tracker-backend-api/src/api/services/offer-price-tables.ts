@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { ApiHelper } from '../helper/api-helper';
+import { StoreAccountRegistry } from './store-account-registry';
 import { CatalogProfile, StoreCatalogClient, StoreOffer } from './store-catalog-client';
 
 interface PriceTier {
@@ -135,7 +136,8 @@ export abstract class OfferPriceTables {
   }
 
   private static async refreshProfile(profile: CatalogProfile, due: DueCurrency[]): Promise<RefreshOutcome | null> {
-    const reference = await StoreCatalogClient.fetchReferenceCatalog(profile);
+    const answer = await StoreAccountRegistry.fetchReferenceCatalog(profile, 'ep');
+    const reference = answer?.catalog;
     if (!reference) {
       console.warn('[offers-prices] reference catalog unreadable, %d currencies left for later', due.length);
       return null;
@@ -318,8 +320,8 @@ export abstract class OfferPriceTables {
 
   private static setPrice(offer: StoreOffer, price: number, currency: string): void {
     offer.price = price;
-    if (offer.currencyCode === undefined) offer.currency = currency;
-    else offer.currencyCode = currency;
+    offer.currencyCode = currency;
+    if (offer.currency !== undefined) offer.currency = currency;
   }
 
   private static tierKey(category: string, basePrice: number): string {

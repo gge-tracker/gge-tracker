@@ -142,7 +142,7 @@ async function measurePass(
   } else if (absent.length > 0) {
     section.skip(
       'servers not held by this ClickHouse',
-      `${absent.length} of ${servers.length} are only on production - bring the VPN up to measure them`,
+      `${absent.length} of ${servers.length} are not held here - point TEST_CLICKHOUSE_REMOTE_URL at a ClickHouse that holds them`,
     );
   }
 

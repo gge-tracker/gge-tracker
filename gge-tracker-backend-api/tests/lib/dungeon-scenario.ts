@@ -146,7 +146,7 @@ export async function seedScenario(db: FixtureDatabase, players: ScenarioPlayers
 }
 
 export interface IsolatedCache {
-  forgetPlayerHistories(): Promise<void>;
+  forgetAttackHistories(): Promise<void>;
   restore(): Promise<void>;
 }
 
@@ -154,21 +154,21 @@ export async function isolateDungeonCache(cache: CacheClient, server: string): P
   const versionKey = `dungeon-version:${server}`;
   const previousVersion = await readKey(cache, versionKey);
   const harnessVersion = `harness-${Date.now()}`;
-  const dropPlayerHistories = async (): Promise<void> => {
-    const keys = await cache.keys('dungeons:player:*');
+  const dropAttackHistories = async (): Promise<void> => {
+    const keys = [...(await cache.keys('dungeons:player:*')), ...(await cache.keys('*:dungeons:attackers:*'))];
     if (keys.length > 0) await cache.del(keys);
   };
 
-  await dropPlayerHistories();
+  await dropAttackHistories();
   await cache.set(versionKey, harnessVersion);
   return {
-    forgetPlayerHistories: dropPlayerHistories,
+    forgetAttackHistories: dropAttackHistories,
     restore: async () => {
       if (previousVersion === null) await cache.del(versionKey);
       else await cache.set(versionKey, previousVersion);
       const lists = await cache.keys(`${server}:${harnessVersion}:dungeons:*`);
       if (lists.length > 0) await cache.del(lists);
-      await dropPlayerHistories();
+      await dropAttackHistories();
     },
   };
 }

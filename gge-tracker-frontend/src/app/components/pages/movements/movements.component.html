@@ -1,23 +1,45 @@
-<app-layered-scene scene="movements" class="movement-scene" />
+<app-layered-scene
+  scene="movements"
+  class="movement-scene"
+/>
 <div class="container my-3 movements">
   <header class="movement-hero">
     <h1>{{ 'Mouvements' | translate }}</h1>
+    @if (castlesUpdatedAt) {
+    <p class="movement-freshness">
+      <i class="fa-regular fa-clock" aria-hidden="true"></i>
+      <span>{{ 'Dernière mise à jour' | translate | punctuation: ':' }} <app-time-ago [at]="castlesUpdatedAt" /></span>
+    </p>
+    }
   </header>
   <div class="row">
     <div class="col-12" [ngClass]="{'loading': isInLoading}">
-      <app-search-form #searchForm [isInLoading]="isInLoading" [formFilters]="formFilters" [suggestionsEnabled]="true"
-        [inputTip]="'Rechercher un joueur ou une alliance' | translate" [searchTypes]="{
+      <app-search-form
+        #searchForm
+        [isInLoading]="isInLoading"
+        [formFilters]="formFilters"
+        [suggestionsEnabled]="true"
+        [inputTip]="'Rechercher un joueur ou une alliance' | translate"
+        [searchTypes]="{
           player: true,
           alliance: true
         }"
         [exportDataEnabled]="true"
         (exportData)="exportData()"
         (searchAlliance)="searchAlliance($event)"
-      (searchPlayer)="searchPlayer($event)"></app-search-form>
+        (searchPlayer)="searchPlayer($event)"
+      ></app-search-form>
 
       <div class="flex flex-col justify-between gap-6 mt-2">
-        <app-table [sort]="''" [reverse]="false" [isInLoading]="isInLoading" [maxPage]="maxPage!" [page]="page"
-          [search]="search" [iconCaptions]="true" [headers]="[
+        <app-table
+          [sort]="''"
+          [reverse]="false"
+          [isInLoading]="isInLoading"
+          [maxPage]="maxPage!"
+          [page]="page"
+          [search]="search"
+          [iconCaptions]="true"
+          [headers]="[
           ['playerName', 'Pseudonyme' | translate, '', true],
           ['allianceName', 'Alliance' | translate, '/assets/min-alliance.png', true],
           ['level', 'Niveau' | translate, '/assets/lvl.png', true],
@@ -26,7 +48,9 @@
           ['previousOwner', 'Ancien propriétaire' | translate, '', true],
           ['date', 'Date' | translate, '', true],
           ['actions', '', '', true]
-        ]" (navigateToPage)="navigateTo($event)" (previousPage)="previousPage()" (nextPage)="nextPage()">
+        ]"
+          (pageChange)="navigateTo($event)"
+        >
           @if (movements.length === 0 && !isInLoading) {
             <tr>
               <td colspan="10" class="no-data">{{ 'Aucun mouvement trouvé' | translate }}</td>

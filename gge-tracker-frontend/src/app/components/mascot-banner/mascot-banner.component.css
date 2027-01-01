@@ -1,0 +1,75 @@
+:host {
+  --look-x: 0;
+  --look-y: 0;
+  display: block;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  position: absolute;
+}
+
+.mascot-backdrop {
+  background: url("/assets/mascot/backdrop.webp") no-repeat center / cover;
+  inset: -6px -10px;
+  position: absolute;
+  transform: translate3d(calc(var(--look-x) * -3px), calc(var(--look-y) * -1.5px), 0);
+}
+
+.mascot-glow {
+  animation: mascot-glow 6s ease-in-out infinite;
+  background: radial-gradient(closest-side, rgba(52, 211, 153, 0.32), rgba(20, 184, 166, 0.12) 55%, transparent);
+  height: 120px;
+  left: -14px;
+  pointer-events: none;
+  position: absolute;
+  top: -18px;
+  width: 128px;
+}
+
+.mascot-stage {
+  filter: drop-shadow(0 3px 5px rgba(2, 10, 14, 0.55));
+  height: 100px;
+  left: -2px;
+  position: absolute;
+  top: 1px;
+  width: 100px;
+}
+
+.mascot-still,
+.mascot-canvas {
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  user-select: none;
+  width: 100%;
+}
+
+.mascot-canvas {
+  visibility: hidden;
+}
+
+:host(.is-live) .mascot-canvas {
+  visibility: visible;
+}
+
+:host(.is-live) .mascot-still {
+  visibility: hidden;
+}
+
+@keyframes mascot-glow {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-glow {
+    animation: none;
+  }
+}
