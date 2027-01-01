@@ -2,6 +2,7 @@ import { AfterViewInit, Component, inject, signal, ChangeDetectionStrategy } fro
 import { RouterOutlet } from '@angular/router';
 import { NavigationProgressComponent } from '@ggetracker-components/navigation-progress/navigation-progress.component';
 import { LocalStorageService } from '@ggetracker-services/local-storage.service';
+import { scrollToTopOnPageChange } from './scroll-to-top-on-page-change';
 
 const STARTUP_OVERLAY_FADE_MS = 400;
 const BETA_BANNER_HIDDEN_KEY = 'beta-banner-hidden';
@@ -17,6 +18,10 @@ export class AppComponent implements AfterViewInit {
   public readonly betaBannerVisible = signal(inject(LocalStorageService).getItem(BETA_BANNER_HIDDEN_KEY) !== '1');
 
   private readonly localStorage = inject(LocalStorageService);
+
+  constructor() {
+    scrollToTopOnPageChange();
+  }
 
   public ngAfterViewInit(): void {
     const overlay: HTMLElement | null = document.querySelector('#startup-overlay');
