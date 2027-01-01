@@ -13,11 +13,13 @@ BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 SERVER="$1"
 
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
 
 load_server_config "$SERVER"
+load_scraper_env
 LOG_SUFFIX=$SERVER
 
-script -q -c "docker run -it --rm --network backend --env-file=${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env} \
+script -q -c "docker run -it --rm --network backend $SCRAPER_ENV_ARGS \
     --name ic-storm-update-$SERVER \
     -e ID_SERVER=$ID_SERVER \
     -e PG_DB=$PG_DB \

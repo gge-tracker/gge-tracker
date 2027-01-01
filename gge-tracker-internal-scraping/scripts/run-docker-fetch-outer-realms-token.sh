@@ -13,18 +13,20 @@ BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 SERVER="$1"
 
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
 . "$BASE_SCRIPT_DIR/scripts/lib/fill-pause.sh"
 
 fill_pause_active && exit 0
 
 load_server_config "$SERVER"
+load_scraper_env
 LOG_SUFFIX=$SERVER
 
 OUTER_REALMS_SERVER="ORREALTIME"
 load_server_config "$OUTER_REALMS_SERVER" TARGET_
 TARGET_LOG_SUFFIX="$OUTER_REALMS_SERVER"
 
-exec docker run --rm --init --network backend --env-file="${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env}" \
+exec docker run --rm --init --network backend $SCRAPER_ENV_ARGS \
     --name ic-fetch-token-$SERVER \
     -e ID_SERVER=$ID_SERVER \
     -e PG_DB=$PG_DB \

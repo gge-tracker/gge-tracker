@@ -18,7 +18,10 @@ set -eu
 
 BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
 . "$BASE_SCRIPT_DIR/scripts/lib/fill-pause.sh"
+
+load_scraper_env
 
 LOCK_FILE="${CHRONICLE_LOCK:-/tmp/gge-tracker-chronicle.lock}"
 MAX_EARLY_SECONDS=3600
@@ -31,7 +34,7 @@ if ! flock -n 9; then
 fi
 
 run_chronicle() {
-    docker run --rm --network backend --env-file="${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env}" \
+    docker run --rm --network backend $SCRAPER_ENV_ARGS \
         --name ic-chronicle \
         -v "$SERVERS_CONFIG_DIR:/app/config:ro" \
         ${SCRAPER_CPUS:+--cpus=$SCRAPER_CPUS} \

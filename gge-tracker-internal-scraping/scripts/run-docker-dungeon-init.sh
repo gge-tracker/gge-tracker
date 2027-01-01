@@ -21,11 +21,13 @@ fi
 shift
 
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
 
 load_server_config "$SERVER"
+load_scraper_env
 LOG_SUFFIX=$SERVER
 
-docker run -it --rm --network backend --env-file="${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env}" \
+docker run -it --rm --network backend $SCRAPER_ENV_ARGS \
     --name ic-dungeon-init-$SERVER \
     -e ID_SERVER=$ID_SERVER \
     -e PG_DB=$PG_DB \

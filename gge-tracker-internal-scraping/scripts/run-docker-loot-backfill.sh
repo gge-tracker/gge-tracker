@@ -18,6 +18,9 @@ set -eu
 
 BASE_SCRIPT_DIR="$(cd "$(dirname "$0")/.."; pwd)"
 . "$BASE_SCRIPT_DIR/scripts/lib/servers.sh"
+. "$BASE_SCRIPT_DIR/scripts/lib/scraper-env.sh"
+
+load_scraper_env
 
 BACKUP_DIR="${LOOT_BACKFILL_DIR:-$BASE_SCRIPT_DIR/backups/loot-backfill}"
 LOCK_FILE="${LOOT_BACKFILL_LOCK:-/tmp/gge-tracker-loot-backfill.lock}"
@@ -30,7 +33,7 @@ if ! flock -n 9; then
 fi
 
 run_backfill() {
-    docker run --rm --network backend --env-file="${GGE_ENV_FILE:-$BASE_SCRIPT_DIR/.env}" \
+    docker run --rm --network backend $SCRAPER_ENV_ARGS \
         --name ic-loot-backfill \
         -v "$SERVERS_CONFIG_DIR:/app/config:ro" \
         -v "$BACKUP_DIR:/app/backups" \
