@@ -11,10 +11,15 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
 import {
+  LeagueDecision,
+  LeagueHead,
+  Medals,
   StoredLeagueDay,
   decideLeagueDay,
   isInCollectionWindow,
   isLastCollectionHour,
+  isSeasonReset,
+  leaderScoreOf,
   leagueClock,
   packedAllianceScore,
   packedPlayerScore,
@@ -26,6 +31,7 @@ import { Sandbox, withSandbox } from '../harness/sandbox';
 const PAGE_SIZE = 8;
 const LAST_DAY = /FROM kingdoms_league_days/;
 const IN_WINDOW = new Date('2026-11-12T01:30:00.000Z');
+const FULL_SEASON_SIGNATURE = `1:9001:${packedPlayerScore(19, { gold: 29, silver: 5, bronze: 3 })}`;
 const LAST_HOUR = new Date('2026-11-12T06:30:00.000Z');
 
 interface Contender {
@@ -103,7 +109,7 @@ function serveLeague(
 
 function storedDay(sandbox: Sandbox, day: Partial<StoredLeagueDay>): void {
   sandbox.clickhouse.when(LAST_DAY, [
-    { season_id: 3, day: '2026-11-11', ranked_players: 20, top_gold: 28, top_signature: 'older', ...day },
+    { season_id: 3, day: '2026-11-11', ranked_players: 20, top_signature: 'older', ...day },
   ]);
 }
 
@@ -113,6 +119,20 @@ function leagueRecords(sandbox: Sandbox): Record<string, any>[] {
     .map((call) => (call.body as any).streams[0])
     .filter((stream) => stream.stream.job === 'kingdoms-league')
     .map((stream) => ({ ...JSON.parse(stream.values[0][1]), level: stream.stream.level }));
+}
+
+function head(rankedPlayers: number, leader: Medals & { title: number }): LeagueHead {
+  const leaderScore = packedPlayerScore(leader.title, leader);
+  return { rankedPlayers, topGold: leader.gold, leaderScore, signature: `1:9001:${leaderScore}` };
+}
+
+function stored(seasonId: number, rankedPlayers: number, leader: Medals & { title: number }): StoredLeagueDay {
+  return {
+    season_id: seasonId,
+    day: '2026-11-11',
+    ranked_players: rankedPlayers,
+    top_signature: `1:9002:${packedPlayerScore(leader.title, leader)}`,
+  };
 }
 
 describe('kingdoms league rules', () => {
@@ -144,43 +164,39 @@ describe('kingdoms league rules', () => {
     assert.deepEqual(pageValues(0, 8), []);
   });
 
-  it('starts a season on a drop and keeps it on a rise', () => {
-    const previous: StoredLeagueDay = {
-      season_id: 4,
-      day: '2026-11-11',
-      ranked_players: 5200,
-      top_gold: 29,
-      top_signature: 'a',
-    };
-    assert.deepEqual(decideLeagueDay(null, { rankedPlayers: 12, topGold: 1, signature: 'b' }), {
+  it('starts a season only when the score of the leader collapses', () => {
+    const previous = stored(4, 5200, { title: 19, gold: 29, silver: 5, bronze: 3 });
+    const decide = (rankedPlayers: number, title: number, gold: number): LeagueDecision =>
+      decideLeagueDay(previous, head(rankedPlayers, { title, gold, silver: 0, bronze: 0 }));
+    assert.deepEqual(decide(5230, 19, 30), { kind: 'collect', seasonId: 4, newSeason: false });
+    assert.deepEqual(decide(566, 1, 1), { kind: 'collect', seasonId: 5, newSeason: true });
+    assert.deepEqual(decide(3000, 7, 12), { kind: 'collect', seasonId: 5, newSeason: true }, 'after missed days');
+    assert.deepEqual(decide(5199, 18, 26), { kind: 'collect', seasonId: 4, newSeason: false }, 'the leader left');
+    assert.deepEqual(decide(0, 0, 0), { kind: 'empty' });
+    assert.equal(isSeasonReset(previous.top_signature, 0), false, 'a page without its first rank proves nothing');
+    const same = { ...head(5200, { title: 19, gold: 29, silver: 5, bronze: 3 }), signature: previous.top_signature };
+    assert.deepEqual(decideLeagueDay(previous, same), { kind: 'unchanged' });
+  });
+
+  it('keeps the season when the new leader has a higher title and less gold (FR1, 2026-12-21)', () => {
+    const previous = stored(2, 4929, { title: 17, gold: 22, silver: 4, bronze: 4 });
+    assert.deepEqual(decideLeagueDay(previous, head(4970, { title: 18, gold: 16, silver: 15, bronze: 3 })), {
       kind: 'collect',
-      seasonId: 1,
+      seasonId: 2,
       newSeason: false,
     });
-    assert.deepEqual(decideLeagueDay(previous, { rankedPlayers: 5200, topGold: 29, signature: 'a' }), {
-      kind: 'unchanged',
-    });
-    assert.deepEqual(decideLeagueDay(previous, { rankedPlayers: 5230, topGold: 30, signature: 'c' }), {
-      kind: 'collect',
-      seasonId: 4,
-      newSeason: false,
-    });
-    assert.deepEqual(decideLeagueDay(previous, { rankedPlayers: 40, topGold: 1, signature: 'c' }), {
-      kind: 'collect',
-      seasonId: 5,
-      newSeason: true,
-    });
-    assert.deepEqual(decideLeagueDay(previous, { rankedPlayers: 5200, topGold: 3, signature: 'c' }), {
-      kind: 'collect',
-      seasonId: 5,
-      newSeason: true,
-    });
-    assert.deepEqual(decideLeagueDay(previous, { rankedPlayers: 2000, topGold: 29, signature: 'c' }), {
-      kind: 'collect',
-      seasonId: 5,
-      newSeason: true,
-    });
-    assert.deepEqual(decideLeagueDay(previous, { rankedPlayers: 0, topGold: 0, signature: '' }), { kind: 'empty' });
+  });
+
+  it('starts a server on the running season, and on 1 when it is the first of all', () => {
+    const first = head(12, { title: 3, gold: 4, silver: 0, bronze: 0 });
+    assert.deepEqual(decideLeagueDay(null, first), { kind: 'collect', seasonId: 1, newSeason: false });
+    assert.deepEqual(decideLeagueDay(null, first, 3), { kind: 'collect', seasonId: 3, newSeason: false });
+  });
+
+  it('reads the leader score out of a stored signature', () => {
+    assert.equal(leaderScoreOf('1:9001:1229808056,2:9002:1229808000'), 1229808056);
+    assert.equal(leaderScoreOf('2:9002:1229808000'), null);
+    assert.equal(leaderScoreOf(''), null);
   });
 });
 
@@ -306,7 +322,7 @@ describe('fillKingdomsLeague', () => {
         .slice(0, PAGE_SIZE)
         .map((player) => `${player.rank}:${9000 + player.rank}:${packedPlayerScore(player.title, player)}`)
         .join(',');
-      storedDay(sandbox, { ranked_players: 20, top_gold: 29, top_signature: signature });
+      storedDay(sandbox, { ranked_players: 20, top_signature: signature });
       await sandbox.call('fillKingdomsLeague', 'FR1');
       assert.equal(sandbox.api.callsFor('hgh').length, 1, 'a night without payout costs one request');
       assert.deepEqual(sandbox.clickhouse.tables, []);
@@ -316,21 +332,31 @@ describe('fillKingdomsLeague', () => {
     });
   });
 
-  it('keeps the season while medals rise and opens the next one when they drop', async () => {
+  it('keeps the season while the leader climbs and opens the next one after a reset', async () => {
     await withSandbox({ now: IN_WINDOW }, async (sandbox) => {
       serveLeague(sandbox, contenders(20, 30));
-      storedDay(sandbox, { season_id: 3, top_gold: 29 });
+      storedDay(sandbox, { season_id: 3, top_signature: FULL_SEASON_SIGNATURE });
       await sandbox.call('fillKingdomsLeague', 'FR1');
       assert.equal(sandbox.clickhouse.rows('kingdoms_league_days')[0].season_id, 3);
     });
     await withSandbox({ now: IN_WINDOW }, async (sandbox) => {
-      serveLeague(sandbox, contenders(6, 1));
-      storedDay(sandbox, { season_id: 3, top_gold: 29 });
+      serveLeague(sandbox, [{ rank: 1, title: 1, gold: 1, silver: 0, bronze: 0 }]);
+      storedDay(sandbox, { season_id: 3, top_signature: FULL_SEASON_SIGNATURE });
       await sandbox.call('fillKingdomsLeague', 'FR1');
       assert.equal(sandbox.clickhouse.rows('kingdoms_league_days')[0].season_id, 4);
       const [record] = leagueRecords(sandbox);
       assert.equal(record.newSeason, true);
       assert.equal(record.seasonId, 4);
+    });
+  });
+
+  it('gives a server collected for the first time the season of the others', async () => {
+    await withSandbox({ now: IN_WINDOW }, async (sandbox) => {
+      serveLeague(sandbox, contenders(20));
+      sandbox.clickhouse.when(/FROM kingdoms_league_days ORDER BY day DESC, season_id DESC/, [{ season_id: 7 }]);
+      await sandbox.call('fillKingdomsLeague', 'FR1');
+      assert.equal(sandbox.clickhouse.rows('kingdoms_league_days')[0].season_id, 7);
+      assert.equal(sandbox.clickhouse.rows('kingdoms_league_players')[0].season_id, 7);
     });
   });
 

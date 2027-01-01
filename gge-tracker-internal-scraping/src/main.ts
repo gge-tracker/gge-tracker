@@ -1950,10 +1950,20 @@ export class GenericFetchAndSaveBackend {
 
   private async readLastLeagueDay(server: string): Promise<StoredLeagueDay | null> {
     const rows = await this.selectRowsClickHouse<StoredLeagueDay>(
-      `SELECT season_id, toString(day) AS day, ranked_players, top_gold, top_signature FROM kingdoms_league_days
+      `SELECT season_id, toString(day) AS day, ranked_players, top_signature FROM kingdoms_league_days
         WHERE server = '${server}' ORDER BY day DESC LIMIT 1`,
     );
     return rows.at(0) ?? null;
+  }
+
+  /**
+   * Seasons reset on the same day everywhere, so a server collected for the first time takes the number of the others
+   */
+  private async readRunningLeagueSeason(): Promise<number> {
+    const rows = await this.selectRowsClickHouse<{ season_id: number }>(
+      `SELECT season_id FROM kingdoms_league_days ORDER BY day DESC, season_id DESC LIMIT 1`,
+    );
+    return Number(rows.at(0)?.season_id ?? 1);
   }
 
   private async collectKingdomsLeague(
@@ -1965,7 +1975,8 @@ export class GenericFetchAndSaveBackend {
     const leaders = this.parseLeagueEntries(firstPage.entries, parsePlayerEntry);
     const head = headOf(firstPage.total, leaders);
     report.rankedPlayers = firstPage.total;
-    const decision = decideLeagueDay(previous, head);
+    const runningSeasonId = previous ? undefined : await this.readRunningLeagueSeason();
+    const decision = decideLeagueDay(previous, head, runningSeasonId);
     if (decision.kind !== 'collect') return decision.kind;
     report.seasonId = decision.seasonId;
     report.newSeason = decision.newSeason;

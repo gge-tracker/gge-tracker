@@ -540,8 +540,8 @@ export class KingdomsLeagueComponent extends GenericComponent implements OnInit 
     this.seasons = response.success ? response.data.seasons : [];
     this.isLeagueMissing = this.seasons.length === 0;
     const season =
-      this.seasons.find((candidate) => candidate.season_id === requestedSeason) ??
       this.seasons.find((candidate) => !!requestedDay && candidate.days.includes(requestedDay)) ??
+      this.seasons.find((candidate) => candidate.season_id === requestedSeason) ??
       this.latestSeason;
     this.seasonId = season?.season_id ?? 0;
     this.day = season && requestedDay && season.days.includes(requestedDay) ? requestedDay : (season?.last_day ?? '');

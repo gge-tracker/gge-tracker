@@ -21,6 +21,7 @@ const MEDAL_GOLD = 1;
 const MEDAL_SILVER = 2;
 const MEDAL_BRONZE = 3;
 const SCORE_BASE = 401;
+const RESET_SCORE_RATIO = 0.5;
 
 export interface LeagueClock {
   day: string;
@@ -53,6 +54,7 @@ export interface LeagueAlliance extends Medals {
 export interface LeagueHead {
   rankedPlayers: number;
   topGold: number;
+  leaderScore: number;
   signature: string;
 }
 
@@ -60,7 +62,6 @@ export interface StoredLeagueDay {
   season_id: number;
   day: string;
   ranked_players: number;
-  top_gold: number;
   top_signature: string;
 }
 
@@ -143,20 +144,31 @@ export function headOf(rankedPlayers: number, firstPage: LeaguePlayer[]): League
   return {
     rankedPlayers,
     topGold: leader?.gold ?? 0,
+    leaderScore: leader?.score ?? 0,
     signature: firstPage.map((player) => `${player.rank}:${player.playerId}:${player.score}`).join(','),
   };
 }
 
-/**
- * Medals never go down within a season -> any drop from the last stored day is a reset
- */
-export function decideLeagueDay(previous: StoredLeagueDay | null, head: LeagueHead): LeagueDecision {
+export function leaderScoreOf(signature: string): number | null {
+  const [rank, , score] = signature.split(',')[0].split(':').map(Number);
+  return rank === 1 && Number.isFinite(score) ? score : null;
+}
+
+export function isSeasonReset(previousSignature: string, leaderScore: number): boolean {
+  const previousScore = leaderScoreOf(previousSignature);
+  return previousScore !== null && leaderScore > 0 && leaderScore < previousScore * RESET_SCORE_RATIO;
+}
+
+export function decideLeagueDay(
+  previous: StoredLeagueDay | null,
+  head: LeagueHead,
+  runningSeasonId = 1,
+): LeagueDecision {
   if (head.rankedPlayers <= 0) return { kind: 'empty' };
-  if (!previous) return { kind: 'collect', seasonId: 1, newSeason: false };
+  if (!previous) return { kind: 'collect', seasonId: runningSeasonId, newSeason: false };
   const unchanged = head.signature === previous.top_signature && head.rankedPlayers === Number(previous.ranked_players);
   if (unchanged) return { kind: 'unchanged' };
-  const newSeason =
-    head.topGold < Number(previous.top_gold) || head.rankedPlayers < Number(previous.ranked_players) / 2;
+  const newSeason = isSeasonReset(previous.top_signature, head.leaderScore);
   const seasonId = Number(previous.season_id) + (newSeason ? 1 : 0);
   return { kind: 'collect', seasonId, newSeason };
 }
